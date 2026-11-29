@@ -300,15 +300,9 @@ function leave(node, ms = 150) {
   setTimeout(() => node.remove(), ms);
 }
 
-// toasts sit at the foot of the reading pane, centered in it; on a narrow window, centered in the window
-function placeToasts() {
-  const box = $("#toasts"), r = $("#reader")?.getBoundingClientRect();
-  box.style.left = r && r.width >= 360 && r.left > 0 ? r.left + r.width / 2 + "px" : "";
-}
-addEventListener("resize", () => placeToasts());
+// short messages sit at the foot of the window, centred in it; a sync problem waits in the sidebar (drawProblem)
 function toast(text, opts = {}) {
   const box = $("#toasts");
-  placeToasts();
   // a toast with an id takes the place of the one before it (text size steps, for one)
   if (opts.id) for (const old of $$(`.toast[data-id="${opts.id}"]`, box)) old.replaceWith();
   const node = el("div", { "data-id": opts.id, class: "toast" + (opts.error ? " err" : ""), role: "status" },
@@ -1232,7 +1226,9 @@ function growRows(nodes) {
 const filterArgs = () => {
   const f = S.filter;
   if (S.query || S.folder === "scheduled") return {};
-  return { unread: f.unread || undefined, att: f.att || undefined, from: f.from || undefined, starred: (f.starred && S.folder !== "flagged") || undefined };
+  const out = S.folder === "sent" || S.folder === "drafts";
+  return { unread: f.unread || undefined, att: f.att || undefined, starred: (f.starred && S.folder !== "flagged") || undefined,
+    to_me: (f.to_me && !out) || undefined, mentions: (f.mentions && !out) || undefined, invite: f.invite || undefined };
 };
 const filterOn = () => Object.values(filterArgs()).some(Boolean);
 function syncFilterUI() {
@@ -1248,24 +1244,16 @@ function setFilter(patch) {
   renderRows();
   loadList();
 }
-async function filterMenu() {
-  const folder = S.folder, f = S.filter;
-  let people = [];
-  try { people = (await api("senders", { folder })).people; } catch { /* the marks still work */ }
-  if (folder !== S.folder || S.query) return;
-  // the person of the mail that is open comes first, then who writes most
-  const cur = rowOf(S.focus || S.sel), out = folder === "sent" || folder === "drafts";
-  const first = cur && (out ? cur.to?.[0] : cur.from);
-  if (first?.addr && first.addr !== S.boot.user) people = [first, ...people.filter((p) => p.addr !== first.addr)].slice(0, 6);
-  if (f.from && !people.some((p) => p.addr === f.from)) people.unshift({ name: f.fromName, addr: f.from });
-  const items = [{ icon: "mail", label: t("f_unread"), on: !!f.unread, run: () => setFilter({ unread: !f.unread }) }];
-  if (folder !== "flagged") items.push({ icon: "star", label: t("flagged"), on: !!f.starred, run: () => setFilter({ starred: !f.starred }) });
-  items.push({ icon: "paperclip", label: t("f_att"), on: !!f.att, run: () => setFilter({ att: !f.att }) });
-  if (people.length) items.push("-");
-  for (const p of people) {
-    const on = f.from === p.addr;
-    items.push({ icon: "circle-user-round", label: p.name || p.addr, on, run: () => setFilter(on ? { from: "", fromName: "" } : { from: p.addr, fromName: p.name || "" }) });
-  }
+// the marks a mail can be picked by, as Outlook offers them; in Sent and Drafts the ones about me make no sense
+function filterMenu() {
+  const f = S.filter, out = S.folder === "sent" || S.folder === "drafts";
+  const mark = (key, ic, label) => ({ icon: ic, label: t(label), on: !!f[key], run: () => setFilter({ [key]: !f[key] }) });
+  const items = [mark("unread", "mail", "f_unread")];
+  if (S.folder !== "flagged") items.push(mark("starred", "star", "flagged"));
+  if (!out) items.push(mark("to_me", "send", "f_to_me"));
+  items.push(mark("att", "paperclip", "f_att"));
+  if (!out) items.push(mark("mentions", "at-sign", "f_mentions"));
+  items.push(mark("invite", "calendar", "f_invite"));
   if (filterOn()) items.push("-", { icon: "x", label: t("f_clear"), run: () => setFilter(null) });
   menu($("#filter-btn"), items);
 }
@@ -1334,7 +1322,7 @@ async function loadMore() {
   S.loadingMore = true;
   const job = (async () => {
     try {
-      const r = await fetchRows(S.rows.length, PAGE);
+      const r = await fetchRows(S.rows.length + hidden.size, PAGE);
       if (seq !== listSeq) return;
       const have = new Set(S.rows.map((x) => x.id));
       const add = r.rows.filter((x) => !have.has(x.id) && !hidden.has(x.id));
@@ -1809,7 +1797,7 @@ function goBack() {
 function showEmpty() {
   S.thread = null; S.focus = null; S.sched = null; S.multi.clear();
   threadSeq++; schedSeq++;            // a mail or a scheduled one still on its way stays out of the empty pane
-  $("#pane").innerHTML = `<div class="pane-empty"><img src="logo.png" alt=""></div>`;
+  $("#pane").innerHTML = `<div class="pane-empty"><img src="${logoSrc()}" alt=""></div>`;
   renderToolbar();
 }
 
@@ -2319,19 +2307,31 @@ function rsvpRow(m, card) {
     try { r = await api("rsvp", { id: m.id, answer: ans, note: note.value.trim(), subject: t("rsvp_subj_" + ans.toLowerCase()) }); }
     catch (e) { settle(b, html, true); return fail(e); }
     const wait = undoSeconds() * 1000;
-    let undone = false;
-    const tt = toast(t("rsvp_sending"), wait ? { action: { label: t("undo"), run: () => { undone = true; } }, ms: 0, bar: wait } : { ms: 0 });
-    for (let k = 0; k < wait / 100 && !undone; k++) await sleep(100);
-    if (undone) {
-      tt.close();
-      settle(b, html, false);
-      api("delete_draft", { id: r.draft }).catch(fail);
-      return;
+    if (wait) {
+      try { await api("send", { id: r.draft, delay: wait / 1000 }); }
+      catch (e) { settle(b, html, true); return fail(e); }
     }
-    tt.node.querySelector(".toast-act")?.remove();
-    tt.node.querySelector(".toast-bar")?.remove();
+    let undone = false, rush = false, finish;
+    const held = { undo: () => { undone = true; }, now: () => { rush = true; }, quiet: false, ok: false, done: new Promise((res) => { finish = res; }) };
+    HELD.set(r.draft, held);
+    const tt = toast(t("rsvp_sending"), wait ? { action: { label: t("undo"), run: held.undo }, ms: 0, bar: wait } : { ms: 0 });
+    const end = Date.now() + wait;
     try {
-      const res = await api("rsvp_send", { id: m.id, draft: r.draft, answer: ans });
+      while (wait && Date.now() < end && !undone && !rush) await sleep(100);
+      if (undone) {
+        const cr = wait ? await api("send_cancel", { id: r.draft }).catch(() => ({ cancelled: false })) : { cancelled: true };
+        if (cr.cancelled) {
+          tt.close();
+          settle(b, html, false);
+          api("delete_draft", { id: r.draft }).catch(fail);
+          return;
+        }
+      }
+      tt.node.querySelector(".toast-act")?.remove();
+      tt.node.querySelector(".toast-bar")?.remove();
+      const res = await api("rsvp_send", { id: m.id, draft: r.draft, answer: ans, wait: !!wait });
+      if (res.cancelled) { tt.close(); settle(b, html, false); return; }
+      held.ok = true;
       tt.close();
       const after = res.problems_after_sending || [];
       if (after.length) toast(after.map(tr).join(" "), { error: true, ms: 12000 });
@@ -2347,7 +2347,7 @@ function rsvpRow(m, card) {
       tt.close();
       settle(b, html, true);
       fail(e);
-    }
+    } finally { HELD.delete(r.draft); finish(); }
   };
   for (const [ans, ic, label, cls] of RSVP) {
     const b = el("button", { class: "btn rsvp-btn " + cls, html: icon(ic, "small") + `<span>${esc(t(label))}</span>` });
@@ -2609,14 +2609,27 @@ function mailFrame(html, { plain = false, remote = false, quote = false, sig = f
     } catch { /* old engine */ }
     for (const img of d.images) img.addEventListener("load", () => { shapeImg(img); fitColumn(d); fit(); });
     shapeImgs(d);
+    const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+    const parseMailto = (href) => {
+      const raw = href.slice(7), q = raw.indexOf("?");
+      const addr = safeDecode(q < 0 ? raw : raw.slice(0, q));
+      const p = new URLSearchParams(q < 0 ? "" : raw.slice(q + 1));
+      const people = (s) => (s || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean).map((a) => ({ name: "", addr: a }));
+      return { addr, to: people(addr), cc: people(p.get("cc")), bcc: people(p.get("bcc")), subject: p.get("subject") || "", body: p.get("body") || "" };
+    };
     d.addEventListener("click", (e) => {
       const a = e.target.closest?.("a[href]");
       if (!a) return;
       e.preventDefault();
       const href = a.getAttribute("href") || "";
       if (/^mailto:/i.test(href)) {
-        const addr = decodeURIComponent(href.slice(7).split("?")[0]);
-        openCompose({ mode: "new", to: addr.split(",").filter(Boolean).map((x) => ({ name: "", addr: x.trim().toLowerCase() })) });
+        const m = parseMailto(href);
+        const seed = { mode: "new", to: m.to };
+        if (m.cc.length) seed.cc = m.cc;
+        if (m.bcc.length) seed.bcc = m.bcc;
+        if (m.subject) seed.subject = m.subject;
+        if (m.body) seed.html = m.body.split(/\r?\n/).map((ln) => `<div>${esc(ln) || "<br>"}</div>`).join("");
+        openCompose(seed);
       } else if (/^https?:/i.test(href)) api("open_url", { url: a.href }).catch(fail);
     });
     // keys for reading stay in the mail (select its text, scroll it); the app's own keys still work from here
@@ -2628,7 +2641,7 @@ function mailFrame(html, { plain = false, remote = false, quote = false, sig = f
     });
     const linkOf = (e) => {
       const a = e.target.closest?.("a[href]"), href = a?.getAttribute("href") || "";
-      if (/^mailto:/i.test(href)) return { mail: decodeURIComponent(href.slice(7).split("?")[0]) };
+      if (/^mailto:/i.test(href)) return { mail: safeDecode(href.slice(7).split("?")[0]) };
       return /^https?:/i.test(href) ? { url: a.href } : null;
     };
     d.addEventListener("mouseover", (e) => { const l = linkOf(e); linkTip(frame, l ? l.url || l.mail : ""); });
@@ -3281,14 +3294,14 @@ async function leaveCompose() {
   }
   S.compose = null;
   renderToolbar();
-  if (S.folder === "drafts") loadList({ quiet: true });
+  if (S.folder === "drafts" || S.folder === "scheduled") loadList({ quiet: true });
   return true;
 }
 
 async function closeCompose() {
   if (!(await leaveCompose())) return;
   // a draft gets a new id each time it is saved: never reopen the old one
-  if (S.sel && S.folder !== "drafts" && S.rows.some((x) => x.id === S.sel && x.folder !== "drafts")) openThread(S.sel);
+  if (S.sel && S.folder !== "drafts" && S.folder !== "scheduled" && S.rows.some((x) => x.id === S.sel && x.folder !== "drafts")) openThread(S.sel);
   else { S.sel = null; syncSel(); showEmpty(); }
 }
 
@@ -3302,9 +3315,9 @@ async function discardCompose() {
   if (c.replace) {
     try { await api("delete_draft", { id: c.replace }); toast(t("draft_deleted")); } catch (e) { fail(e); }
     refreshCounts();
-    if (S.folder === "drafts") { S.sel = null; loadList({ quiet: true }); }
+    if (S.folder === "drafts" || S.folder === "scheduled") { S.sel = null; loadList({ quiet: true }); }
   }
-  if (S.sel && S.folder !== "drafts") openThread(S.sel); else showEmpty();
+  if (S.sel && S.folder !== "drafts" && S.folder !== "scheduled") openThread(S.sel); else showEmpty();
 }
 
 async function sendCompose(force = false, at = null) {
@@ -3528,7 +3541,7 @@ async function openSettings(opts) {
         lab(t("password"), inp("password", "password", s.has_password ? "••••••••  " + t("pw_saved") : "")));
       if (s.password_env) f.append(el("div", { class: "msg-warn" }, t("pw_env", s.password_env)));
       f.append(lab(t("incoming"), el("div", { class: "two" }, inp("imap_host"), inp("imap_port", "number"))),
-        lab(t("outgoing"), el("div", { class: "two" }, inp("smtp_host"), inp("smtp_port", "number", { "data-host": "smtp_port" }))));
+        lab(t("outgoing"), el("div", { class: "two" }, inp("smtp_host"), inp("smtp_port", "number"))));
       const res = el("div");
       const testBtn = el("button", { class: "btn", onclick: async () => {
         grab(); testBtn.disabled = true; res.replaceChildren(el("span", { class: "note" }, t("testing")));
@@ -3665,8 +3678,17 @@ async function openSettings(opts) {
       const seg = segmented([["system", t("system"), "monitor"], ["light", t("light"), "sun"], ["dark", t("dark"), "moon"]], v.theme,
         (k) => { v.theme = k; applyTheme(k); api("prefs", { theme: k }).catch(() => {}); });
       const ts = segmented([13, 14, 16, 18].map((n) => [n, String(n)]), textSize(), (n) => setTextSize(n));
+      const icons = el("div", { class: "icon-pick", role: "radiogroup" });
+      const drawIcons = () => icons.replaceChildren(...APP_ICONS.map(([k, src, lab]) => {
+        const on = (PREFS.icon || "classic") === k;
+        return el("button", { class: "icon-opt" + (on ? " on" : ""), role: "radio", "aria-checked": on ? "true" : "false",
+          onclick: () => { PREFS.icon = k; showAppIcon(); drawIcons(); api("prefs", { icon: k }).catch(() => {}); } },
+        el("img", { src, alt: "" }), el("span", {}, t(lab)));
+      }));
+      drawIcons();
       body.append(el("h2", {}, t("appearance")), el("div", { class: "form" }, seg,
-        el("div", { class: "stack" }, el("span", { class: "lab" }, t("text_size")), ts)));
+        el("div", { class: "stack" }, el("span", { class: "lab" }, t("text_size")), ts),
+        el("div", { class: "stack" }, el("span", { class: "lab" }, t("app_icon")), icons)));
     }
   };
   async function save() {
@@ -3714,6 +3736,14 @@ const UNDO_CHOICES = [0, 5, 10, 20, 30];
 
 // a segmented control: [value, label, icon?] items; the picked one sits on a thumb that slides to the next pick
 // (the control is changed in place, never drawn again, so the slide can be seen)
+// the app icon the person picked (Settings, Appearance): the page's logo and tab icon follow it
+const APP_ICONS = [["classic", "logo.png", "icon_classic"], ["painted", "logo-painted.png", "icon_painted"]];
+function logoSrc() { return (APP_ICONS.find(([k]) => k === PREFS.icon) || APP_ICONS[0])[1]; }
+function showAppIcon() {
+  const src = logoSrc(), fav = document.querySelector('link[rel="icon"]');
+  if (fav) fav.href = src;
+  for (const img of document.querySelectorAll(".pane-empty img, img.logo")) img.src = src;
+}
 function segmented(items, value, pick) {
   const thumb = el("span", { class: "seg-thumb", "aria-hidden": "true" });
   const seg = el("div", { class: "seg", role: "radiogroup" }, thumb);
@@ -3812,7 +3842,7 @@ function showSetup(boot = {}) {
     f.append(dis);
     if (open) {
       f.append(lab(t("incoming"), el("div", { class: "two" }, inp("imap_host", "text", { "data-host": "imap_host" }), inp("imap_port", "number"))),
-        lab(t("outgoing"), el("div", { class: "two" }, inp("smtp_host", "text", { "data-host": "smtp_host" }), inp("smtp_port", "number"))));
+        lab(t("outgoing"), el("div", { class: "two" }, inp("smtp_host", "text", { "data-host": "smtp_host" }), inp("smtp_port", "number", { "data-host": "smtp_port" }))));
     }
     if (err) f.append(el("div", { class: "msg-err", html: icon("triangle-alert") + esc(err) }));
     const bad = boot.config_error;     // the settings file has a typo: say so, and where it is (#49)
@@ -3830,7 +3860,7 @@ function showSetup(boot = {}) {
     lang.classList.add("setup-lang");
     lang.prepend(el("span", { class: "select-lead", html: icon("languages", "small") }));
     box.replaceChildren(el("div", { class: "setup-drag pywebview-drag-region" }), lang,
-      el("div", { class: "setup-card" }, el("img", { class: "logo", src: "logo.png", alt: "" }), el("h1", {}, t("setup_title")), f));
+      el("div", { class: "setup-card" }, el("img", { class: "logo", src: logoSrc(), alt: "" }), el("h1", {}, t("setup_title")), f));
   };
   async function signIn() {
     if (busy) return;
@@ -4114,15 +4144,15 @@ function retryNow() {
   setTimeout(refreshCounts, 4000);
 }
 function drawProblem() {
-  const st = S.status || {}, b = $("#banner"), col = $("#list-col");
+  const st = S.status || {}, b = $("#banner");
   const kind = st.error ? problemKind(st) : null;
   const key = st.error ? kind + "|" + st.error : null;
   $("#account").classList.toggle("alert", !!key);
+  $("#here-btn")?.classList.toggle("alert", !!key);       // the sidebar is a drawer: its button carries the dot
   clearTimeout(prob.timer);
   if (!key || prob.dismissed === key) {
     if (!b.hidden && !b.classList.contains("out")) {
       b.classList.add("out");
-      col.classList.remove("has-banner");
       setTimeout(() => { if (b.classList.contains("out")) { b.hidden = true; b.classList.remove("out"); } }, REDUCED.matches ? 0 : 180);
     }
     prob.key = prob.sig = null;
@@ -4149,15 +4179,14 @@ function drawProblem() {
     ic = "triangle-alert";
     title = t("st_server"); sub = tr(st.error);
     acts = [el("button", { class: "btn", onclick: retryNow, disabled: busy }, t("st_retry")),
-      iconBtn("copy", t("st_details"), () => copyText(st.error), { cls: "tiny" })];
+      iconBtn("copy", t("st_details"), () => copyText(st.error_detail || st.error), { cls: "tiny" })];
   }
   if (st.retry_at || busy) prob.timer = setTimeout(drawProblem, 1000);
   // drawn again only when more than the countdown changed (a hovered button stays as it is)
   const sig = JSON.stringify([key, title, sub, !!meta, busy, LANG]);
   if (sig === prob.sig && !b.hidden && !b.classList.contains("out")) {
     const m = $(".banner-meta", b);
-    if (m) m.textContent = " · " + meta;
-    col.style.setProperty("--banner-h", b.offsetHeight + "px");
+    if (m) m.textContent = meta;
     return;
   }
   prob.sig = sig;
@@ -4165,15 +4194,12 @@ function drawProblem() {
   b.replaceChildren(
     el("span", { class: "banner-ic", html: icon(busy && kind !== "auth" && kind !== "config" ? "loader-circle" : ic, busy && kind !== "auth" && kind !== "config" ? "spin" : "") }),
     el("div", { class: "banner-text", title: kind === "server" ? tr(st.error) : null },
-      el("div", { class: "banner-title" }, el("b", {}, title), meta ? el("span", { class: "banner-meta" }, " · " + meta) : null),
+      el("div", { class: "banner-title" }, el("b", {}, title)),
       sub ? el("span", { class: "banner-sub" }, sub) : null),
-    el("div", { class: "banner-acts" }, ...acts),
+    el("div", { class: "banner-acts" }, el("span", { class: "banner-meta" }, meta), ...acts),
     iconBtn("x", t("st_dismiss"), () => { prob.dismissed = key; drawProblem(); }, { cls: "tiny banner-x" }));
   if (b.hidden) { b.hidden = false; if (!REDUCED.matches) b.classList.add("in"); setTimeout(() => b.classList.remove("in"), 260); }
   prob.key = key;
-  // the list keeps room for the card at its foot, so the last mail can scroll out from under it
-  col.classList.add("has-banner");
-  col.style.setProperty("--banner-h", b.offsetHeight + "px");
 }
 // Homebrew, winget and a clone update from a terminal; the app from the download page updates
 // itself: download, then Restart (#76). Any other copy opens the download page.
@@ -4237,6 +4263,42 @@ addEventListener("resize", fullScreenCheck);
 function nativeWindow() {
   document.documentElement.classList.add("native");
   syncWindowTheme();
+  if (WIN) winFrame();
+}
+// Windows: the app draws its own title bar (win_frameless in ragdoll_app.py): Windows' own window buttons in its
+// own symbol font, and the bars move the window through Windows, so it still snaps to the sides
+async function winFrame() {
+  // the page can be ready before the window has dropped Windows' title bar, so ask again for a few seconds
+  let st;
+  for (let i = 0; i < 20; i++) {
+    try { st = await api("win", { do: "state" }); } catch { return; }
+    if (st.frameless) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  if (!st.frameless) return;
+  const root = document.documentElement, box = $("#win-ctl");
+  root.classList.add("frameless");
+  const press = (what) => api("win", { do: what }).then((r) => setMax(r.max)).catch(() => {});
+  const btn = (cls, what) => el("button", { class: "win-btn " + cls, tabindex: "-1", onclick: () => press(what) });
+  const minB = btn("min", "min"), maxB = btn("max", "max"), closeB = btn("close", "close");
+  function setMax(m) {
+    root.classList.toggle("win-max", !!m);
+    maxB.textContent = m ? "" : "";
+    minB.textContent = ""; closeB.textContent = "";
+    minB.dataset.tip = t("win_min"); maxB.dataset.tip = t(m ? "win_restore" : "win_max"); closeB.dataset.tip = t("win_close");
+    for (const b of [minB, maxB, closeB]) b.setAttribute("aria-label", b.dataset.tip);
+  }
+  box.replaceChildren(minB, maxB, closeB);
+  box.hidden = false;
+  setMax(st.max);
+  let rt;
+  addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => api("win", { do: "state" }).then((r) => setMax(r.max)).catch(() => {}), 120); });
+  // a press on a bar moves the window; a double press maximizes it, as on a real title bar
+  document.addEventListener("mousedown", (e) => {
+    if (e.button !== 0 || !e.target.closest(".pywebview-drag-region")) return;
+    e.preventDefault();
+    press(e.detail === 2 ? "max" : "drag");
+  });
 }
 if (window.pywebview) nativeWindow();
 else window.addEventListener("pywebviewready", nativeWindow);
@@ -4279,6 +4341,7 @@ function start(boot) {
   }
   applyTheme(b.theme);
   PREFS = b.prefs || {};
+  showAppIcon();
   if (!b.prefs) try { PREFS = await api("prefs", {}); } catch { /* defaults */ }
   setLocale(PREFS);
   if (PREFS.list_width) $("#app").style.setProperty("--list-w", PREFS.list_width + "px");
