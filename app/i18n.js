@@ -1306,3 +1306,15 @@ const MORE_H_WINDOW = {
   "de": { win_min: "Minimieren", win_max: "Maximieren", win_restore: "Wiederherstellen", win_close: "Schließen", app_icon: "App-Symbol", icon_classic: "Klassisch", icon_painted: "Gemalt" },
 };
 for (const [k, v] of Object.entries(MORE_H_WINDOW)) Object.assign(LANGS[k], v);
+// the list filter: the marks Outlook offers
+const MORE_H_FILTER = {
+  "en": { f_to_me: "To me", f_mentions: "Mentions me", f_invite: "Meeting invites" },
+  "zh-Hans": { f_to_me: "发给我的", f_mentions: "提到我的", f_invite: "会议邀请" },
+  "zh-Hant": { f_to_me: "寄給我的", f_mentions: "提到我的", f_invite: "會議邀請" },
+  "ja": { f_to_me: "自分宛て", f_mentions: "自分へのメンション", f_invite: "会議の招待" },
+  "ko": { f_to_me: "나에게 온 메일", f_mentions: "나를 언급", f_invite: "회의 초대" },
+  "es": { f_to_me: "Para mí", f_mentions: "Me mencionan", f_invite: "Invitaciones a reuniones" },
+  "fr": { f_to_me: "À moi", f_mentions: "Me mentionnent", f_invite: "Invitations à des réunions" },
+  "de": { f_to_me: "An mich", f_mentions: "Erwähnt mich", f_invite: "Besprechungseinladungen" },
+};
+for (const [k, v] of Object.entries(MORE_H_FILTER)) Object.assign(LANGS[k], v);

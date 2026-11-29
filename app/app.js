@@ -1210,7 +1210,9 @@ function growRows(nodes) {
 const filterArgs = () => {
   const f = S.filter;
   if (S.query || S.folder === "scheduled") return {};
-  return { unread: f.unread || undefined, att: f.att || undefined, from: f.from || undefined, starred: (f.starred && S.folder !== "flagged") || undefined };
+  const out = S.folder === "sent" || S.folder === "drafts";
+  return { unread: f.unread || undefined, att: f.att || undefined, starred: (f.starred && S.folder !== "flagged") || undefined,
+    to_me: (f.to_me && !out) || undefined, mentions: (f.mentions && !out) || undefined, invite: f.invite || undefined };
 };
 const filterOn = () => Object.values(filterArgs()).some(Boolean);
 function syncFilterUI() {
@@ -1226,24 +1228,16 @@ function setFilter(patch) {
   renderRows();
   loadList();
 }
-async function filterMenu() {
-  const folder = S.folder, f = S.filter;
-  let people = [];
-  try { people = (await api("senders", { folder })).people; } catch { /* the marks still work */ }
-  if (folder !== S.folder || S.query) return;
-  // the person of the mail that is open comes first, then who writes most
-  const cur = rowOf(S.focus || S.sel), out = folder === "sent" || folder === "drafts";
-  const first = cur && (out ? cur.to?.[0] : cur.from);
-  if (first?.addr && first.addr !== S.boot.user) people = [first, ...people.filter((p) => p.addr !== first.addr)].slice(0, 6);
-  if (f.from && !people.some((p) => p.addr === f.from)) people.unshift({ name: f.fromName, addr: f.from });
-  const items = [{ icon: "mail", label: t("f_unread"), on: !!f.unread, run: () => setFilter({ unread: !f.unread }) }];
-  if (folder !== "flagged") items.push({ icon: "star", label: t("flagged"), on: !!f.starred, run: () => setFilter({ starred: !f.starred }) });
-  items.push({ icon: "paperclip", label: t("f_att"), on: !!f.att, run: () => setFilter({ att: !f.att }) });
-  if (people.length) items.push("-");
-  for (const p of people) {
-    const on = f.from === p.addr;
-    items.push({ icon: "circle-user-round", label: p.name || p.addr, on, run: () => setFilter(on ? { from: "", fromName: "" } : { from: p.addr, fromName: p.name || "" }) });
-  }
+// the marks a mail can be picked by, as Outlook offers them; in Sent and Drafts the ones about me make no sense
+function filterMenu() {
+  const f = S.filter, out = S.folder === "sent" || S.folder === "drafts";
+  const mark = (key, ic, label) => ({ icon: ic, label: t(label), on: !!f[key], run: () => setFilter({ [key]: !f[key] }) });
+  const items = [mark("unread", "mail", "f_unread")];
+  if (S.folder !== "flagged") items.push(mark("starred", "star", "flagged"));
+  if (!out) items.push(mark("to_me", "send", "f_to_me"));
+  items.push(mark("att", "paperclip", "f_att"));
+  if (!out) items.push(mark("mentions", "at-sign", "f_mentions"));
+  items.push(mark("invite", "calendar", "f_invite"));
   if (filterOn()) items.push("-", { icon: "x", label: t("f_clear"), run: () => setFilter(null) });
   menu($("#filter-btn"), items);
 }

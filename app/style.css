@@ -8,6 +8,7 @@
   --line-2: #e2e2e0;
   --hover: rgba(15, 15, 15, .04);
   --sel: rgba(15, 15, 15, .065);
+  --sel-solid: #efefef;      /* --sel on --bg, for runs of selected rows */
   --text: #1d1d1f;
   --text-2: #6e6e73;
   --text-3: #a1a1a6;
@@ -39,6 +40,7 @@
   --line-2: #333333;
   --hover: rgba(255, 255, 255, .045);
   --sel: rgba(255, 255, 255, .085);
+  --sel-solid: #2d2d2d;
   --text: #ececec;
   --text-2: #a3a3a3;
   --text-3: #6f6f6f;
@@ -256,6 +258,8 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .row .mk { grid-column: 1; grid-row: 1; justify-self: center; align-self: center; display: inline-flex; color: var(--text-3); }
 .row .mk svg.arrowshape { fill: currentColor; }    /* replied / forwarded: small solid gray arrows */
 .row .mk .i { width: 12px; height: 12px; }
+/* the line box centre sits above the letters' own middle: the dot and the arrows come down to where the eye reads it */
+.row .dot, .row .mk { margin-top: 3px; }
 .row.unread .mk-a, .row.has-a .mk-f { grid-row: 2; }
 .row.unread.has-a .mk-f { grid-row: 3; }
 .icon-btn.on { color: var(--text); }
@@ -724,6 +728,11 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 
 .row { border-top: 1px solid transparent; background-clip: padding-box; }
 .row::before { top: -1px; }
 .row.on + .row.on { background-clip: border-box; }
+/* a run of selected mails is one grey block, with no line inside it. Rows sit at fractions of a pixel, so two
+   see-through greys never quite meet and a light seam shows: the list's selected grey is solid, and each row in
+   the run paints one pixel more below it, under the next row */
+.rows .row.on { background-color: var(--sel-solid); }
+.rows .row.on.on-next { box-shadow: 0 1px 0 0 var(--sel-solid); }
 
 /* the searched words in the list */
 .row mark, .doc-subject mark, .att-name mark { background: var(--hit); color: inherit; border-radius: 3px; padding: 0 1px; margin: 0 -1px; }

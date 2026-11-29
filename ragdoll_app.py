@@ -1468,7 +1468,7 @@ DEMO = [
     ("inbox", 60 * 50, ("Priya Natarajan", "priya@fabrikam.com"), [ME], [("Jane Doe", "jane.doe@acme-industrial.com")],
      "Meeting notes — Q4 planning",
      "Hi all,\n\nNotes from today:\n\n1. Q4 targets confirmed.\n2. New supplier onboarding starts in December.\n"
-     "3. Next review on the 2nd.\n\nPriya", [], True, None, None),
+     "3. Next review on the 2nd.\n\n@Alex Morgan, could you send them our price list?\n\nPriya", [], True, None, None),
     ("inbox", 60 * 75, ("Sara Kim", "sara.kim@northwind.io"), [ME], [],
      "Slides for Friday",
      "Here are the slides for Friday's review. Feedback welcome before Thursday noon.",
@@ -2901,7 +2901,8 @@ class Backend:
 
     @staticmethod
     def list_filter(a, key):
-        """(" and ..." , params) for the list's filter: unread, starred, with a file, one person."""
+        """(" and ..." , params) for the list's filter: unread, starred, with a file, sent to me, mentions me,
+        a meeting invitation, one person."""
         where, params = [], []
         if a.get("unread"):
             where.append("seen=0")
@@ -2909,6 +2910,18 @@ class Backend:
             where.append("flagged=1")
         if a.get("att"):
             where.append("atts!=''")
+        me = (R.CFG.user or "").strip()
+        if a.get("to_me") and me:
+            where.append("to_ like ? escape '\\'")                  # on the To line, not only copied
+            params.append(R.like_arg(me))
+        if a.get("mentions"):
+            # an @mention of me, as Outlook and Teams write it: @Alex or @Alex Morgan
+            name = (R.CFG.name or me.split("@")[0]).strip()
+            alts = sorted({x for x in (name, name.split()[0] if name.split() else "") if x})
+            where.append("(" + " or ".join(["body like ? escape '\\'"] * len(alts)) + ")" if alts else "0")
+            params += [R.like_arg("@" + x) for x in alts]
+        if a.get("invite"):
+            where.append("lower(atts) like '%.ics%'")               # the invitation the mail carries
         who = text_in(a, "from").strip()
         if who:
             pat = R.like_arg(who)

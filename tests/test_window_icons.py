@@ -76,6 +76,20 @@ class IconPref(unittest.TestCase):
         shutil.rmtree(A.R.CFG.home, ignore_errors=True)
         A.R.CFG = cls.cfg
 
+    def test_filter_marks(self):
+        subj = lambda **f: {r["subject"] for r in self.backend.api_list({"folder": "inbox", **f})["rows"]}
+        self.assertEqual(subj(mentions=True), {"Meeting notes — Q4 planning"})
+        self.assertEqual(subj(invite=True), {"Product training next Wednesday", "Weekly supplier sync"})
+        self.assertTrue(subj(to_me=True))
+        self.assertLessEqual(subj(to_me=True, mentions=True), subj(mentions=True))
+
+    def test_menu_has_no_people(self):
+        js = read("app", "app.js")
+        body = js[js.index("function filterMenu()"):js.index('$("#filter-btn").innerHTML')]
+        self.assertNotIn("senders", body)
+        for k in ("to_me", "mentions", "invite"):
+            self.assertIn('"%s"' % k, body)
+
     def test_only_known_icons_are_kept(self):
         self.assertEqual(self.backend.api_prefs({"icon": "painted"})["icon"], "painted")
         self.assertEqual(self.backend.api_prefs({"icon": "../../evil"})["icon"], "painted")
