@@ -5,9 +5,10 @@ import re
 import sys
 
 VERSION = re.search(r'^__version__ = "([^"]+)"', open("ragdoll.py", encoding="utf-8").read(), re.M).group(1)
-# PyInstaller turns it into .icns / .ico (needs Pillow). macOS gets its own icon on Apple's
-# 1024 grid (824 px tile, room for the shadow); Windows keeps the full-size one.
-ICON = "assets/icon-mac.png" if sys.platform == "darwin" else "assets/icon.png"
+# macOS: PyInstaller turns the PNG into .icns (needs Pillow); it is on Apple's 1024 grid (824 px tile, room for
+# the shadow). Windows: the .ico made by packaging/make_icons.py, whose tile fills the square like other Windows
+# apps, with every size made on its own.
+ICON = "assets/icon-mac.png" if sys.platform == "darwin" else "app/logo.ico"
 
 # Windows has no time zone database of its own: invite times need the tzdata package's files
 TZ = []

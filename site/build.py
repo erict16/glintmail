@@ -72,8 +72,6 @@ EN = {
     "lead": "A desktop mail app with a command line built in. Claude Code, Codex or any agent can search your mail "
             "and write the reply, then send it once you say yes. Or you press Send.",
     "mac": ["Download for Mac", "Apple silicon"], "win": ["Download for Windows", "10 and 11"],
-    "first": "Not signed by Apple or Microsoft yet. The first time, choose Open Anyway (Mac: System Settings → "
-             "Privacy &amp; Security) or Run anyway (Windows: More info).",
     "demo": "en", "demo_name": "Ragdoll Mail in 40 seconds", "demo_len": "PT41S",
     "shot_alt": "Ragdoll Mail in use: an AI agent in a terminal saves a reply to Drafts with the ragdoll command, you "
                 "read it in the app, the agent sends it when you say yes, it shows in Sent, and search finds mail as you type",
@@ -157,7 +155,6 @@ ZH = dict(EN, **{
     "h1": "让 AI 助手<em>真正用得上</em>的邮件软件。",
     "lead": "一个自带命令行的桌面邮件软件。Claude Code、Codex 或任何 AI 助手，都能帮你搜邮件、写回复，你点头后还能直接帮你发。",
     "mac": ["下载 Mac 版", "M 系列芯片"], "win": ["下载 Windows 版", "Windows 10 / 11"],
-    "first": "还没有苹果和微软的签名。第一次打开时：Mac 在 系统设置 → 隐私与安全性 里点“仍要打开”；Windows 点“更多信息 → 仍要运行”。",
     "demo": "zh", "demo_name": "40 秒看懂 Ragdoll Mail", "demo_len": "PT41S",
     "shot_alt": "Ragdoll Mail 使用演示：AI 助手在终端里用 ragdoll 命令把回复存进草稿箱，你在软件里看过，说可以，AI 就发出去，"
                 "在“已发送”里能看到；最后边打字边搜到邮件",
@@ -337,7 +334,6 @@ def page(L):
     <h1>{L['h1']}</h1>
     <p class="lead">{e(L['lead'])}</p>
     <div class="cta">{dl('mac', 'primary')}{dl('win', '')}</div>
-    <p class="first-open">{L['first']}</p>
   </div>
   <div class="shot"><div class="glow" aria-hidden="true"></div><div class="tilt">
     <video class="demo" data-src="{up}media/demo-{L['demo']}.mp4" poster="{up}media/demo-{L['demo']}.webp" width="1920" height="1200"

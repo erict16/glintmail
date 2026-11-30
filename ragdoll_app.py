@@ -2896,8 +2896,6 @@ class Backend:
         # one change at a time, each on top of the one before: two at once lost the language (#61)
         with self.preflock:
             p = self.change_prefs(a)
-        if a.get("icon") in APP_ICONS:
-            set_app_icon(a["icon"])
         return p
 
     def change_prefs(self, a):
@@ -2922,8 +2920,6 @@ class Backend:
             p["undo"] = a["undo"]
         if a.get("font") in FONTS:
             p["font"] = a["font"]
-        if a.get("icon") in APP_ICONS:
-            p["icon"] = a["icon"]
         if a.get("font_size") in FONT_SIZES:
             p["font_size"] = a["font_size"]
         if a.get("text_size") in TEXT_SIZES:
@@ -5998,22 +5994,20 @@ def win_do(what):
     return {"max": bool(u32.IsZoomed(hwnd)), "frameless": WINDOW.frameless}
 
 
-# the app icons people can pick (Settings, Appearance): the file for the page, the Mac and Windows
-APP_ICONS = {"classic": ("logo.png", "logo-mac.png", "logo.ico"),
-             "painted": ("logo-painted.png", "logo-painted-mac.png", "logo-painted.ico")}
+# the app icon for the page, the Mac and Windows (packaging/make_icons.py makes the Windows one)
+APP_ICON = ("logo.png", "logo-mac.png", "logo.ico")
 
 
-def app_icon_file(name):
+def app_icon_file():
     """The icon file this system shows for the window, the taskbar or the Dock."""
-    page, mac, ico = APP_ICONS.get(name) or APP_ICONS["classic"]
+    page, mac, ico = APP_ICON
     f = os.path.join(STATIC, mac if sys.platform == "darwin" else ico if sys.platform == "win32" else page)
     return f if os.path.exists(f) else None
 
 
-def set_app_icon(name):
-    """Show the picked icon now: the Dock on a Mac, the window and its taskbar button on Windows. The icon of
-    the app file itself (Finder, a pinned taskbar shortcut) stays the one it was built with."""
-    f = app_icon_file(name)
+def set_app_icon():
+    """The icon of the window and its taskbar button on Windows (the Dock on a Mac, when run from source)."""
+    f = app_icon_file()
     if not f or WINDOW.w is None:
         return
     try:
@@ -6261,7 +6255,6 @@ def run_window(url, home):
     WINDOW.w = w
     keep_window_place(w, place)
     w.events.closing += window_closing      # a mail on its way is sent or asked about first
-    picked = (WINDOW.backend.prefs().get("icon") if WINDOW.backend else None) or "classic"   # the icon they picked
     if sys.platform == "darwin":
         mac_full_frame_rate()
         w.events.before_show += lambda: mac_titlebar(w)
@@ -6275,15 +6268,15 @@ def run_window(url, home):
             except Exception:       # noqa: BLE001 - the window keeps Windows' own title bar
                 traceback.print_exc(file=sys.stderr)
             window_theme(dark, "#191919" if dark else "#FFFFFF", "#E8E8E6" if dark else "#191919")
-            set_app_icon(picked)    # the window and its taskbar button, the way we do it for a picked icon
+            set_app_icon()          # the window and its taskbar button (pywebview is not given the icon here)
         w.events.shown += shown
     if sys.platform == "win32":     # the page moves the window through Windows itself (win_do "drag"), not pywebview
         webview.settings["DRAG_REGION_SELECTOR"] = ".pywebview-drag-off"
-    # the icon the person picked: pywebview sets it as the Dock icon on macOS, over the bundle's .icns.
-    # Not on Windows, where it builds a System.Drawing.Icon of the file and refuses one whose images are
-    # PNG-compressed — the window never opened then. There the app sets its own icon (shown, set_app_icon).
+    # pywebview sets the icon as the Dock icon on macOS. Not on Windows, where it builds a System.Drawing.Icon of
+    # the file and refuses one whose images are PNG-compressed — the window never opened then. There the app sets
+    # its own icon (shown, set_app_icon).
     webview.start(private_mode=False, storage_path=os.path.join(home, "webview"),
-                  icon=None if sys.platform == "win32" else app_icon_file(picked))
+                  icon=None if sys.platform == "win32" else app_icon_file())
 
 
 def main(argv=None):

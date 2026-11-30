@@ -1,0 +1,41 @@
+"""Offline tests for the mail list's stylesheet: the thin line between two grey rows (#30, #127)."""
+import os, re, unittest
+
+CSS = os.path.join(os.path.dirname(__file__), "..", "app", "style.css")
+
+
+def rules():
+    """(selector, body) for every rule in app/style.css, comments taken out."""
+    with open(CSS, encoding="utf-8") as f:
+        text = re.sub(r"/\*.*?\*/", "", f.read(), flags=re.S)
+    return [(m.group(1).strip(), m.group(2)) for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", text)]
+
+
+class RowGap(unittest.TestCase):
+    def test_grey_rows_do_not_use_the_background_shorthand(self):
+        """The shorthand sets background-clip back to border-box, so the grey fills the see-through top
+        border and a selected row touches the hovered one next to it."""
+        bad = []
+        for sel, body in rules():
+            for one in sel.split(","):
+                if re.search(r"\.row(\.on|\.ctx|:hover)", one) and "::" not in one and re.search(r"(^|[;\s])background\s*:", body):
+                    bad.append(one.strip())
+        self.assertEqual(bad, [], "use background-color on these, not background:")
+
+    def test_the_line_is_there(self):
+        row = " ".join(b for s, b in rules() if s == ".row")
+        self.assertIn("border-top: 1px solid transparent", row)
+        self.assertIn("background-clip: padding-box", row)
+
+    def test_a_selection_stays_one_block(self):
+        r = dict(rules())
+        self.assertIn("background-clip: border-box", r.get(".row.on + .row.on", ""))
+        # the pixel that closes a run hangs on the rows themselves, not on a class app.js may leave behind
+        self.assertIn("box-shadow", r.get(".rows .row.on + .row.on", ""))
+        for sel, body in rules():
+            if "on-next" in sel:
+                self.assertNotIn("box-shadow", body, sel)
+
+
+if __name__ == "__main__":
+    unittest.main()

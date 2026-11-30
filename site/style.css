@@ -128,7 +128,6 @@ h1 em, h2 em { font-style: normal; background: var(--grad); -webkit-background-c
 .lead { font-size: clamp(17px, 2vw, 20px); color: var(--text-2); max-width: 620px; margin: 26px auto 0; text-wrap: pretty;
   animation: rise .8s .12s var(--ease) both; }
 .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 34px; animation: rise .8s .18s var(--ease) both; }
-.first-open { font-size: 13px; color: var(--text-3); max-width: 1000px; margin: 16px auto 0; text-wrap: balance; }
 .shot { position: relative; margin: 64px auto 0; max-width: 1200px; padding: 0 12px; perspective: 2200px; animation: rise 1s .25s var(--ease) both; }
 .js .shot { --t: 1; }
 .tilt { position: relative; transform-origin: 50% 0; will-change: transform;
