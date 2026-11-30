@@ -436,6 +436,7 @@ begin
   NewImage(P, ArtName('card'), 0, ScaleY(92), W, ScaleY(96));
   SlideText := NewText(P, 20, 112, W - ScaleX(40), 11, Ink, False, '');
   SlideDots := NewText(P, 20, 150, W - ScaleX(40), 8, Muted, False, '');
+  SlideDots.Font.Name := 'Segoe UI Symbol';   { its full and empty dots are the same size }
   SlideIndex := 0;
   ShowSlide;
 end;
