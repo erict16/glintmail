@@ -5,9 +5,10 @@ import re
 import sys
 
 VERSION = re.search(r'^__version__ = "([^"]+)"', open("ragdoll.py", encoding="utf-8").read(), re.M).group(1)
-# PyInstaller turns it into .icns / .ico (needs Pillow). macOS gets its own icon on Apple's
-# 1024 grid (824 px tile, room for the shadow); Windows keeps the full-size one.
-ICON = "assets/icon-mac.png" if sys.platform == "darwin" else "assets/icon.png"
+# macOS: PyInstaller turns the PNG into .icns (needs Pillow); it is on Apple's 1024 grid (824 px tile, room for
+# the shadow). Windows: the .ico made by packaging/make_icons.py, whose tile fills the square like other Windows
+# apps, with every size made on its own.
+ICON = "assets/icon-mac.png" if sys.platform == "darwin" else "app/logo.ico"
 
 # Windows has no time zone database of its own: invite times need the tzdata package's files
 TZ = []
@@ -15,8 +16,12 @@ if sys.platform == "win32":
     from PyInstaller.utils.hooks import collect_data_files
     TZ = collect_data_files("tzdata")
 
+# Windows: time zones for invites, and WinRT for the notice banners (#131)
+WIN_HIDDEN = ["tzdata", "winrt.windows.ui.notifications", "winrt.windows.data.xml.dom",
+              "winrt.windows.foundation"] if sys.platform == "win32" else []
+
 a = Analysis(["ragdoll_app.py"], datas=[("app", "app")] + TZ,
-             hiddenimports=["ragdoll"] + (["UserNotifications"] if sys.platform == "darwin" else []) + (["tzdata"] if sys.platform == "win32" else []),
+             hiddenimports=["ragdoll"] + (["UserNotifications"] if sys.platform == "darwin" else []) + WIN_HIDDEN,
              excludes=["tkinter", "unittest", "pydoc"])
 pyz = PYZ(a.pure)
 

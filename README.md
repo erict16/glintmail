@@ -70,7 +70,7 @@ The first time, the app reads your mailbox. For a big mailbox this takes a few m
 
 **Find**
 - Press ⌘K (Mac) or Ctrl+K (Windows) and type. Search looks at the subject, the people, the text and the names of attached files.
-- Narrow it down with `from:jane`, `is:unread`, `has:attachment` or `in:sent`.
+- Narrow it down with `from:jane`, `is:unread`, `has:attachment` or `in:sent`. Add dates with `since:2026-11-01`, `before:2026-12` or `until:2026-11-30`, and leave out mail with a word by putting `-` before it: `invoice -newsletter`.
 - Show only unread mail, starred mail, mail with attachments, or mail from one person.
 
 **Write**

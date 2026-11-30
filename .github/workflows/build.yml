@@ -78,7 +78,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install pywebview pyinstaller pillow tzdata   # Windows has no time zone database of its own (invites)
+      # tzdata: Windows has no time zone database of its own (invites). winrt: the notice banners (#131)
+      - run: pip install pywebview pyinstaller pillow tzdata winrt-runtime winrt-Windows.UI.Notifications winrt-Windows.Data.Xml.Dom winrt-Windows.Foundation
       - run: pyinstaller --noconfirm ragdoll-mail.spec
       - run: Compress-Archive -Path "dist/Ragdoll Mail.exe", "dist/ragdoll.exe" -DestinationPath ragdoll-mail-windows.zip
       - name: Add to the release

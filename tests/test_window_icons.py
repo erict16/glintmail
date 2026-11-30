@@ -1,9 +1,13 @@
-"""Offline tests for the app icon picker and the Windows window without a title bar."""
+"""Offline tests for the app icon and the Windows window without a title bar."""
 import os, re, shutil, struct, sys, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import ragdoll as R  # noqa: E402
 import ragdoll_app as A  # noqa: E402
+try:
+    from PIL import Image as PIL      # only the build needs Pillow; without it these checks are skipped
+except ImportError:
+    PIL = None
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 
@@ -14,34 +18,61 @@ def read(*p):
 
 
 class Icons(unittest.TestCase):
-    def test_every_icon_has_its_files(self):
-        self.assertEqual(sorted(A.APP_ICONS), ["classic", "painted"])
-        for files in A.APP_ICONS.values():
-            for f in files:
-                self.assertTrue(os.path.exists(os.path.join(A.STATIC, f)), f)
-        for side in ("icon-painted.png", "icon-painted-mac.png"):
-            self.assertTrue(os.path.exists(os.path.join(ROOT, "assets", side)), side)
+    def test_one_icon_and_its_files(self):
+        for f in A.APP_ICON:
+            self.assertTrue(os.path.exists(os.path.join(A.STATIC, f)), f)
+        want = {"darwin": "logo-mac.png", "win32": "logo.ico"}.get(sys.platform, "logo.png")
+        self.assertEqual(os.path.basename(A.app_icon_file()), want)
 
-    def test_icon_file_for_this_system(self):
-        f = A.app_icon_file("painted")
-        want = {"darwin": "logo-painted-mac.png", "win32": "logo-painted.ico"}.get(sys.platform, "logo-painted.png")
-        self.assertEqual(os.path.basename(f), want)
-        self.assertEqual(A.app_icon_file("nonsense"), A.app_icon_file("classic"))
-        if sys.platform == "win32":     # pywebview on Windows takes only an .ico (a .png stopped the app)
-            self.assertTrue(A.app_icon_file("classic").endswith(".ico"))
+    @unittest.skipUnless(PIL, "needs Pillow")
+    def test_mac_icon_on_apples_grid(self):
+        with PIL.open(os.path.join(ROOT, "assets", "icon-mac.png")) as im:
+            box = im.convert("RGBA").getchannel("A").point(lambda v: 255 if v > 200 else 0).getbbox()
+        for got, want in zip(box, (100, 100, 924, 924)):
+            self.assertLessEqual(abs(got - want), 2, box)
 
-    def test_page_offers_both(self):
-        js = read("app", "app.js")
-        for k, (page, _mac, _ico) in A.APP_ICONS.items():
-            self.assertIn('["%s", "%s"' % (k, page), js)
-        self.assertIn('api("prefs", { icon: k })', js)
-        self.assertNotIn('src="logo.png"', js.replace('<link rel="icon" href="logo.png">', ""))
+    def test_windows_icon_fills_the_square(self):
+        """Windows adds no margin, and the apps around ours fill the square: an icon with an empty edge looks small (#129)."""
+        with open(os.path.join(A.STATIC, "logo.ico"), "rb") as f:
+            data = f.read()
+        images = {}
+        for i in range(struct.unpack_from("<H", data, 4)[0]):
+            w, _h, _c, _r, _p, _bpp, _size, off = struct.unpack_from("<BBBBHHII", data, 6 + 16 * i)
+            images[w or 256] = off
+        self.assertEqual(sorted(images), [16, 20, 24, 30, 32, 36, 40, 48, 64, 96, 256])
+        for n in (32, 48, 256):
+            off = images[n] + struct.unpack_from("<I", data, images[n])[0]     # past the bitmap header: BGRA rows
+            rows = [[data[off + (y * n + x) * 4 + 3] > 200 for x in range(n)] for y in range(n)]
+            xs = [x for row in rows for x, on in enumerate(row) if on]
+            ys = [y for y, row in enumerate(rows) if any(row)]
+            self.assertGreaterEqual((max(xs) - min(xs) + 1) / n, 0.98, n)
+            self.assertGreaterEqual((max(ys) - min(ys) + 1) / n, 0.98, n)
+        self.assertIn('else "app/logo.ico"', read("ragdoll-mail.spec"))
+
+    @unittest.skipUnless(PIL, "needs Pillow")
+    def test_icons_are_up_to_date(self):
+        """app/logo.ico is what packaging/make_icons.py makes from assets/icon.png (within a step of rounding)."""
+        sys.path.insert(0, os.path.join(ROOT, "packaging"))
+        import make_icons
+        big = make_icons.master("assets/icon.png")
+        for n in make_icons.SIZES:
+            with PIL.open(os.path.join(A.STATIC, "logo.ico")) as im:
+                im.size = (n, n)
+                got = im.convert("RGBA").tobytes()
+            want = make_icons.sized(big, n).tobytes()
+            self.assertLessEqual(max(abs(a - b) for a, b in zip(got, want)), 3, "run python packaging/make_icons.py (%d px)" % n)
+
+    def test_no_icon_picker(self):
+        js, css = read("app", "app.js"), read("app", "style.css")
+        for gone in ("icon-pick", "APP_ICONS", "logoSrc", "painted"):
+            self.assertNotIn(gone, js + css)
+        self.assertNotIn("icon", A.Backend.change_prefs.__code__.co_consts)
 
     def test_icon_images_are_plain_bitmaps(self):
         """System.Drawing.Icon — what pywebview uses on Windows — refuses an .ico whose images are
         PNG-compressed ("Argument 'picture' must be a picture that can be used as a Icon"), and the
         app then died before its window opened. Every image in a Windows .ico is a plain bitmap."""
-        for kind, (_page, _mac, ico) in A.APP_ICONS.items():
+        for kind, ico in (("classic", A.APP_ICON[2]),):
             with open(os.path.join(A.STATIC, ico), "rb") as f:
                 data = f.read()
             count = struct.unpack_from("<H", data, 4)[0]
@@ -60,11 +91,11 @@ class Icons(unittest.TestCase):
         """On Windows the app sets the window's icon itself (LoadImage/SendMessage), so a file
         pywebview would refuse can never stop the window from opening."""
         src = read("ragdoll_app.py")
-        self.assertIn('icon=None if sys.platform == "win32" else app_icon_file(picked)', src)
-        self.assertIn("set_app_icon(picked)", src)
+        self.assertIn('icon=None if sys.platform == "win32" else app_icon_file())', src)
+        self.assertIn("set_app_icon()", src)
 
 
-class IconPref(unittest.TestCase):
+class FilterMarks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.cfg = R.CFG
@@ -89,11 +120,6 @@ class IconPref(unittest.TestCase):
         self.assertNotIn("senders", body)
         for k in ("to_me", "mentions", "invite"):
             self.assertIn('"%s"' % k, body)
-
-    def test_only_known_icons_are_kept(self):
-        self.assertEqual(self.backend.api_prefs({"icon": "painted"})["icon"], "painted")
-        self.assertEqual(self.backend.api_prefs({"icon": "../../evil"})["icon"], "painted")
-        self.assertEqual(self.backend.api_prefs({"icon": "classic"})["icon"], "classic")
 
 
 class WindowsFrame(unittest.TestCase):
@@ -123,7 +149,7 @@ class WindowsFrame(unittest.TestCase):
         keys = {k: set(re.findall(r"(\w+): \"", v)) for k, v in langs.items()}
         for lang, ks in keys.items():
             self.assertEqual(ks, keys["en"], lang)
-        self.assertEqual(keys["en"], {"win_min", "win_max", "win_restore", "win_close", "app_icon", "icon_classic", "icon_painted"})
+        self.assertEqual(keys["en"], {"win_min", "win_max", "win_restore", "win_close"})
 
 
 if __name__ == "__main__":

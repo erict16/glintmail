@@ -618,6 +618,25 @@ class DraftSavedOnce(DemoBackend):
     def test_drop_during_an_append_the_server_lost(self):
         self.save("append-lost")
 
+    def test_saved_draft_opens_without_the_server(self):
+        srv = DraftServer(self, None)
+        self.b.demo = False
+        i, _ = self.b.save(compose(self.b))
+        uid = next(iter(srv.drafts))
+        self.assertEqual(R.cache_get(R.cache_path(R.CFG.folders["drafts"], 1, uid)), srv.drafts[uid])
+
+        def no_fetch(*a, **k):
+            raise AssertionError("fetched from the server")
+        self.patch(R, "fetch_raw", no_fetch)
+        self.assertEqual(self.b.api_compose({"mode": "draft", "id": i})["replace"], i)
+
+    def test_drafts_list_is_fetched_ahead(self):
+        got = []
+        self.patch(self.b, "prefetch", lambda rows: got.extend(rows))
+        self.b.save(compose(self.b))
+        self.b.api_list({"folder": "drafts"})
+        self.assertTrue(got)
+
     def test_draft_is_found_by_its_message_id(self):
         class M:
             def select(self, name, readonly=True):

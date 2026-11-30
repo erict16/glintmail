@@ -903,9 +903,12 @@ function accountMenu() {
 function searchTerms(q) {
   const strip = (s) => s.replace(/^"+|"+$/g, "");
   const out = [], seen = new Set();
-  for (const w of String(q || "").match(/[\p{L}\p{N}_]+:"[^"]*"|"[^"]*"|\S+/gu) || []) {
+  for (const w of String(q || "").match(/-"[^"]*"|[\p{L}\p{N}_]+:"[^"]*"|"[^"]*"|\S+/gu) || []) {
     const i = w.indexOf(":"), k = i < 0 ? w : w.slice(0, i), v = i < 0 ? "" : strip(w.slice(i + 1));
     if (v && ["from", "to", "in", "folder"].includes(k.toLowerCase())) continue;
+    // since: after: before: until: with a date (2026-11-16, 2026-11, 2026): not words to mark
+    if (["since", "after", "before", "until"].includes(k.toLowerCase()) && /^\d{4}([-/.]\d{1,2}([-/.]\d{1,2})?)?$/.test(v)) continue;
+    if (w.startsWith("-")) continue;     // -word: a word the mail must not have (a lone dash: nothing)
     if (["is:unread", "has:attachment", "has:file"].includes(w.toLowerCase())) continue;
     const term = strip(w).trim();
     if (term && !seen.has(term.toLowerCase())) { seen.add(term.toLowerCase()); out.push(term); }
@@ -982,6 +985,9 @@ function hitRe() {
 }
 const hl = (s) => hlText(s, hitRe());
 
+// the star among a row's hover buttons: solid when the mail has a star, so the mark stays in sight while the date fades
+const starAct = (on) => `<button class="icon-btn tiny star-act${on ? " on fill" : ""}" tabindex="-1" data-act="star" ` +
+  `data-tip="${esc(t(on ? "unflag" : "flag"))}" data-key="S">${icon("star")}</button>`;
 function rowTemplate(r) {
   const outgoing = r.folder === "sent" || r.folder === "drafts";
   let name;
@@ -999,7 +1005,8 @@ function rowTemplate(r) {
     ? `<button class="icon-btn tiny" tabindex="-1" data-act="unschedule" data-tip="${esc(t("dont_send"))}">${icon("calendar-x")}</button>`
     : (S.folder === "trash" || S.folder === "junk") && !S.query
     ? `<button class="icon-btn tiny" tabindex="-1" data-act="inbox" data-tip="${esc(backLabel(S.folder))}">${icon("inbox")}</button>`
-    : `<button class="icon-btn tiny" tabindex="-1" data-act="archive" data-tip="${esc(t("archive_it"))}" data-key="E">${icon("archive")}</button>` +
+    : starAct(r.flagged) +
+      `<button class="icon-btn tiny" tabindex="-1" data-act="archive" data-tip="${esc(t("archive_it"))}" data-key="E">${icon("archive")}</button>` +
       `<button class="icon-btn tiny" tabindex="-1" data-act="trash" data-tip="${esc(t("trash_it"))}" data-key="#">${icon("trash-2")}</button>`;
   // the selection is not part of the row's text (syncSel marks it), so a row is drawn again only when it changed
   return `<div class="row${r.unread ? " unread" : ""}${r.answered ? " has-a" : ""}" data-id="${esc(r.id)}" draggable="true">` +
@@ -1148,6 +1155,7 @@ function popStar(s) {
   ], { duration: 460, easing: "cubic-bezier(.3, .7, .3, 1)" });
 }
 function setStar(node, on) {
+  $(".star-act", node)?.replaceWith(el("span", { html: starAct(on) }).firstChild);
   const meta = $(".meta", node);
   const s = $(".flag-ic:not(.out)", meta);
   if (on && !s) {
@@ -1479,7 +1487,7 @@ async function markMail(ids, flag, on) {
   const before = ids.map((id) => [id, rowOf(id)?.[key]]);
   ids.forEach((id) => markRow(id, { [key]: val }));
   if (S.multi.size > 1) showMulti(); else renderToolbar();
-  if (key === "flagged") popToolStar(val);
+  if (key === "flagged" && (ids.includes(S.sel) || S.multi.size > 1)) popToolStar(val);   // only the star that changed
   try {
     await api("mark", { ids, flag, on });
     refreshCounts();
@@ -1520,6 +1528,8 @@ $("#rows").addEventListener("click", async (e) => {
     e.stopPropagation();
     if (act.dataset.act === "unschedule") return dontSend(S.rows.find((x) => x.id === row.dataset.id));
     const id = row.dataset.id;
+    const ids = S.multi.size > 1 && S.multi.has(id) ? [...S.multi] : [id];
+    if (act.dataset.act === "star") return markMail(ids, "flagged", !rowOf(id)?.flagged);
     return moveMail(S.multi.size > 1 && S.multi.has(id) ? [...S.multi] : [id], act.dataset.act);
   }
   pickRow(row.dataset.id, e);
@@ -1781,7 +1791,7 @@ function goBack() {
 function showEmpty() {
   S.thread = null; S.focus = null; S.sched = null; S.multi.clear();
   threadSeq++; schedSeq++;            // a mail or a scheduled one still on its way stays out of the empty pane
-  $("#pane").innerHTML = `<div class="pane-empty"><img src="${logoSrc()}" alt=""></div>`;
+  $("#pane").innerHTML = `<div class="pane-empty"><img src="logo.png" alt=""></div>`;
   renderToolbar();
 }
 
@@ -3037,24 +3047,44 @@ function addrField(key, label, first = false) {
   const chips = el("div", { class: "chips" });
   const input = el("input", { type: "text", autocomplete: "off", spellcheck: "false", "aria-label": label });
   let sug = null, sugItems = [], sugOn = 0, sugTimer = null;
+  let at = -1;        // a recipient being edited: its place in the list, where the typing box stands and it goes back
   const draw = () => {
     chips.replaceChildren();
     c[key].forEach((p, k) => {
-      const chip = el("span", { class: "chip" + (ADDR_RE.test(p.addr) ? "" : " bad"), title: p.addr },
+      if (k === at) chips.append(input);
+      const chip = el("span", { class: "chip" + (ADDR_RE.test(p.addr) ? "" : " bad"), title: p.addr, onclick: () => edit(k) },
         el("span", {}, p.name || p.addr),
-        el("button", { tabindex: "-1", html: icon("x"), "aria-label": t("remove"), onclick: () => { c[key].splice(k, 1); draw(); touched(); input.focus(); } }));
+        el("button", { tabindex: "-1", html: icon("x"), "aria-label": t("remove"),
+          onclick: (e) => { e.stopPropagation(); c[key].splice(k, 1); if (at > k) at--; draw(); touched(); input.focus(); } }));
       chips.append(chip);
     });
-    chips.append(input);
+    if (at < 0 || at >= c[key].length) chips.append(input);
     if (sug) chips.append(sug);
+  };
+  // a click on a recipient turns it back into text in its own place, to change; Enter or Tab makes it a recipient again
+  const edit = (k) => {
+    commit(false);
+    const p = c[key][k];
+    if (!p) return;
+    c[key].splice(k, 1);
+    at = k;
+    input.value = p.name && p.name !== p.addr ? `${p.name} <${p.addr}>` : p.addr;
+    draw(); touched();
+    input.focus(); input.select();
   };
   const closeSug = () => { sug?.remove(); sug = null; sugItems = []; };
   const add = (list, focus = true) => {
     const have = new Set([...c.to, ...c.cc, ...c.bcc].map((x) => x.addr));
-    for (const p of list) if (p.addr && !have.has(p.addr)) { c[key].push(p); have.add(p.addr); }
+    const fresh = list.filter((p) => p.addr && !have.has(p.addr) && have.add(p.addr));
+    if (at >= 0 && at <= c[key].length) c[key].splice(at, 0, ...fresh); else c[key].push(...fresh);
+    at = -1;
     input.value = ""; closeSug(); draw(); touched(); if (focus) input.focus();
   };
-  const commit = (focus = true) => { const v = input.value.trim(); if (v) add(parseAddrs(v), focus); };
+  const commit = (focus = true) => {
+    const v = input.value.trim();
+    if (v) add(parseAddrs(v), focus);
+    else if (at >= 0) { at = -1; draw(); if (focus) input.focus(); }     // emptied while editing: that recipient is gone
+  };
   // Send turns what is still typed into chips, shown (composeState)
   input.rdCommit = () => commit(false);
   input.dataset.k = key;
@@ -3089,8 +3119,9 @@ function addrField(key, label, first = false) {
     } else if (e.key === "Enter" || (e.key === "Tab" && input.value.trim())) {
       if (sug && sugItems[sugOn]) { e.preventDefault(); add([sugItems[sugOn]]); }
       else if (input.value.trim()) { e.preventDefault(); commit(); }
-    } else if (e.key === "Backspace" && !input.value && c[key].length) {
-      c[key].pop(); draw(); touched();
+    } else if (e.key === "Backspace" && !input.value && c[key].length && at !== 0) {
+      if (at > 0) c[key].splice(--at, 1); else c[key].pop();       // the recipient just before the typing box
+      draw(); touched(); input.focus();
     } else if (e.key === "Escape" && sug) { e.stopPropagation(); closeSug(); }
   });
   input.addEventListener("paste", (e) => {
@@ -3662,17 +3693,8 @@ async function openSettings(opts) {
       const seg = segmented([["system", t("system"), "monitor"], ["light", t("light"), "sun"], ["dark", t("dark"), "moon"]], v.theme,
         (k) => { v.theme = k; applyTheme(k); api("prefs", { theme: k }).catch(() => {}); });
       const ts = segmented([13, 14, 16, 18].map((n) => [n, String(n)]), textSize(), (n) => setTextSize(n));
-      const icons = el("div", { class: "icon-pick", role: "radiogroup" });
-      const drawIcons = () => icons.replaceChildren(...APP_ICONS.map(([k, src, lab]) => {
-        const on = (PREFS.icon || "classic") === k;
-        return el("button", { class: "icon-opt" + (on ? " on" : ""), role: "radio", "aria-checked": on ? "true" : "false",
-          onclick: () => { PREFS.icon = k; showAppIcon(); drawIcons(); api("prefs", { icon: k }).catch(() => {}); } },
-        el("img", { src, alt: "" }), el("span", {}, t(lab)));
-      }));
-      drawIcons();
       body.append(el("h2", {}, t("appearance")), el("div", { class: "form" }, seg,
-        el("div", { class: "stack" }, el("span", { class: "lab" }, t("text_size")), ts),
-        el("div", { class: "stack" }, el("span", { class: "lab" }, t("app_icon")), icons)));
+        el("div", { class: "stack" }, el("span", { class: "lab" }, t("text_size")), ts)));
     }
   };
   async function save() {
@@ -3720,14 +3742,6 @@ const UNDO_CHOICES = [0, 5, 10, 20, 30];
 
 // a segmented control: [value, label, icon?] items; the picked one sits on a thumb that slides to the next pick
 // (the control is changed in place, never drawn again, so the slide can be seen)
-// the app icon the person picked (Settings, Appearance): the page's logo and tab icon follow it
-const APP_ICONS = [["classic", "logo.png", "icon_classic"], ["painted", "logo-painted.png", "icon_painted"]];
-function logoSrc() { return (APP_ICONS.find(([k]) => k === PREFS.icon) || APP_ICONS[0])[1]; }
-function showAppIcon() {
-  const src = logoSrc(), fav = document.querySelector('link[rel="icon"]');
-  if (fav) fav.href = src;
-  for (const img of document.querySelectorAll(".pane-empty img, img.logo")) img.src = src;
-}
 function segmented(items, value, pick) {
   const thumb = el("span", { class: "seg-thumb", "aria-hidden": "true" });
   const seg = el("div", { class: "seg", role: "radiogroup" }, thumb);
@@ -3844,7 +3858,7 @@ function showSetup(boot = {}) {
     lang.classList.add("setup-lang");
     lang.prepend(el("span", { class: "select-lead", html: icon("languages", "small") }));
     box.replaceChildren(el("div", { class: "setup-drag pywebview-drag-region" }), lang,
-      el("div", { class: "setup-card" }, el("img", { class: "logo", src: logoSrc(), alt: "" }), el("h1", {}, t("setup_title")), f));
+      el("div", { class: "setup-card" }, el("img", { class: "logo", src: "logo.png", alt: "" }), el("h1", {}, t("setup_title")), f));
   };
   async function signIn() {
     if (busy) return;
@@ -4278,6 +4292,24 @@ function start(boot) {
   let ticks = 0;
   if (!start.timer) start.timer = setInterval(() => { if (!document.hidden || (canNotice() && ++ticks % 4 === 0)) refreshCounts(); }, 5000);
   addEventListener("pointerdown", askNotice, { once: true });
+  warmTyping();
+}
+// the first search after the app opened stuttered: the first time a text box takes focus, Windows sets up typing
+// (input method, text services), and that landed in the middle of the search box's opening. Done once here,
+// unseen, while the app sits idle after it opens: a box off screen takes focus and gives it straight back.
+function warmTyping() {
+  const go = () => {
+    const back = document.activeElement;
+    if (back?.matches?.("input, textarea, [contenteditable], [contenteditable] *")) return;    // already typing
+    const box = document.createElement("input");
+    box.type = "text"; box.tabIndex = -1; box.setAttribute("aria-hidden", "true");
+    box.style.cssText = "position:fixed;left:-500px;top:0;width:20px;opacity:0;pointer-events:none";
+    document.body.append(box);
+    box.focus({ preventScroll: true });
+    box.remove();
+    if (back && back !== document.body) back.focus({ preventScroll: true });
+  };
+  if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
 }
 
 (async function boot() {
@@ -4288,7 +4320,6 @@ function start(boot) {
   }
   applyTheme(b.theme);
   PREFS = b.prefs || {};
-  showAppIcon();
   if (!b.prefs) try { PREFS = await api("prefs", {}); } catch { /* defaults */ }
   setLocale(PREFS);
   if (PREFS.list_width) $("#app").style.setProperty("--list-w", PREFS.list_width + "px");

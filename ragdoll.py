@@ -64,7 +64,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, getaddresses, make_msgid, parsedate_to_datetime
 import encodings.aliases, unicodedata
 
-__version__ = "0.11.2"
+__version__ = "0.12.0"
 FROZEN = bool(getattr(sys, "frozen", False))      # inside the built Ragdoll Mail app
 
 # Chinese mail clients label text GB2312 but use GBK characters (e.g. 喆 in 陈喆). Strict GB2312
@@ -949,7 +949,8 @@ def light_path(folder, uidv, uid):
 
 
 def cache_path(folder, uidv, uid):
-    key = hashlib.sha1(("%s|%s|%s" % (folder, uidv, uid)).encode()).hexdigest()
+    # only a file name for the cache, not a secret: kept SHA-1, so the files already cached keep their names
+    key = hashlib.sha1(("%s|%s|%s" % (folder, uidv, uid)).encode(), usedforsecurity=False).hexdigest()
     return os.path.join(CFG.home, "cache", key[:2], key + ".eml")
 
 
@@ -2053,6 +2054,9 @@ def add_filters(a, where, params):
     if getattr(a, "until", None):
         where.append("m.ts<?")
         params.append(day_start(a.until, 1))
+    if getattr(a, "before", None):          # the app's before:2026-11-16: up to that day, not on it
+        where.append("m.ts<?")
+        params.append(day_start(a.before))
     if getattr(a, "unread", False):
         where.append("m.seen=0")
     if getattr(a, "starred", False):
@@ -2061,8 +2065,24 @@ def add_filters(a, where, params):
         where.append("m.atts!=''")
 
 
+TERM_COLS = ("subject", "frm", "to_", "cc", "atts", "body")
+
+
+def short_term(t):
+    """(sql, params): a word of one or two letters is somewhere in the mail (the full-text index needs three)."""
+    if t.isascii() and re.search(r"[A-Za-z]", t):    # LIKE: case does not matter for ASCII letters
+        return "(" + " or ".join("m.%s like ? escape '\\'" % k for k in TERM_COLS) + ")", [like_arg(t)] * 6
+    if t.lower() != t.upper():          # short cased non-ASCII (e.g. German öl): SQLite LIKE is ASCII-only
+        forms = sorted({"".join(p) for p in itertools.product(*({ch.lower(), ch.upper()} for ch in t))})
+        return ("(" + " or ".join("instr(m.%s, ?) > 0" % k for k in TERM_COLS for _ in forms) + ")",
+                [v for _ in TERM_COLS for v in forms])
+    # a short Chinese word: a plain substring test, about half the time
+    return "(" + " or ".join("instr(m.%s, ?) > 0" % k for k in TERM_COLS) + ")", [t] * 6
+
+
 def search_where(words, a):
-    """(where clause, params) for the words and the filters in a."""
+    """(where clause, params) for the words and the filters in a. a.not_words (the app's -word): mail with
+    any of these words is left out."""
     where, params = [], []
     long_terms = []
     for t in (nfc(w.replace("\x00", ""))[:MAX_TERM] for w in words[:MAX_TERMS]):
@@ -2070,22 +2090,26 @@ def search_where(words, a):
             continue
         if len(t) >= 3:
             long_terms.append('"%s"' % t.replace('"', '""'))
-        elif t.isascii() and re.search(r"[A-Za-z]", t):    # LIKE: case does not matter for ASCII letters
-            where.append("(" + " or ".join("m.%s like ? escape '\\'" % k
-                                           for k in ("subject", "frm", "to_", "cc", "atts", "body")) + ")")
-            params += [like_arg(t)] * 6
-        elif t.lower() != t.upper():        # short cased non-ASCII (e.g. German öl): SQLite LIKE is ASCII-only
-            forms = sorted({"".join(p) for p in itertools.product(*({ch.lower(), ch.upper()} for ch in t))})
-            cols = ("subject", "frm", "to_", "cc", "atts", "body")
-            where.append("(" + " or ".join("instr(m.%s, ?) > 0" % k for k in cols for _ in forms) + ")")
-            params += [v for _ in cols for v in forms]
-        else:                               # a short Chinese word: a plain substring test, about half the time
-            where.append("(" + " or ".join("instr(m.%s, ?) > 0" % k
-                                           for k in ("subject", "frm", "to_", "cc", "atts", "body")) + ")")
-            params += [t] * 6
+        else:
+            sql, ps = short_term(t)
+            where.append(sql)
+            params += ps
     if long_terms:
         where.insert(0, "m.id in (select rowid from fts where fts match ?)")
         params.insert(0, " AND ".join(long_terms))
+    out_long = []
+    for t in (nfc(w.replace("\x00", ""))[:MAX_TERM] for w in (getattr(a, "not_words", None) or [])[:MAX_TERMS]):
+        if not t:
+            continue
+        if len(t) >= 3:
+            out_long.append('"%s"' % t.replace('"', '""'))
+        else:
+            sql, ps = short_term(t)
+            where.append("not " + sql)
+            params += ps
+    if out_long:
+        where.append("m.id not in (select rowid from fts where fts match ?)")
+        params.append(" OR ".join(out_long))
     add_filters(a, where, params)
     return (("where " + " and ".join(where)) if where else ""), params
 

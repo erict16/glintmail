@@ -2896,8 +2896,6 @@ class Backend:
         # one change at a time, each on top of the one before: two at once lost the language (#61)
         with self.preflock:
             p = self.change_prefs(a)
-        if a.get("icon") in APP_ICONS:
-            set_app_icon(a["icon"])
         return p
 
     def change_prefs(self, a):
@@ -2922,8 +2920,6 @@ class Backend:
             p["undo"] = a["undo"]
         if a.get("font") in FONTS:
             p["font"] = a["font"]
-        if a.get("icon") in APP_ICONS:
-            p["icon"] = a["icon"]
         if a.get("font_size") in FONT_SIZES:
             p["font_size"] = a["font_size"]
         if a.get("text_size") in TEXT_SIZES:
@@ -2996,8 +2992,8 @@ class Backend:
             self.wake.set()
         rows = self.q("select %s from msgs where folder=?%s order by ts desc, uid desc limit ? offset ?" % (self.LIST, more),
                       (folder, *params, limit, offset))
-        if not offset and key != "drafts":
-            self.prefetch(rows[:20])
+        if not offset:
+            self.prefetch(rows[:20])            # drafts too: one the agent or the phone saved opens at once
         out = [self.row_json(r) for r in rows]
         if key == "drafts":
             sched = {x["id"]: x for x in self.sched_list()}
@@ -3098,21 +3094,29 @@ class Backend:
         limit = max(1, min(int_in(a, "limit", 200), 500))
         offset = max(0, min(int_in(a, "offset", 0), 10 ** 7))
         ns = SimpleNamespace(limit=limit, offset=offset, folder=None, from_=None, to=None, since=None, until=None,
-                             unread=False, att=False)
+                             before=None, unread=False, att=False, not_words=[])
         words = []
-        for w in re.findall(r'(\w+:"[^"]*"|"[^"]*"|\S+)', text):
+        for w in re.findall(r'(-"[^"]*"|\w+:"[^"]*"|"[^"]*"|\S+)', text):
             k, _, v = w.partition(":")
             v = v.strip('"').replace("\x00", "")
+            day = search_day(v, end=k.lower() == "until") if k.lower() in SEARCH_DAYS else None
             if v and k.lower() in ("from", "to", "in", "folder"):
                 setattr(ns, {"from": "from_", "to": "to", "in": "folder", "folder": "folder"}[k.lower()], v)
+            elif day:
+                setattr(ns, SEARCH_DAYS[k.lower()], day)
             elif w.lower() in ("is:unread", "has:attachment", "has:file"):
                 ns.unread = ns.unread or w.lower() == "is:unread"
                 ns.att = ns.att or w.lower() != "is:unread"
+            elif w.startswith("-"):     # -word: mail with this word is left out; a lone dash is nothing
+                w = w[1:].strip('"').replace("\x00", "")
+                if w.strip():
+                    ns.not_words.append(w)
             else:
                 w = w.strip('"').replace("\x00", "")
                 if w.strip():
                     words.append(w)
-        if not words and not any((ns.folder, ns.from_, ns.to, ns.unread, ns.att)):
+        if not words and not any((ns.folder, ns.from_, ns.to, ns.since, ns.until, ns.before, ns.unread, ns.att,
+                                  ns.not_words)):
             return {"rows": [], "more": False}
         with self.dblock:
             rows = R.search_rows(self.c, words, ns)
@@ -3377,9 +3381,12 @@ class Backend:
 
     def api_notice_settings(self, a):
         """Open the system's page where the owner allows notices. The switch itself is theirs."""
-        if self.demo or WINDOW.w is None or sys.platform != "darwin":
+        if self.demo or WINDOW.w is None or sys.platform not in ("darwin", "win32"):
             return {"ok": False}
-        mac_notice_page()
+        if sys.platform == "win32":
+            os.startfile("ms-settings:notifications")   # noqa: S606 - Windows' own Settings page
+        else:
+            mac_notice_page()
         return {"ok": True}
 
     def api_mark_all_read(self, a):
@@ -4082,6 +4089,7 @@ class Backend:
             if uid:
                 with self.dblock:
                     index_raw(self.c, drafts, uidv, uid, raw, int(time.time()), 1, 0)
+                R.cache_put(R.cache_path(drafts, uidv, uid), raw)
         self.bump()
         if not uid:
             fail("The draft was saved but the server did not say where. Open Drafts and send it from there.")
@@ -4509,6 +4517,8 @@ class Backend:
                     self.db_delete(old)
                 if uid:
                     index_raw(self.c, drafts, uidv, uid, raw, int(time.time()), 1, 0)
+            if uid:     # the saved draft opens again from disk, not from the server
+                R.cache_put(R.cache_path(drafts, uidv, uid), raw)
         if old and uid:
             self.sched_move(old, R.make_id(drafts, uid))   # still scheduled, now as the saved draft
         state = {k: a.get(k) for k in ("mode", "orig", "orig_mid", "to", "cc", "bcc", "subject", "html", "atts",
@@ -5245,6 +5255,32 @@ def int_in(a, k, default):
         return default
 
 
+# the search box's dates (#118): since:2026-11-01 and after: from that day on, before: up to it (not on it),
+# until: up to and with it. A month (2026-11) or a year (2026) is its first day; for until:, its last.
+SEARCH_DAYS = {"since": "since", "after": "since", "before": "before", "until": "until"}
+SEARCH_DAY_RE = re.compile(r"(\d{4})(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?")
+
+
+def search_day(v, end=False):
+    """'2026-11-16', '2026/11/16', '2026-11' or '2026' -> '2026-11-16' (ISO), or None when it is no date."""
+    mo = SEARCH_DAY_RE.fullmatch(v or "")
+    if not mo:
+        return None
+    y, m, d = int(mo[1]), mo[2], mo[3]
+    try:
+        if d:
+            day = dt.date(y, int(m), int(d))
+        elif m:
+            day = dt.date(y, int(m), 1)
+            if end:
+                day = (day.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
+        else:
+            day = dt.date(y, 12, 31) if end else dt.date(y, 1, 1)
+    except ValueError:
+        return None
+    return day.isoformat() if 1970 <= day.year <= 9998 else None
+
+
 def app_problems(msg, reply):
     """ragdoll's pre-send check, worded for the app (no CLI flags; no table-layout rules)."""
     out = []
@@ -5547,19 +5583,68 @@ def system_notice(title, body):
             if not mac_notice(title, body):
                 osa_notice(title, body)
         elif sys.platform == "win32":
-            if WINDOW.hwnd:                     # the taskbar button flashes until the window is opened
-                import ctypes
-
-                class Flash(ctypes.Structure):
-                    _fields_ = [("size", ctypes.c_uint), ("hwnd", ctypes.c_void_p), ("flags", ctypes.c_uint),
-                                ("count", ctypes.c_uint), ("timeout", ctypes.c_uint)]
-                info = Flash(ctypes.sizeof(Flash), WINDOW.hwnd, 0x3 | 0xC, 0, 0)
-                ctypes.windll.user32.FlashWindowEx(ctypes.byref(info))
+            win_notice(title, body)     # a Windows banner; the taskbar button is left alone (#131)
         elif shutil.which("notify-send"):
             subprocess.run(["notify-send", "-a", APP_NAME, title or APP_NAME, body], timeout=10,
                            capture_output=True)
     except Exception:       # noqa: BLE001 - a notice that can't be shown is not an error
         pass
+
+
+WIN_APP_ID = "io.github.erict16.ragdoll-mail"     # the Mac app's bundle id: Windows shows notices under it
+_WIN_TOASTS = []        # the last notices shown: kept, so a click on one still reaches bring_front
+
+
+def toast_xml(title, body):
+    """A Windows notice: the sender(s) on the first line, the subject(s) under it. Characters XML does not
+    allow are taken out; & < > and quotes are escaped."""
+    def clean(x):
+        return htmlmod.escape("".join(ch for ch in x or "" if ord(ch) >= 32 or ord(ch) in (9, 10, 13)), quote=True)
+    return ('<toast><visual><binding template="ToastGeneric"><text>%s</text><text>%s</text></binding></visual>'
+            '<audio src="ms-winsoundevent:Notification.Mail"/></toast>' % (clean(title or APP_NAME), clean(body)))
+
+
+def win_app_id():
+    """Windows shows a notice under the name and icon of the id it is sent with. An app not installed from
+    the Store gives them in the registry, under the current user (no admin needed). The icon is copied out of
+    the app: a one-file .exe unpacks into a new temporary folder each time it starts."""
+    import winreg
+    icon = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "ragdoll-mail", "notice-icon.png")
+    src = os.path.join(STATIC, "logo.png")
+    with contextlib.suppress(OSError):
+        if os.path.exists(src) and (not os.path.exists(icon) or os.path.getsize(icon) != os.path.getsize(src)):
+            os.makedirs(os.path.dirname(icon), exist_ok=True)
+            shutil.copyfile(src, icon)
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "/".join(("Software", "Classes", "AppUserModelId", WIN_APP_ID)).replace("/", os.sep)) as k:
+        winreg.SetValueEx(k, "DisplayName", 0, winreg.REG_SZ, APP_NAME)
+        if os.path.exists(icon):
+            winreg.SetValueEx(k, "IconUri", 0, winreg.REG_SZ, icon)
+
+
+def win_notice(title, body):
+    """A Windows notice banner (it stays in the notification centre; Do not disturb holds it back). A click on
+    it brings the window to the front. Sent by the app itself through WinRT; without the winrt packages (run
+    from the source) through PowerShell, which shows the same banner but cannot bring the window forward."""
+    with contextlib.suppress(Exception):
+        win_app_id()
+    xml = toast_xml(title, body)
+    try:
+        from winrt.windows.data.xml.dom import XmlDocument
+        from winrt.windows.ui.notifications import ToastNotification, ToastNotificationManager
+    except ImportError:
+        script = ("$t=[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime];"
+                  "$x=[Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime]::new();"
+                  "$x.LoadXml($env:RAGDOLL_TOAST);"
+                  "$t::CreateToastNotifier($env:RAGDOLL_APP_ID).Show([Windows.UI.Notifications.ToastNotification]::new($x))")
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], timeout=20, capture_output=True,
+                       env=dict(os.environ, RAGDOLL_TOAST=xml, RAGDOLL_APP_ID=WIN_APP_ID), creationflags=0x08000000)
+        return
+    doc = XmlDocument()
+    doc.load_xml(xml)
+    toast = ToastNotification(doc)
+    toast.add_activated(lambda *_: bring_front())
+    _WIN_TOASTS[:] = (_WIN_TOASTS + [toast])[-10:]
+    ToastNotificationManager.create_toast_notifier(WIN_APP_ID).show(toast)
 
 
 def detect_folders(found):
@@ -5998,22 +6083,20 @@ def win_do(what):
     return {"max": bool(u32.IsZoomed(hwnd)), "frameless": WINDOW.frameless}
 
 
-# the app icons people can pick (Settings, Appearance): the file for the page, the Mac and Windows
-APP_ICONS = {"classic": ("logo.png", "logo-mac.png", "logo.ico"),
-             "painted": ("logo-painted.png", "logo-painted-mac.png", "logo-painted.ico")}
+# the app icon for the page, the Mac and Windows (packaging/make_icons.py makes the Windows one)
+APP_ICON = ("logo.png", "logo-mac.png", "logo.ico")
 
 
-def app_icon_file(name):
+def app_icon_file():
     """The icon file this system shows for the window, the taskbar or the Dock."""
-    page, mac, ico = APP_ICONS.get(name) or APP_ICONS["classic"]
+    page, mac, ico = APP_ICON
     f = os.path.join(STATIC, mac if sys.platform == "darwin" else ico if sys.platform == "win32" else page)
     return f if os.path.exists(f) else None
 
 
-def set_app_icon(name):
-    """Show the picked icon now: the Dock on a Mac, the window and its taskbar button on Windows. The icon of
-    the app file itself (Finder, a pinned taskbar shortcut) stays the one it was built with."""
-    f = app_icon_file(name)
+def set_app_icon():
+    """The icon of the window and its taskbar button on Windows (the Dock on a Mac, when run from source)."""
+    f = app_icon_file()
     if not f or WINDOW.w is None:
         return
     try:
@@ -6261,7 +6344,6 @@ def run_window(url, home):
     WINDOW.w = w
     keep_window_place(w, place)
     w.events.closing += window_closing      # a mail on its way is sent or asked about first
-    picked = (WINDOW.backend.prefs().get("icon") if WINDOW.backend else None) or "classic"   # the icon they picked
     if sys.platform == "darwin":
         mac_full_frame_rate()
         w.events.before_show += lambda: mac_titlebar(w)
@@ -6275,15 +6357,15 @@ def run_window(url, home):
             except Exception:       # noqa: BLE001 - the window keeps Windows' own title bar
                 traceback.print_exc(file=sys.stderr)
             window_theme(dark, "#191919" if dark else "#FFFFFF", "#E8E8E6" if dark else "#191919")
-            set_app_icon(picked)    # the window and its taskbar button, the way we do it for a picked icon
+            set_app_icon()          # the window and its taskbar button (pywebview is not given the icon here)
         w.events.shown += shown
     if sys.platform == "win32":     # the page moves the window through Windows itself (win_do "drag"), not pywebview
         webview.settings["DRAG_REGION_SELECTOR"] = ".pywebview-drag-off"
-    # the icon the person picked: pywebview sets it as the Dock icon on macOS, over the bundle's .icns.
-    # Not on Windows, where it builds a System.Drawing.Icon of the file and refuses one whose images are
-    # PNG-compressed — the window never opened then. There the app sets its own icon (shown, set_app_icon).
+    # pywebview sets the icon as the Dock icon on macOS. Not on Windows, where it builds a System.Drawing.Icon of
+    # the file and refuses one whose images are PNG-compressed — the window never opened then. There the app sets
+    # its own icon (shown, set_app_icon).
     webview.start(private_mode=False, storage_path=os.path.join(home, "webview"),
-                  icon=None if sys.platform == "win32" else app_icon_file(picked))
+                  icon=None if sys.platform == "win32" else app_icon_file())
 
 
 def main(argv=None):

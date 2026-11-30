@@ -91,6 +91,9 @@ class ListLogic(unittest.TestCase):
                          ["price list", "报价"])
         self.assertEqual(self.js("return searchTerms('  ');"), [])
         self.assertEqual(self.js("return searchTerms('a ab abc');"), ["abc", "ab", "a"])
+        # #118: dates and left-out words are not marked; a date-looking word without a date is
+        self.assertEqual(self.js("return searchTerms('price since:2026-11-01 before:2026-12 until:2026 -spam -\\\"x y\\\" since:soon');"),
+                         ["since:soon", "price"])
 
     def test_split_hits(self):
         r = self.js("return splitHits('Price list and PRICE', termsRe(['price']));")
@@ -134,3 +137,62 @@ class ListLogic(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SearchDatesAndLeaveOut(unittest.TestCase):
+    """#118: the app's search box takes since: / after: / before: / until: and -word."""
+
+    @classmethod
+    def setUpClass(cls):
+        import datetime as dt
+        cls.cfg = A.R.CFG
+        cls.b = A.Backend(demo=True, demo_lang="en")
+        inbox = A.R.CFG.folders["inbox"]
+        for subj, day, body in (("Zorblax alpha", (2026, 10, 5), "first order"),
+                                ("Zorblax beta", (2026, 11, 10), "the weekly news letter, newsletter"),
+                                ("Zorblax gamma", (2026, 11, 20), "zz is the code")):
+            ts = int(dt.datetime(*day, 12, tzinfo=A.R.CFG.tz).timestamp())
+            raw = A.demo_message("inbox", ts, ("Date Tester", "dates@example.org"), [("You", "you@example.com")], [],
+                                 subj, "Hello,\n\n%s\n" % body, [], A.make_msgid(domain="example.org"), None, None)
+            cls.b.demo_insert(inbox, raw, ts, 1, 0)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.b.close()
+        A.R.CFG = cls.cfg
+
+    def found(self, q):
+        return sorted(r["subject"].split()[1] for r in self.b.api_search({"q": q})["rows"] if "Zorblax" in r["subject"])
+
+    def test_dates(self):
+        self.assertEqual(self.found("zorblax since:2026-11-01"), ["beta", "gamma"])
+        self.assertEqual(self.found("zorblax after:2026/11/01"), ["beta", "gamma"])
+        self.assertEqual(self.found("zorblax before:2026-11-10"), ["alpha"])         # not on the day itself
+        self.assertEqual(self.found("zorblax until:2026-11-10"), ["alpha", "beta"])  # with the day
+        self.assertEqual(self.found("zorblax since:2026-11 until:2026-11"), ["beta", "gamma"])
+        self.assertEqual(self.found("zorblax until:2026-10"), ["alpha"])
+        self.assertEqual(self.found("zorblax before:2026"), [])
+        self.assertEqual(self.found("zorblax since:2026"), ["alpha", "beta", "gamma"])
+
+    def test_dates_alone_are_a_search(self):
+        self.assertIn("gamma", self.found("since:2026-11-15 until:2026-11-25"))
+
+    def test_a_wrong_date_is_a_word(self):
+        self.assertEqual(self.found("zorblax since:2026-13-01"), [])
+        self.assertEqual(self.found("zorblax since:soon"), [])
+
+    def test_leave_out_words(self):
+        self.assertEqual(self.found("zorblax -newsletter"), ["alpha", "gamma"])
+        self.assertEqual(self.found('zorblax -"weekly news"'), ["alpha", "gamma"])
+        self.assertEqual(self.found("zorblax -zz"), ["alpha", "beta"])                 # a short word
+        self.assertEqual(self.found("zorblax -newsletter -order"), ["gamma"])
+        self.assertNotIn("beta", self.found("-newsletter"))
+        self.assertEqual(self.found("zorblax -"), ["alpha", "beta", "gamma"])          # a lone dash is no word
+
+    def test_search_day(self):
+        self.assertEqual(A.search_day("2026-11-16"), "2026-11-16")
+        self.assertEqual(A.search_day("2026.1.5"), "2026-01-05")
+        self.assertEqual(A.search_day("2026-02", end=True), "2026-02-28")
+        self.assertEqual(A.search_day("2026", end=True), "2026-12-31")
+        for bad in ("", "2026-13", "2026-02-30", "26-11-16", "1900-01-01", "2026-11-16x"):
+            self.assertIsNone(A.search_day(bad), bad)
