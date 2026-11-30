@@ -1019,6 +1019,12 @@ class QuoteLanguage(unittest.TestCase):
 
 class AppQuoteLanguage(DemoBackend):
     """The app: the language set in Settings, else the demo mailbox's, else the computer's."""
+    def setUp(self):
+        super().setUp()
+        # the quote shows the time in the app's time zone: pinned to the mail's own (+08:00), so the test
+        # machine's zone (UTC on CI) does not change "2:05 PM"
+        R.CFG.d["utc_offset_hours"] = 8
+
     def quote(self):
         orig = self.add_mail(LANG_MAIL)
         return self.b.api_compose({"mode": "reply", "id": orig})["quote"]
