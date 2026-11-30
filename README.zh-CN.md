@@ -70,7 +70,7 @@ Ragdoll Mail 是一个 Mac 和 Windows 上的邮件软件，和苹果自带的�
 
 **找邮件**
 - 按 ⌘K（Mac）或 Ctrl+K（Windows）直接打字。主题、收发件人、正文、附件名都会搜。
-- 想更准一点：`from:张三`、`is:unread`、`has:attachment`、`in:sent`。
+- 想更准一点：`from:张三`、`is:unread`、`has:attachment`、`in:sent`。按日期：`since:2026-11-01`、`before:2026-12`、`until:2026-11-30`。不要含某个词的邮件，在词前加 `-`：`发票 -广告`。
 - 只看未读、只看星标、只看带附件的，或者只看某个人发来的。
 
 **写邮件**

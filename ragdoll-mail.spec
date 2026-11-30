@@ -16,8 +16,12 @@ if sys.platform == "win32":
     from PyInstaller.utils.hooks import collect_data_files
     TZ = collect_data_files("tzdata")
 
+# Windows: time zones for invites, and WinRT for the notice banners (#131)
+WIN_HIDDEN = ["tzdata", "winrt.windows.ui.notifications", "winrt.windows.data.xml.dom",
+              "winrt.windows.foundation"] if sys.platform == "win32" else []
+
 a = Analysis(["ragdoll_app.py"], datas=[("app", "app")] + TZ,
-             hiddenimports=["ragdoll"] + (["UserNotifications"] if sys.platform == "darwin" else []) + (["tzdata"] if sys.platform == "win32" else []),
+             hiddenimports=["ragdoll"] + (["UserNotifications"] if sys.platform == "darwin" else []) + WIN_HIDDEN,
              excludes=["tkinter", "unittest", "pydoc"])
 pyz = PYZ(a.pure)
 

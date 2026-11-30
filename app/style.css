@@ -420,7 +420,8 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .inv-text .inv-org { color: var(--text-3); }
 .invite.cancelled .inv-text b { text-decoration: line-through; color: var(--text-2); }
 .invite.past { opacity: .72; }
-.atts-all { display: inline-flex; align-items: center; gap: 6px; margin: -6px 0 16px; font-size: 12.5px; font-weight: 500; text-decoration: none; color: var(--text-2); }
+/* under the files, at the right edge */
+.atts-all { display: flex; width: fit-content; align-items: center; gap: 6px; margin: -6px 0 16px auto; font-size: 12.5px; font-weight: 500; text-decoration: none; color: var(--text-2); }
 .atts-all:hover { color: var(--text); }
 .atts-all:disabled { opacity: .5; }
 .drop-zone { position: absolute; inset: 8px; border: 2px dashed var(--accent); border-radius: 14px; background: color-mix(in srgb, var(--bg) 88%, transparent); display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--accent-ink); font-weight: 500; z-index: 30; pointer-events: none; animation: fade .15s ease-out; }
@@ -728,10 +729,10 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 
 /* rows out of sight are counted at a row's measured height (app.js measureRow), so the view does not jump */
 .rows .row { contain-intrinsic-size: auto var(--row-h, 59px); }
 
-/* a thin line of list between two grey rows (hovered, selected, right-clicked), as in the folder list; rows of one
-   selection stay one block. The border is see-through and takes no extra room from the layout's point of view. */
-.row { border-top: 1px solid transparent; background-clip: padding-box; }
-.row::before { top: -1px; }
+/* a 2px line of list between two grey rows (hovered, selected, right-clicked); rows of one selection stay one
+   block. The border is see-through; the row's top padding is 1px less, so a row is as tall as before. */
+.row { border-top: 2px solid transparent; background-clip: padding-box; padding-top: 9px; }
+.row::before { top: -2px; }
 .row.on + .row.on { background-clip: border-box; }
 /* a run of selected mails is one grey block, with no line inside it. Rows sit at fractions of a pixel, so two
    see-through greys never quite meet and a light seam shows: the list's selected grey is solid, and each row in

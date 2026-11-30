@@ -154,7 +154,7 @@ Before 0.4.0 the program was `hmail` (`hmail.py`, `~/.config/hmail`, `~/.local/s
 
 - **One index, every part of a mail.** Subject, sender, recipients, attachment file names and the full body text, in a SQLite FTS5 trigram index.
 - **Chinese, Japanese and Korean too.** Trigrams need no word splitting, so `分接开关` or `見積` are found inside running text. Two-letter words such as `PO` or `报价` still work.
-- **All words must match,** with filters: `--from`, `--to`, `--since`, `--until`, `--folder`, `--unread`, `--att`. In the app: `from:jane in:sent is:unread has:attachment`.
+- **All words must match,** with filters: `--from`, `--to`, `--since`, `--until`, `--folder`, `--unread`, `--att`. In the app: `from:jane in:sent is:unread has:attachment since:2026-11-01 before:2026-12 -newsletter`.
 - **Offline.** On a plane, on a bad hotel network, or when the server is down, search still answers from the index.
 - **The list never waits for the network.** Opening a folder takes about a millisecond; new mail comes in behind it.
 - **Your agent gets the same search.** `ragdoll search ... --json` gives an agent exact hits instead of a whole mailbox to read, so it spends fewer tokens and makes fewer mistakes.

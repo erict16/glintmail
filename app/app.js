@@ -903,9 +903,12 @@ function accountMenu() {
 function searchTerms(q) {
   const strip = (s) => s.replace(/^"+|"+$/g, "");
   const out = [], seen = new Set();
-  for (const w of String(q || "").match(/[\p{L}\p{N}_]+:"[^"]*"|"[^"]*"|\S+/gu) || []) {
+  for (const w of String(q || "").match(/-"[^"]*"|[\p{L}\p{N}_]+:"[^"]*"|"[^"]*"|\S+/gu) || []) {
     const i = w.indexOf(":"), k = i < 0 ? w : w.slice(0, i), v = i < 0 ? "" : strip(w.slice(i + 1));
     if (v && ["from", "to", "in", "folder"].includes(k.toLowerCase())) continue;
+    // since: after: before: until: with a date (2026-11-16, 2026-11, 2026): not words to mark
+    if (["since", "after", "before", "until"].includes(k.toLowerCase()) && /^\d{4}([-/.]\d{1,2}([-/.]\d{1,2})?)?$/.test(v)) continue;
+    if (w.startsWith("-")) continue;     // -word: a word the mail must not have (a lone dash: nothing)
     if (["is:unread", "has:attachment", "has:file"].includes(w.toLowerCase())) continue;
     const term = strip(w).trim();
     if (term && !seen.has(term.toLowerCase())) { seen.add(term.toLowerCase()); out.push(term); }

@@ -24,7 +24,8 @@ class RowGap(unittest.TestCase):
 
     def test_the_line_is_there(self):
         row = " ".join(b for s, b in rules() if s == ".row")
-        self.assertIn("border-top: 1px solid transparent", row)
+        self.assertIn("border-top: 2px solid transparent", row)       # Eric, 30th Nov 2026: 2px, not 1px
+        self.assertIn("padding-top: 9px", row)                          # the row stays as tall as before
         self.assertIn("background-clip: padding-box", row)
 
     def test_a_selection_stays_one_block(self):
@@ -46,6 +47,12 @@ class ListAndCompose(unittest.TestCase):
     def test_marks_sit_on_the_letters_middle(self):
         """The unread dot and the reply arrows on the middle of the capitals, not of the small letters."""
         self.assertEqual(dict(rules()).get(".row .dot, .row .mk", "").strip(), "margin-top: 1px;")
+
+    def test_save_all_sits_on_the_right(self):
+        """Save all to Downloads stands at the right edge under the files (Eric, 30th Nov 2026)."""
+        body = dict(rules()).get(".atts-all", "")
+        self.assertIn("margin: -6px 0 16px auto", body)
+        self.assertIn("width: fit-content", body)
 
     def test_star_among_the_hover_buttons(self):
         js = read("app", "app.js")

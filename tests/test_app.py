@@ -1,5 +1,6 @@
 """Offline tests of the desktop app's local server, in demo mode (no account, no network)."""
 import contextlib, http.client, io, json, os, queue, re, shutil, subprocess, sys, tempfile, threading, time, unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import ragdoll_app as A  # noqa: E402
@@ -1079,3 +1080,33 @@ class ListsAndInvites(unittest.TestCase):
             self.assertTrue(han.search(body), subj)
         self.assertEqual(A.demo_lang("zh"), "zh")
         self.assertIn(A.demo_lang(), ("en", "zh"))
+
+
+class WindowsNotices(unittest.TestCase):
+    """#131: new mail on Windows is a notice banner with the app's name, not a flashing taskbar button."""
+    def test_text_is_escaped(self):
+        x = A.toast_xml('Li <Ming> & "Co"', "PO#1 " + chr(1) + "done")
+        self.assertIn("<text>Li &lt;Ming&gt; &amp; &quot;Co&quot;</text>", x)
+        self.assertIn("<text>PO#1 done</text>", x)
+        self.assertTrue(x.startswith("<toast>") and x.endswith("</toast>"))
+
+    def test_windows_sends_a_banner_and_never_flashes(self):
+        sent = []
+        with mock.patch.object(A.sys, "platform", "win32"), mock.patch.object(A, "win_notice", lambda t, b: sent.append((t, b))):
+            A.system_notice("Li Ming", "Quote for PO-1234")
+        self.assertEqual(sent, [("Li Ming", "Quote for PO-1234")])
+        src = open(A.__file__, encoding="utf-8").read()
+        self.assertNotIn("FlashWindowEx", src)
+
+    def test_a_failing_banner_is_not_an_error(self):
+        def boom(t, b):
+            raise OSError("no notices here")
+        with mock.patch.object(A.sys, "platform", "win32"), mock.patch.object(A, "win_notice", boom):
+            A.system_notice("x", "y")
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows only")
+    def test_app_id_names_the_app(self):
+        import winreg
+        A.win_app_id()
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, os.sep.join(("Software", "Classes", "AppUserModelId", A.WIN_APP_ID))) as k:
+            self.assertEqual(winreg.QueryValueEx(k, "DisplayName")[0], A.APP_NAME)
