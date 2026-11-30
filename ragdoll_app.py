@@ -55,7 +55,8 @@ __version__ = R.__version__
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(getattr(sys, "_MEIPASS", HERE), "app")
 FROZEN = bool(getattr(sys, "frozen", False))
-RELEASES_API = "https://api.github.com/repos/erict16/ragdoll-mail/releases/latest"
+# RAGDOLL_RELEASES_API: a stand-in release, to try an update from start to end (as RAGDOLL_UPDATE_REMOTE for a clone)
+RELEASES_API = os.environ.get("RAGDOLL_RELEASES_API") or "https://api.github.com/repos/erict16/ragdoll-mail/releases/latest"
 APP_NAME = "Ragdoll Mail"   # what people see: window title, Dock, menu bar; the repo and files keep ragdoll-mail
 RELEASES_PAGE = "https://github.com/erict16/ragdoll-mail/releases/latest"
 UPDATE_EVERY = 12 * 3600       # the app asks for a new release this often while it stays open (#76)
@@ -157,6 +158,53 @@ def download_setup(asset, dest, progress=None):
         with contextlib.suppress(OSError):
             os.remove(tmp)
         raise
+
+
+# ---- What's new: app/whatsnew.json says what this version brings, in the app's languages. The release carries the same
+# in its text (packaging/release_notes.py), so the copy that has an update waiting shows it before it updates, and the
+# new version shows it once after it has.
+WHATSNEW = os.path.join(STATIC, "whatsnew.json")
+NOTES_RE = re.compile(r"<!--\s*ragdoll-whatsnew\s*(\{.*?\})\s*-->", re.S)
+VERSION_RE = r"\d{1,4}(?:\.\d{1,4}){0,3}"
+
+
+def clean_notes(d, version=None):
+    """{"version", "sections": [{"title": {lang: text}, "items": [{lang: text}, ...]}, ...]} checked and cut to
+    size (every line has English), or None. version: the one the notes must be for."""
+    def words(x):
+        if not isinstance(x, dict):
+            return None
+        out = {k: v.strip()[:400] for k, v in x.items() if k in LANGS and k != "system" and isinstance(v, str) and v.strip()}
+        return out if out.get("en") else None
+    if not isinstance(d, dict) or not isinstance(d.get("version"), str) or (version and d["version"] != version):
+        return None
+    secs = []
+    for s in (d.get("sections") if isinstance(d.get("sections"), list) else [])[:6]:
+        if isinstance(s, dict) and isinstance(s.get("items"), list):
+            items = [w for w in map(words, s["items"][:12]) if w]
+            if items:
+                secs.append({"title": words(s.get("title")), "items": items})
+    return {"version": d["version"], "sections": secs} if secs else None
+
+
+def release_notes(release):
+    """What's new in a release, from the block packaging/release_notes.py puts in its text; None for an older release."""
+    m = NOTES_RE.search(release.get("body") or "")
+    if not m:
+        return None
+    try:
+        return clean_notes(json.loads(m.group(1)), (release.get("tag_name") or "").lstrip("v"))
+    except ValueError:
+        return None
+
+
+def own_notes():
+    """What's new in this version (app/whatsnew.json)."""
+    try:
+        with open(WHATSNEW, encoding="utf-8") as f:
+            return clean_notes(json.load(f), __version__)
+    except (OSError, ValueError):
+        return None
 
 
 def run_setup(path, pid):
@@ -2834,6 +2882,9 @@ class Backend:
                 v = (d.get("tag_name") or "").lstrip("v")
                 if version_tuple(v) > version_tuple(__version__):
                     up = {"version": v, "url": d.get("html_url") or RELEASES_PAGE}
+                    notes = release_notes(d)
+                    if notes:
+                        up["notes"] = notes             # the update window shows them
                     if brew_cask():
                         up["command"] = BREW_UPGRADE
                     elif winget_portable():
@@ -2966,6 +3017,24 @@ class Backend:
         return {"ok": version_tuple(__version__) >= version_tuple(str(n.get("to") or "")),
                 "from": n.get("from"), "to": n.get("to")}
 
+    def whatsnew(self):
+        """Once after the app was updated, whichever way (in the app, the download page, brew, winget): what's new
+        in this version. A copy just set up for a new mailbox only notes its version."""
+        if self.demo:
+            return None
+        ran = self.prefs().get("ran_version")
+        if ran and version_tuple(ran) >= version_tuple(__version__):
+            return None
+        if not ran and not configured():
+            self.api_whatsnew_seen({})
+            return None
+        return own_notes()
+
+    def api_whatsnew_seen(self, a):
+        with self.preflock:
+            self.change_prefs({"ran_version": __version__})
+        return {}
+
     def api_update_note_seen(self, a):
         """The page has said how the update went: the note and the setups go."""
         d = self.update_dir()
@@ -2993,7 +3062,7 @@ class Backend:
         return {"config_error": self.config_problem(), "configured": configured() or self.demo, "demo": self.demo, "user": R.CFG.user,
                 "name": R.CFG.name, "version": __version__, "platform": sys.platform,
                 "folders": self.folder_counts(), "theme": self.prefs().get("theme", "system"),
-                "prefs": self.prefs(), "news": self.news, "asks": self.asks,
+                "prefs": self.prefs(), "news": self.news, "asks": self.asks, "whatsnew": self.whatsnew(),
                 "window": WINDOW.w is not None, "frameless": WINDOW.frameless}
 
     def flag_folders(self):
@@ -3119,6 +3188,10 @@ class Backend:
             p["fmt_bar"] = a["fmt_bar"]
         if isinstance(a.get("notify"), bool):
             p["notify"] = a["notify"]
+        # the version the app last ran as (what's new shows once after an update), the update whose window has shown
+        for k in ("ran_version", "update_shown"):
+            if isinstance(a.get(k), str) and re.fullmatch(VERSION_RE, a[k]):
+                p[k] = a[k]
         # the window's size and place (keep_window_place)
         win = a.get("window")
         if isinstance(win, dict):

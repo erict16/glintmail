@@ -156,6 +156,104 @@ class Restart(unittest.TestCase):
         self.assertEqual(self.ran, [])
 
 
+def notes_script():
+    spec = importlib.util.spec_from_file_location("release_notes", os.path.join(ROOT, "packaging", "release_notes.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+class WhatsNew(unittest.TestCase):
+    """The update window shows what the new version brings; the first start after an update shows it once."""
+    LANGS = [x for x in A.LANGS if x != "system"]
+
+    def test_this_versions_notes_are_written_in_every_language(self):
+        n = A.own_notes()
+        self.assertIsNotNone(n, "app/whatsnew.json must be for %s" % A.__version__)
+        with open(A.WHATSNEW, encoding="utf-8") as f:
+            raw = json.load(f)
+        for s in raw["sections"]:
+            for x in [s["title"]] + s["items"]:
+                self.assertEqual(sorted(x), sorted(self.LANGS), x.get("en"))
+                for text in x.values():
+                    self.assertEqual(text.count("`") % 2, 0, text)
+
+    def test_the_release_text_carries_the_notes(self):
+        with open(A.WHATSNEW, encoding="utf-8") as f:
+            raw = json.load(f)
+        body = notes_script().text(raw) + "\n## What's Changed\n* a pull request -- with dashes --> here\n"
+        block = body[body.index("<!-- ragdoll-whatsnew"):body.index("-->")]
+        self.assertNotIn("--", block[4:])           # one HTML comment, whatever the notes say
+        got = A.release_notes({"tag_name": "v" + raw["version"], "body": body})
+        self.assertEqual(got, A.clean_notes(raw))
+        self.assertIn("- " + raw["sections"][0]["items"][0]["en"], body)     # the release page reads it too
+
+    def test_notes_for_another_version_or_none_are_left_out(self):
+        body = notes_script().text({"version": "1.0.0", "sections": [{"items": [{"en": "x"}]}]})
+        self.assertIsNone(A.release_notes({"tag_name": "v2.0.0", "body": body}))
+        self.assertIsNone(A.release_notes({"tag_name": "v2.0.0", "body": "## What's Changed\n* x"}))
+        self.assertIsNone(A.release_notes({"tag_name": "v1.0.0", "body": "<!-- ragdoll-whatsnew {bad json} -->"}))
+
+    def test_odd_notes_are_cut_to_what_can_be_shown(self):
+        d = {"version": "1.0.0", "sections": [
+            {"title": {"en": "New", "xx": "dropped"}, "items": [{"en": "kept " + "a" * 500}, {"zh-Hans": "no English"}, "text", None]},
+            {"items": [{"fr": "no English"}]}, "junk"]}
+        n = A.clean_notes(d)
+        self.assertEqual(len(n["sections"]), 1)
+        self.assertEqual(n["sections"][0]["title"], {"en": "New"})
+        self.assertEqual([len(x["en"]) for x in n["sections"][0]["items"]], [400])
+        self.assertIsNone(A.clean_notes({"version": 1, "sections": d["sections"]}))
+
+    def test_the_update_carries_the_releases_notes(self):
+        with open(A.WHATSNEW, encoding="utf-8") as f:
+            raw = json.load(f)
+        rel = dict(Offer.RELEASE, tag_name="v" + raw["version"], body=notes_script().text(raw))
+        with mock.patch.object(Offer, "RELEASE", rel), mock.patch.object(A, "__version__", "0.0.1"):
+            up, _ = Offer("test_windows_installs_from_the_app").check()
+        self.assertEqual(up["notes"], A.clean_notes(raw))
+
+    def backend(self, home, prefs=None):
+        b = A.Backend.__new__(A.Backend)
+        b.demo, b.preflock = False, __import__("threading").Lock()
+        if prefs is not None:
+            with open(os.path.join(home, "app.json"), "w", encoding="utf-8") as f:
+                json.dump(prefs, f)
+        return b
+
+    def run_whatsnew(self, prefs=None, configured=True):
+        home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, home, True)
+        with mock.patch.dict(A.R.CFG.d, {"data_dir": home}), mock.patch.object(A, "configured", lambda: configured):
+            b = self.backend(home, prefs)
+            first = b.whatsnew()
+            if first:
+                b.api_whatsnew_seen({})
+            return first, b.whatsnew(), b.prefs()
+
+    def test_once_after_an_update(self):
+        first, again, p = self.run_whatsnew({"ran_version": "0.0.1"})
+        self.assertEqual(first, A.own_notes())
+        self.assertIsNone(again)
+        self.assertEqual(p["ran_version"], A.__version__)
+
+    def test_an_older_copy_without_the_note_counts_as_updated(self):
+        first, _, _ = self.run_whatsnew({"theme": "dark"})
+        self.assertEqual(first, A.own_notes())
+
+    def test_a_new_mailbox_is_not_told(self):
+        first, again, p = self.run_whatsnew(None, configured=False)
+        self.assertIsNone(first)
+        self.assertEqual(p["ran_version"], A.__version__)
+
+    def test_the_prefs_take_only_a_version(self):
+        home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, home, True)
+        with mock.patch.dict(A.R.CFG.d, {"data_dir": home}):
+            p = self.backend(home).change_prefs({"ran_version": "1.2.3", "update_shown": "<b>", "theme": "dark"})
+        self.assertEqual(p.get("ran_version"), "1.2.3")
+        self.assertNotIn("update_shown", p)
+
+
 class Installer(unittest.TestCase):
     """The installer script, the build and the app agree on the names they share."""
     def test_names_match(self):

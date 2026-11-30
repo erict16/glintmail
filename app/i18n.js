@@ -1339,3 +1339,16 @@ const MORE_H_INSTALL = {
     err_upd_dl: "Das Update kann nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.", err_upd_bad: "Der Download ist beschädigt. Versuchen Sie es später erneut.", err_upd_busy: "Warten Sie, bis die Mail im Versand gesendet ist, und starten Sie dann neu.", err_upd_dling: "Das Update wird noch geladen.", err_upd_start: "Das Update kann nicht gestartet werden. Ragdoll Mail bleibt unverändert." },
 };
 for (const [k, v] of Object.entries(MORE_H_INSTALL)) Object.assign(LANGS[k], v);
+
+// the update window shows what's new, and the first start after an update says it once (#76)
+const MORE_H_NOTES = {
+  "en": { upd_avail: "Ragdoll Mail %s is here", upd_after: "Updated to %s", upd_later: "Later", upd_ok: "Got it", upd_all: "All changes" },
+  "zh-Hans": { upd_avail: "Ragdoll Mail %s 来了", upd_after: "已更新到 %s", upd_later: "稍后", upd_ok: "知道了", upd_all: "全部更新内容" },
+  "zh-Hant": { upd_avail: "Ragdoll Mail %s 來了", upd_after: "已更新至 %s", upd_later: "稍後", upd_ok: "知道了", upd_all: "完整更新內容" },
+  "ja": { upd_avail: "Ragdoll Mail %s が出ました", upd_after: "%s にアップデートしました", upd_later: "後で", upd_ok: "OK", upd_all: "すべての変更" },
+  "ko": { upd_avail: "Ragdoll Mail %s 출시", upd_after: "%s(으)로 업데이트했습니다", upd_later: "나중에", upd_ok: "확인", upd_all: "모든 변경 사항" },
+  "es": { upd_avail: "Ya está aquí Ragdoll Mail %s", upd_after: "Actualizado a la %s", upd_later: "Más tarde", upd_ok: "Entendido", upd_all: "Todos los cambios" },
+  "fr": { upd_avail: "Ragdoll Mail %s est là", upd_after: "Mis à jour vers la %s", upd_later: "Plus tard", upd_ok: "Compris", upd_all: "Toutes les modifications" },
+  "de": { upd_avail: "Ragdoll Mail %s ist da", upd_after: "Auf %s aktualisiert", upd_later: "Später", upd_ok: "Verstanden", upd_all: "Alle Änderungen" },
+};
+for (const [k, v] of Object.entries(MORE_H_NOTES)) Object.assign(LANGS[k], v);
