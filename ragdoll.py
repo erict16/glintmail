@@ -19,7 +19,11 @@ is filled in two passes: headers and attachment names for every mail first
                                             one folder (the inbox when none is named)
   folders [--json]                          the folders on the server and what is indexed
   thread <id> [--json]                      the whole conversation, inbox and sent
-  read <id> [--new] [--json] [--html FILE] [--eml FILE]
+  thread <id> --full [--new] [--markdown] [--max-chars N] [--json]
+                                            every mail of it with its whole text and its
+                                            files, oldest first: one call reads it all
+  read <id> [--new] [--markdown] [--json] [--html FILE] [--eml FILE]
+                                            --markdown keeps links, tables and headings
   attach <id> [--out DIR] [--name PART] [--inline]
   draft [--reply <id> [--all] | --forward <id>] [--to A,B] [--cc A,B] [--bcc A,B]
         [--remove A,B] [--subject S] (--body FILE.html | --text "...")
@@ -1170,6 +1174,226 @@ def html_to_text(h):
     return text.replace("\x00", "  ").replace("\x01", " ")
 
 
+# ---- HTML to Markdown, for an agent: headings, bold and italic, links, lists and tables stay
+
+MD_MARKS = {"b": "**", "strong": "**", "i": "*", "em": "*", "code": "`"}
+MD_KIND = {"b": "b", "strong": "b", "i": "i", "em": "i", "code": "code", "a": "a",
+           "blockquote": "quote", "pre": "pre", "td": "cell", "th": "cell", "table": "table"}
+# a close tag never reaches past something of a higher rank: a stray </b> never ends a table cell
+MD_RANK = {"b": 0, "i": 0, "code": 0, "a": 0, "quote": 1, "pre": 1, "cell": 2, "table": 3, "root": 9}
+HREF_RE = re.compile(r"""(?i)\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""")
+COLSPAN_RE = re.compile(r"""(?i)\bcolspan\s*=\s*["']?(\d{1,2})""")
+
+
+def html_to_markdown(h):
+    """The text of an HTML mail as Markdown: headings, **bold**, *italic*, [label](url) links, lists
+    and tables (| a | b |) are kept. A table used only for layout (one column, one row, or tables
+    inside it) gives its cells as lines. HTML it cannot read gives the plain text instead."""
+    try:
+        return _markdown(h)
+    except Exception:       # odd HTML must never stop a read
+        return html_to_text(h)
+
+
+def md_link(label, href):
+    label = re.sub(r"\s+", " ", label).strip()
+    href = htmlmod.unescape(href or "").strip()
+    if not label or not href.lower().startswith(("http://", "https://", "mailto:")):
+        return label        # cid:, #anchor, javascript: and pictures only: no link
+    if label in (href, href[7:]):
+        return label        # the link is its own text: an address or a bare URL
+    return "[%s](%s)" % (label.replace("[", "(").replace("]", ")"),
+                         href.replace(" ", "%20").replace("(", "%28").replace(")", "%29"))
+
+
+def md_table(rows, nested, before):
+    rows = [r for r in rows if any(c.strip() for c in r)]
+    width = max((len(r) for r in rows), default=0)
+    if nested or width < 2 or len(rows) < 2:
+        # a table for layout: a blank line between rows, each cell on a line of its own
+        body = "\n\n".join("\n".join(c.strip() for c in r if c.strip()) for r in rows)
+        return "\n%s\n%s\n" % (before, body)
+    cells = [[re.sub(r"\s*\n\s*", "<br>", c.strip()).replace("|", "\\|") for c in r] + [""] * (width - len(r))
+             for r in rows]
+    lines = ["| " + " | ".join(r) + " |" for r in cells]
+    lines.insert(1, "|" + " --- |" * width)
+    return "\n\n%s\n\n%s\n\n" % (before, "\n".join(lines))
+
+
+def _markdown(h):
+    h = re.sub(r"(?is)<(style|script|head)\b.*?</\1>|<!--.*?-->", " ", h or "")
+    stack = [["root", None, []]]    # what is open and gathers its own text: [kind, data, pieces]
+    lists = []                      # the lists we are in: [ordered, next number]
+    kept = []                       # <pre> blocks, put back at the very end
+
+    def add(s):
+        stack[-1][2].append(s)
+
+    def brk(n):
+        """End the line (n=1) or the paragraph (n=2), unless that is done already."""
+        pieces, tail = stack[-1][2], ""
+        for p in pieces[-1:-9:-1]:      # a few pieces back is enough, and keeps a run of <br> fast
+            tail = p + tail
+            if tail.strip(" \n"):
+                break
+        if not tail.strip(" \n") and len(pieces) < 8:
+            return          # nothing written yet
+        have = tail[len(tail.rstrip(" \n")):].count("\n")
+        if have < n:
+            add("\n" * (n - have))
+
+    def finish(e):
+        """The Markdown of one closed thing, for the thing it sits in."""
+        kind, data, pieces = e
+        text = "".join(pieces)
+        if kind in ("b", "i", "code"):
+            core = text.strip()
+            if not core or "\n\n" in core or any(x[0] == kind for x in stack):
+                return text
+            lead, trail = text[:len(text) - len(text.lstrip())], text[len(text.rstrip()):]
+            return lead + MD_MARKS[kind] + core + MD_MARKS[kind] + trail
+        if kind == "a":
+            return md_link(text, data)
+        if kind == "quote":
+            lines = text.strip().split("\n")
+            return "\n\n" + "\n".join(("> " + x.strip()) if x.strip() else ">" for x in lines) + "\n\n"
+        if kind == "pre":
+            kept.append(text.strip("\n"))
+            return "\n\n\x03%d\x03\n\n" % (len(kept) - 1)
+        if kind == "cell":
+            rows = data["table"]["rows"]
+            if not rows:
+                rows.append([])         # a cell with no <tr> before it
+            rows[-1].append(text)
+            rows[-1].extend([""] * (data["span"] - 1))
+            return ""
+        if kind == "table":
+            return md_table(data["rows"], data["nested"], text.strip())
+        return text
+
+    def pop():
+        e = stack.pop()
+        out = finish(e)
+        if out:
+            add(out)
+
+    def close(kind):
+        r = MD_RANK[kind]
+        for k in range(len(stack) - 1, 0, -1):
+            if stack[k][0] == kind:
+                while len(stack) > k:
+                    pop()
+                return
+            if MD_RANK[stack[k][0]] > r or (r and MD_RANK[stack[k][0]] == r):
+                return      # not open here: a stray end tag (<b><i>x</b></i> still closes the <b>)
+
+    def table_of():
+        """The nearest open table, when no cell of it is open; closes a cell left open (<td>a<td>b)."""
+        for k in range(len(stack) - 1, 0, -1):
+            if stack[k][0] == "cell":
+                close("cell")
+                return table_of()
+            if stack[k][0] == "table":
+                return stack[k][1]
+        return None
+
+    for mo in TOKEN_RE.finditer(h):
+        tok = mo.group()
+        tag = TAG_RE.fullmatch(tok) if tok.startswith("<") else None
+        in_pre = stack[-1][0] == "pre"
+        if tag is None:
+            if tok.startswith("<") and len(tok) > 1 and (tok[1] in "!?/" or tok[1].isalpha()):
+                continue        # some other markup: <!doctype>, <?xml>, <o:p>, ...
+            text = re.sub("[\x00-\x03]", "", htmlmod.unescape(tok))
+            if in_pre:
+                add(text.replace("\r\n", "\n"))
+                continue
+            if "\n" in text and not text.strip():
+                continue        # the HTML's own line breaks between tags show as nothing
+            add(re.sub(r"[ \t\r\n\f]+", " ", text))
+            continue
+        close_tag, name, rest = tag.group(1), tag.group(2).lower(), tag.group(3)
+        if in_pre and not (name == "br" or (name == "pre" and close_tag)):
+            continue            # markup inside <pre> is not followed
+        kind = MD_KIND.get(name)
+        if kind and not close_tag and len(stack) > 60:
+            kind = None         # nested this deep is not a real mail: its text goes on as it is
+        if name == "br":
+            add("\n")
+        elif kind in ("b", "i", "code", "a", "quote", "pre"):
+            if close_tag:
+                close(kind)
+            else:
+                href = HREF_RE.search(rest) if kind == "a" else None
+                if kind == "a":
+                    close("a")      # links do not nest
+                stack.append([kind, href and (href.group(1) or href.group(2) or href.group(3)), []])
+        elif kind == "table":
+            if close_tag:
+                close("table")
+            else:
+                for e in stack:
+                    if e[0] == "table":
+                        e[1]["nested"] = True
+                stack.append(["table", {"rows": [], "nested": False}, []])
+        elif name == "tr":
+            t = table_of()
+            if t is not None and not close_tag:
+                t["rows"].append([])
+        elif kind == "cell":
+            t = table_of()
+            if t is not None and not close_tag:
+                span = COLSPAN_RE.search(rest)
+                stack.append(["cell", {"table": t, "span": max(1, min(20, int(span.group(1)) if span else 1))}, []])
+            elif t is None and not close_tag:
+                add(" ")
+        elif name in ("h1", "h2", "h3", "h4", "h5", "h6"):
+            brk(2)
+            if not close_tag:
+                add("#" * int(name[1]) + " ")
+        elif name == "hr":
+            brk(2)
+            add("---\n\n")
+        elif name in ("ul", "ol"):
+            if close_tag:
+                if lists:
+                    lists.pop()
+                brk(1 if lists else 2)
+            else:
+                brk(1 if lists else 2)
+                start = re.search(r"""(?i)\bstart\s*=\s*["']?(-?\d{1,6})""", rest)
+                lists.append([name == "ol", int(start.group(1)) if start else 1])
+        elif name == "li":
+            brk(1)
+            if not close_tag:
+                ordered, n = lists[-1] if lists else (False, 1)
+                if ordered:
+                    lists[-1][1] += 1
+                # \x00: two spaces of a nested list's indent, kept from the clean-up below
+                add("\x00" * max(0, len(lists) - 1) + ("%d. " % n if ordered else "- "))
+        elif name in BLOCK_TAGS:
+            brk(1)
+    while len(stack) > 1:
+        pop()
+    text = "".join(stack[0][2])
+    text = re.sub("[ \xa0​　]+", " ", text)
+    text = re.sub(r"(?m)^[ \t]+|[ \t]+$", "", text)
+    text = re.sub(r"(?m)^(\x00*(?:-|\d+\.)) +", r"\1 ", text)
+    text = re.sub(r"(?m)^(#{1,6}) +", r"\1 ", text)
+    text = re.sub(r"(?m)^#{1,6} ?$|^(\x00*(?:-|\d+\.)) ?$", "", text)     # an empty heading or list item
+    text = re.sub(r"\n\s*\n+", "\n\n", text).strip().replace("\x00", "  ")
+    return re.sub("\x03(\\d+)\x03", lambda mo: "```\n%s\n```" % kept[int(mo.group(1))], text)
+
+
+def md_new_text(md):
+    """new_text() for Markdown: the quoted history is found in a copy without the marks (**From:**),
+    each mark turned into as many spaces, so the place found is the same in both."""
+    plain = re.sub(r"[*`]", " ", md or "")
+    plain = re.sub(r"(?m)^[> ]+|^#{1,6}(?= )", lambda mo: " " * len(mo.group()), plain)
+    at = quote_start(plain)
+    return (md[:at] if at >= 0 else md or "").strip()
+
+
 def b64_cut(p):
     """The bytes of a base64 part whose end is missing, or None. The index reads only the start of a
     mail; when the cut leaves one base64 character too many, the email module gives the text back
@@ -2277,13 +2501,135 @@ def thread_rows(c, row):
     return sorted(out.values(), key=lambda r: (r["ts"] or 0, r["id"]))
 
 
+def part_kb(p):
+    """A file's size in KB; a file a light mail left on the server (empty here) says its size in X-Ragdoll-Size."""
+    n = len(part_bytes(p))
+    left = (p.get("X-Ragdoll-Size") or "").strip()
+    return int(left) // 1024 if not n and left.isdigit() else n // 1024
+
+
+def read_view(msg, new=False, markdown=False):
+    """What `read` and `thread --full` show of a mail: its text (Markdown when asked, from the HTML
+    part; a plain-text mail stays its text), its files and the big-attachment lines."""
+    plain, html = bodies(msg)
+    plain = plain_text(plain)
+    text = plain.strip() or html_to_text(html)
+    md = html_to_markdown(html) if markdown and html else ""
+    if md:
+        text = md_new_text(md) if new else md
+    elif new:
+        text = new_text(text)
+    refs = body_refs(msg)
+    atts = [{"name": fname(p) or "(no name)", "kb": part_kb(p), "inline": is_inline(p, refs)}
+            for p in attachments(msg, inline=True)]
+    atts = [x for x in atts if not (x["inline"] and INLINE_ID.match(x["name"]))]
+    return {"attachments": atts, "big_attachments": big_attachment_lines(html_to_text(html) or plain), "text": text}
+
+
+def thread_raws(rows):
+    """{row id: whole mail} for `thread --full`. A mail kept in the cache (whole, or light for a big
+    one) is read from there; the rest come from the server on one connection, a big one light.
+    Second: {row id: why it could not be fetched}."""
+    drafts = CFG.folders.get("drafts")
+    got, why, missing = {}, {}, []
+    for r in rows:
+        key = (r["folder"], r["uidv"], r["uid"])
+        raw = None if r["folder"] == drafts else cache_get(cache_path(*key)) or cache_get(light_path(*key))
+        if raw:
+            got[r["id"]] = raw
+        else:
+            missing.append(r)       # a draft is always fetched: it may have been replaced
+    if not missing:
+        return got, why
+    try:
+        with session() as m:
+            for r in sorted(missing, key=lambda r: r["folder"]):    # one SELECT for each folder
+                key = (r["folder"], r["uidv"], r["uid"])
+                try:
+                    raw = fetch_light(m, r["folder"], r["uid"]) if (r["size"] or 0) >= LIGHT_MIN else None
+                    path = light_path(*key) if raw else cache_path(*key)
+                    if raw is None:
+                        raw = fetch_raw(m, r["folder"], r["uid"])
+                except SystemExit as e:     # fetch_raw: this one mail is gone from the server
+                    why[r["id"]] = str(e)
+                    continue
+                if r["folder"] != drafts:
+                    cache_put(path, raw)
+                got[r["id"]] = raw
+    except (OSError, imaplib.IMAP4.error, SystemExit) as e:
+        for r in missing:
+            if r["id"] not in got:
+                why.setdefault(r["id"], "the server could not be reached (%s)" % (str(e) or type(e).__name__))
+    return got, why
+
+
+def cut_text(text, n):
+    """(text, cut): text cut to n characters when it is longer (n = 0: never)."""
+    if n and len(text) > n:
+        return text[:n].rstrip(), True
+    return text, False
+
+
+def thread_full(rows, a):
+    """Every mail of a thread, oldest first, with its whole text (or the new text) and its files."""
+    got, why = thread_raws(rows)
+    out = []
+    for r in rows:
+        d = row_out(r, snippet=False)
+        d["message_id"] = r["msgid"] or ""
+        raw = got.get(r["id"])
+        if raw is not None:
+            v = read_view(to_msg(raw), a.new, a.markdown)
+        else:       # only the start of the text the index keeps
+            body = r["body"] or ""
+            v = {"attachments": [{"name": x, "kb": None, "inline": False} for x in d["attachments"]],
+                 "big_attachments": [], "text": new_text(body) if a.new else body.strip()}
+            d["note"] = "%s; this is the indexed text, which may be cut short" % why.get(r["id"], "not fetched") \
+                if r["has_body"] else "%s; the body is not indexed yet" % why.get(r["id"], "not fetched")
+        d["attachments"], d["big_attachments"] = v["attachments"], v["big_attachments"]
+        d["text"], d["truncated"] = cut_text(v["text"], a.max_chars)
+        if d["truncated"]:
+            d["chars"] = len(v["text"])
+        out.append(d)
+    if a.json:
+        print(json.dumps(out, ensure_ascii=False, indent=1))
+        return
+    for i, d in enumerate(out):
+        f = addrs(d["from"])
+        who = (f[0][0] or f[0][1]) if f else ""
+        if i:
+            print()
+        print("── %s  %s  %s  %s" % (d["id"], d["date"], who, d["subject"]))
+        for k in ("to", "cc"):
+            if d[k]:
+                print("   %-7s %s" % (k.capitalize() + ":", d[k]))
+        for x in d["attachments"]:
+            print("   Attach: %s%s%s" % (x["name"], "" if x["kb"] is None else " (%d KB)" % x["kb"],
+                                       " inline" if x["inline"] else ""))
+        for ln in d["big_attachments"]:
+            print("   Big att: %s" % ln)
+        if d.get("note"):
+            print("   (%s)" % d["note"])
+        print()
+        print(d["text"] or "(no text)")
+        if d["truncated"]:
+            print("[… cut at %d of %d characters]" % (a.max_chars, d["chars"]))
+
+
 def cmd_thread(a):
+    if not a.full and (a.new or a.markdown or a.max_chars is not None):
+        die("--new, --markdown and --max-chars go with --full")
+    if a.max_chars is not None and a.max_chars < 1:
+        die("--max-chars needs a number of 1 or more")
     c = db() if a.no_sync else quick_sync()
     folder, uid = parse_id(a.id)
     row = c.execute("select * from msgs where folder=? and uid=?", (folder, uid)).fetchone()
     if not row:
         die("%s is not in the index; run search again" % a.id)
     rows = thread_rows(c, row)
+    if a.full:
+        thread_full(rows, a)
+        return
     if a.json:
         print(json.dumps([row_out(r) for r in rows], ensure_ascii=False, indent=1))
         return
@@ -2303,10 +2649,8 @@ def cmd_read(a):
     msg = to_msg(raw)
     plain, html = bodies(msg)
     plain = plain_text(plain)
-    text = plain.strip() or html_to_text(html)
-    atts = [{"name": fname(p) or "(no name)", "kb": len(part_bytes(p)) // 1024,
-             "inline": is_inline(p, body_refs(msg))} for p in attachments(msg, inline=True)]
-    atts = [x for x in atts if not (x["inline"] and INLINE_ID.match(x["name"]))]
+    v = read_view(msg, a.new, a.markdown)
+    atts = v["attachments"]
     if a.html:
         with open(a.html, "w", encoding="utf-8") as f:
             f.write(with_meta(html or "<pre>%s</pre>" % htmlmod.escape(plain)))
@@ -2315,8 +2659,7 @@ def cmd_read(a):
             f.write(raw)
     d = {"id": a.id, "date": hdr(msg, "Date"), "from": hdr(msg, "From"), "to": hdr(msg, "To"),
          "cc": hdr(msg, "Cc"), "subject": hdr(msg, "Subject"), "message_id": hdr(msg, "Message-ID"),
-         "attachments": atts, "big_attachments": big_attachment_lines(html_to_text(html) or plain),
-         "text": new_text(text) if a.new else text}
+         "attachments": atts, "big_attachments": v["big_attachments"], "text": v["text"]}
     if a.json:
         print(json.dumps(d, ensure_ascii=False, indent=1))
         return
@@ -4099,12 +4442,19 @@ def parser():
         p.set_defaults(fn=fn)
     p = sp.add_parser("thread")
     p.add_argument("id")
+    p.add_argument("--full", action="store_true",
+                   help="every mail with its whole text and its files, oldest first, in one go")
+    p.add_argument("--new", action="store_true", help="with --full: only the text above each quoted history")
+    p.add_argument("--markdown", action="store_true",
+                   help="with --full: the text as Markdown (links, tables, headings kept)")
+    p.add_argument("--max-chars", type=int, metavar="N", help="with --full: cut each mail's text to N characters")
     p.add_argument("--json", action="store_true")
     p.add_argument("--no-sync", action="store_true")
     p.set_defaults(fn=cmd_thread)
     p = sp.add_parser("read")
     p.add_argument("id")
     p.add_argument("--new", action="store_true", help="only the text above the quoted history")
+    p.add_argument("--markdown", action="store_true", help="the text as Markdown (links, tables, headings kept)")
     p.add_argument("--json", action="store_true")
     p.add_argument("--html")
     p.add_argument("--eml")
