@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/erict16/ragdoll-mail/releases/latest/download/ragdoll-mail-mac.dmg"><b>下载 Mac 版</b></a> ·
-  <a href="https://github.com/erict16/ragdoll-mail/releases/latest/download/ragdoll-mail-windows.zip"><b>下载 Windows 版</b></a> ·
+  <a href="https://github.com/erict16/ragdoll-mail/releases/latest/download/ragdoll-mail-windows-x64-setup.exe"><b>下载 Windows 版</b></a> ·
   <a href="https://erict16.github.io/ragdoll-mail/zh/"><b>官网</b></a> ·
   <a href="README.md"><b>English</b></a>
 </p>
@@ -42,7 +42,7 @@ Ragdoll Mail 是一个 Mac 和 Windows 上的邮件软件，和苹果自带的�
 
 1. **下载。** 到[最新版本页面](https://github.com/erict16/ragdoll-mail/releases/latest)下载：
    - Mac（M1 及更新的机型）：`ragdoll-mail-mac.dmg`
-   - Windows 10 / 11：`ragdoll-mail-windows.zip`
+   - Windows 10 / 11：`ragdoll-mail-windows-x64-setup.exe`（不用管理员权限；以后在应用内直接更新）
 
    也可以在 Mac 上用 [Homebrew](https://brew.sh) 安装（会一起装好 `ragdoll` 命令）：
    ```sh
