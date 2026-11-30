@@ -152,6 +152,7 @@ Ragdoll Mail 还带一个命令 `ragdoll`。Claude Code、Codex 这样的 AI 助
 ```console
 你    › 回复 Jane，把签好字的报价单附上。
 助手  $ ragdoll search Jane quote --json
+助手  $ ragdoll thread inbox:312 --full --new --json
 助手  $ ragdoll draft --reply inbox:312 --body reply.html --attach Quote.pdf
 助手  › 草稿已经放进草稿箱了，要发吗？
 你    › 发吧。
