@@ -949,7 +949,8 @@ def light_path(folder, uidv, uid):
 
 
 def cache_path(folder, uidv, uid):
-    key = hashlib.sha1(("%s|%s|%s" % (folder, uidv, uid)).encode()).hexdigest()
+    # only a file name for the cache, not a secret: kept SHA-1, so the files already cached keep their names
+    key = hashlib.sha1(("%s|%s|%s" % (folder, uidv, uid)).encode(), usedforsecurity=False).hexdigest()
     return os.path.join(CFG.home, "cache", key[:2], key + ".eml")
 
 
