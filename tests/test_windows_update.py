@@ -1,5 +1,5 @@
 """Offline tests for the Windows setup.exe (#128) and the app updating itself with it (#76)."""
-import hashlib, io, json, os, re, shutil, sys, tempfile, unittest
+import hashlib, importlib.util, io, json, os, re, shutil, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -181,6 +181,7 @@ class Installer(unittest.TestCase):
         self.assertIn('COLLECT(exe, a.binaries, a.datas, cli, c.binaries, c.datas, name="Ragdoll Mail")', spec)
 
     @unittest.skipUnless(sys.platform == "win32", "the pictures use Windows' own fonts")
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "Pillow is installed for the build, not for the tests")
     def test_every_picture_the_setup_loads_is_made(self):
         """Light and dark, 1x and 2x (the 2x set is taken above 125%), both languages for the buttons."""
         sys.path.insert(0, os.path.join(ROOT, "packaging", "windows"))
