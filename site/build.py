@@ -288,7 +288,7 @@ def page(L):
     facts = "".join('<div class="fact reveal"><span class="ic">%s</span><h3>%s</h3><p>%s</p></div>' % (icon(i), e(h), e(t))
                     for i, h, t in L["facts"])
     dl = lambda os_, cls: ('<a class="btn %s" data-os="%s" href="%s">%s%s <small>%s</small></a>' % (  # noqa: E731
-        cls, os_, DL + ("ragdoll-mail-mac.dmg" if os_ == "mac" else "ragdoll-mail-windows.zip"),
+        cls, os_, DL + ("ragdoll-mail-mac.dmg" if os_ == "mac" else "ragdoll-mail-windows-x64-setup.exe"),
         icon("download"), e(L[os_][0]), e(L[os_][1])))
     return f"""<!doctype html>
 <html lang="{L['lang']}">
@@ -579,7 +579,7 @@ def guide(G):
             {"@type": "ListItem", "position": 2, "name": G["kick"], "item": url}]},
     ]
     dl = lambda os_, cls: ('<a class="btn %s" data-os="%s" href="%s">%s%s <small>%s</small></a>' % (  # noqa: E731
-        cls, os_, DL + ("ragdoll-mail-mac.dmg" if os_ == "mac" else "ragdoll-mail-windows.zip"),
+        cls, os_, DL + ("ragdoll-mail-mac.dmg" if os_ == "mac" else "ragdoll-mail-windows-x64-setup.exe"),
         icon("download"), e(G[os_][0]), e(G[os_][1])))
     body = ""
     if G.get("cmp"):

@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/erict16/ragdoll-mail/releases/latest/download/ragdoll-mail-mac.dmg"><b>Download for Mac</b></a> ·
-  <a href="https://github.com/erict16/ragdoll-mail/releases/latest/download/ragdoll-mail-windows.zip"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/erict16/ragdoll-mail/releases/latest/download/ragdoll-mail-windows-x64-setup.exe"><b>Download for Windows</b></a> ·
   <a href="https://erict16.github.io/ragdoll-mail/"><b>Website</b></a> ·
   <a href="README.zh-CN.md"><b>简体中文</b></a>
 </p>
@@ -42,7 +42,7 @@ You sign in with the mailbox you already have. Nothing moves and nothing changes
 
 1. **Download** the app from the [latest release](https://github.com/erict16/ragdoll-mail/releases/latest):
    - Mac (M1 or newer): `ragdoll-mail-mac.dmg`
-   - Windows 10 or 11: `ragdoll-mail-windows.zip`
+   - Windows 10 or 11: `ragdoll-mail-windows-x64-setup.exe` (no admin needed; later updates install from inside the app)
 
    Or, on a Mac with [Homebrew](https://brew.sh) (this also installs the `ragdoll` command):
    ```sh
