@@ -55,7 +55,8 @@ __version__ = R.__version__
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(getattr(sys, "_MEIPASS", HERE), "app")
 FROZEN = bool(getattr(sys, "frozen", False))
-RELEASES_API = "https://api.github.com/repos/erict16/ragdoll-mail/releases/latest"
+# RAGDOLL_RELEASES_API: a stand-in release, to try an update from start to end (as RAGDOLL_UPDATE_REMOTE for a clone)
+RELEASES_API = os.environ.get("RAGDOLL_RELEASES_API") or "https://api.github.com/repos/erict16/ragdoll-mail/releases/latest"
 APP_NAME = "Ragdoll Mail"   # what people see: window title, Dock, menu bar; the repo and files keep ragdoll-mail
 RELEASES_PAGE = "https://github.com/erict16/ragdoll-mail/releases/latest"
 UPDATE_EVERY = 12 * 3600       # the app asks for a new release this often while it stays open (#76)
@@ -70,6 +71,150 @@ def brew_cask():
         return False
     return any(os.path.isdir(os.path.join(root, "Caskroom", "ragdoll-mail"))
                for root in ("/opt/homebrew", "/usr/local"))
+
+
+# ---- Windows: the app updates itself with the release's setup.exe (#76, #128). It downloads it, checks its
+# size and SHA-256 against the release, and runs it silently; Setup waits for the app to quit, installs over it
+# and opens the new version. A broken download never runs.
+SETUP_ASSET = "ragdoll-mail-windows-x64-setup.exe"
+SETUP_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{ACF4B70E-6C44-4492-8827-7EE1429EEEEA}_is1"
+WINGET_UPGRADE = "winget upgrade erict16.RagdollMail"
+INSTALL_FAIL_MSG = "Can't download the update. Check your connection and try again."
+INSTALL_BAD_MSG = "The download is damaged. Try again later."
+INSTALL_BUSY_MSG = "Wait until the mail on its way has gone, then restart."
+INSTALL_DLING_MSG = "The update is already downloading."
+INSTALL_NOT_READY_MSG = "The update isn't ready yet."
+INSTALL_START_MSG = "Can't start the update. Ragdoll Mail is unchanged."
+
+
+def winget_portable():
+    """A copy winget unpacked from the old zip: it updates with winget."""
+    return sys.platform == "win32" and "/winget/packages/" in (sys.executable or "").replace("\\", "/").lower()
+
+
+def self_updating():
+    """This copy updates itself from inside the app: the built Windows app, not one winget keeps."""
+    return FROZEN and sys.platform == "win32" and not winget_portable()
+
+
+def setup_installed():
+    """The folder Setup installed the app in, when this copy runs from it; else None."""
+    if not (FROZEN and sys.platform == "win32"):
+        return None
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, SETUP_KEY) as k:
+            where = winreg.QueryValueEx(k, "InstallLocation")[0]
+    except OSError:
+        return None
+    here = os.path.dirname(os.path.abspath(sys.executable))
+    return where if os.path.normcase(os.path.abspath(where)).rstrip("\\") == os.path.normcase(here) else None
+
+
+def release_setup(release):
+    """The release's setup.exe: {url, size, digest}, or None."""
+    for x in release.get("assets") or []:
+        if x.get("name") == SETUP_ASSET and x.get("browser_download_url"):
+            return {"url": x["browser_download_url"], "size": int(x.get("size") or 0), "digest": x.get("digest") or ""}
+    return None
+
+
+def download_setup(asset, dest, progress=None):
+    """Download the setup to dest and check it all came: the size the release gives, the length the server
+    sent, and the release's SHA-256 (required). Raises ApiError; nothing is left at dest on a failure."""
+    want = asset.get("digest") or ""
+    if not want.startswith("sha256:"):
+        fail(INSTALL_BAD_MSG, "the release gives no SHA-256 for the setup")
+    req = urllib.request.Request(asset["url"], headers={"User-Agent": "ragdoll-mail", "Accept": "application/octet-stream"})
+    h, got, length, tmp = hashlib.sha256(), 0, 0, dest + ".part"
+    try:
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        with urllib.request.urlopen(req, timeout=60, context=R.tls_context()) as f, open(tmp, "wb") as out:
+            length = int(f.headers.get("Content-Length") or 0)
+            total = asset["size"] or length
+            while True:
+                chunk = f.read(256 * 1024)
+                if not chunk:
+                    break
+                out.write(chunk)
+                h.update(chunk)
+                got += len(chunk)
+                if progress:
+                    progress(got, total)
+    except (OSError, ValueError) as e:
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
+        fail(INSTALL_FAIL_MSG, str(e))
+    try:
+        if (asset["size"] and got != asset["size"]) or (length and got != length):
+            fail(INSTALL_FAIL_MSG, "got %d bytes of %d" % (got, asset["size"] or length))
+        if h.hexdigest() != want.split(":", 1)[1].lower():
+            fail(INSTALL_BAD_MSG, "SHA-256 %s, the release says %s" % (h.hexdigest(), want))
+        with open(tmp, "rb") as f:
+            if f.read(2) != b"MZ":
+                fail(INSTALL_BAD_MSG, "the setup is not a program")
+        R.atomic_replace(tmp, dest)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
+        raise
+
+
+# ---- What's new: app/whatsnew.json says what this version brings, in the app's languages. The release carries the same
+# in its text (packaging/release_notes.py), so the copy that has an update waiting shows it before it updates, and the
+# new version shows it once after it has.
+WHATSNEW = os.path.join(STATIC, "whatsnew.json")
+NOTES_RE = re.compile(r"<!--\s*ragdoll-whatsnew\s*(\{.*?\})\s*-->", re.S)
+VERSION_RE = r"\d{1,4}(?:\.\d{1,4}){0,3}"
+
+
+def clean_notes(d, version=None):
+    """{"version", "sections": [{"title": {lang: text}, "items": [{lang: text}, ...]}, ...]} checked and cut to
+    size (every line has English), or None. version: the one the notes must be for."""
+    def words(x):
+        if not isinstance(x, dict):
+            return None
+        out = {k: v.strip()[:400] for k, v in x.items() if k in LANGS and k != "system" and isinstance(v, str) and v.strip()}
+        return out if out.get("en") else None
+    if not isinstance(d, dict) or not isinstance(d.get("version"), str) or (version and d["version"] != version):
+        return None
+    secs = []
+    for s in (d.get("sections") if isinstance(d.get("sections"), list) else [])[:6]:
+        if isinstance(s, dict) and isinstance(s.get("items"), list):
+            items = [w for w in map(words, s["items"][:12]) if w]
+            if items:
+                secs.append({"title": words(s.get("title")), "items": items})
+    return {"version": d["version"], "sections": secs} if secs else None
+
+
+def release_notes(release):
+    """What's new in a release, from the block packaging/release_notes.py puts in its text; None for an older release."""
+    m = NOTES_RE.search(release.get("body") or "")
+    if not m:
+        return None
+    try:
+        return clean_notes(json.loads(m.group(1)), (release.get("tag_name") or "").lstrip("v"))
+    except ValueError:
+        return None
+
+
+def own_notes():
+    """What's new in this version (app/whatsnew.json)."""
+    try:
+        with open(WHATSNEW, encoding="utf-8") as f:
+            return clean_notes(json.load(f), __version__)
+    except (OSError, ValueError):
+        return None
+
+
+def run_setup(path, pid):
+    """Start the setup silently, apart from the app: it waits for this process to end (/waitpid), then
+    installs and opens the new version (/relaunch). The new app is a fresh PyInstaller start, not a child."""
+    flags = 0x00000008 | 0x00000200       # DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP
+    subprocess.Popen([path, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/waitpid=%d" % pid, "/relaunch=1"],
+                     creationflags=flags, close_fds=True, env=dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1"))
+
+
 FOLDER_KEYS = ("inbox", "drafts", "sent", "archive", "trash", "junk")
 LIST_KEYS = FOLDER_KEYS + ("flagged", "scheduled")      # the names the app's own lists go by
 VIEW_FLAGS = ("\\noselect", "\\nonexistent", "\\all", "\\flagged", "\\important")   # not a folder to show
@@ -1890,6 +2035,9 @@ class Backend:
         self.contacts = (0, {})
         self.update = None
         self.update_at = 0.0
+        self.update_setup = None                # Windows: the release's setup.exe {url, size, digest} (#76)
+        self.update_file = None                 # ... downloaded and checked, ready to run
+        self.update_lock = threading.Lock()
         self.server_folders = None
         self.found = list(self.demo_set["folders"]) if demo else []     # [(folder on the server, its flags)]
         self.extra_at = 0                       # when Junk and the other folders were last synced
@@ -2734,8 +2882,19 @@ class Backend:
                 v = (d.get("tag_name") or "").lstrip("v")
                 if version_tuple(v) > version_tuple(__version__):
                     up = {"version": v, "url": d.get("html_url") or RELEASES_PAGE}
+                    notes = release_notes(d)
+                    if notes:
+                        up["notes"] = notes             # the update window shows them
                     if brew_cask():
                         up["command"] = BREW_UPGRADE
+                    elif winget_portable():
+                        up["command"] = WINGET_UPGRADE
+                    elif self_updating() and release_setup(d):
+                        up["install"] = True            # Windows: Update downloads the setup and runs it (#76)
+                        self.update_setup = release_setup(d)
+                    old = self.update or {}
+                    if old.get("version") == v and old.get("step"):
+                        up.update({k: old[k] for k in ("step", "done", "total") if k in old})   # a download on its way
                     self.update = up
                 elif v:
                     self.update = None
@@ -2784,6 +2943,108 @@ class Backend:
             return {"update": None, "version": __version__}
         return {"update": self.check_update(manual=True), "version": __version__}
 
+    def update_dir(self):
+        return os.path.join(R.CFG.home, "update")
+
+    def api_install_update(self, a):
+        """Update (Windows, #76): download the new setup and check it. The sidebar button shows how far it
+        got (step, done, total in self.update); Restart (api_restart_update) runs it."""
+        up = self.update
+        if self.demo or not up or not up.get("install") or not self.update_setup:
+            fail(INSTALL_START_MSG)
+        if not self.update_lock.acquire(blocking=False):
+            fail(INSTALL_DLING_MSG)
+        try:
+            name = "ragdoll-mail-%s-setup.exe" % re.sub(r"[^0-9A-Za-z.-]", "", up["version"])
+            dest = os.path.join(self.update_dir(), name)
+            up.update(step="downloading", done=0, total=self.update_setup["size"])
+            self.bump()
+            shown = [0.0]
+
+            def progress(done, total):
+                up["done"], up["total"] = done, total
+                if time.time() - shown[0] > 0.5:        # the page asks for the status; it changes twice a second
+                    shown[0] = time.time()
+                    self.bump()
+            download_setup(self.update_setup, dest, progress)
+            self.update_file = dest
+            up["step"] = "ready"
+            return {"update": up}
+        except BaseException:
+            for k in ("step", "done", "total"):
+                up.pop(k, None)
+            raise
+        finally:
+            self.update_lock.release()
+            self.bump()
+
+    def api_restart_update(self, a):
+        """Restart (Windows, #76): run the checked setup and quit. Never while a mail is on its way."""
+        up, f = self.update, self.update_file
+        if not up or not f or not os.path.isfile(f):
+            fail(INSTALL_NOT_READY_MSG)
+        held, active = self.send_state()
+        if held or active:
+            fail(INSTALL_BUSY_MSG)
+        try:
+            run_setup(f, os.getpid())
+        except OSError as e:
+            fail(INSTALL_START_MSG, str(e))
+        with contextlib.suppress(OSError):
+            with open(os.path.join(self.update_dir(), "note.json"), "w", encoding="utf-8") as out:
+                json.dump({"from": __version__, "to": up["version"], "at": int(time.time())}, out)
+        up["step"] = "restarting"
+        self.bump()
+        WINDOW.quit_ok = True
+
+        def quit_soon():
+            time.sleep(0.3)                     # the page hears "restarting" first
+            close_window()
+        threading.Thread(target=quit_soon, daemon=True).start()
+        return {"update": up}
+
+    def update_note(self):
+        """After a restart for an update: {ok, from, to} once, until the page has shown it."""
+        if self.demo:
+            return None
+        try:
+            with open(os.path.join(self.update_dir(), "note.json"), encoding="utf-8") as f:
+                n = json.load(f)
+        except (OSError, ValueError):
+            return None
+        if not isinstance(n, dict) or time.time() - int(n.get("at") or 0) > 7 * 86400:
+            return None
+        return {"ok": version_tuple(__version__) >= version_tuple(str(n.get("to") or "")),
+                "from": n.get("from"), "to": n.get("to")}
+
+    def whatsnew(self):
+        """Once after the app was updated, whichever way (in the app, the download page, brew, winget): what's new
+        in this version. A copy just set up for a new mailbox only notes its version."""
+        if self.demo:
+            return None
+        ran = self.prefs().get("ran_version")
+        if ran and version_tuple(ran) >= version_tuple(__version__):
+            return None
+        if not ran and not configured():
+            self.api_whatsnew_seen({})
+            return None
+        return own_notes()
+
+    def api_whatsnew_seen(self, a):
+        with self.preflock:
+            self.change_prefs({"ran_version": __version__})
+        return {}
+
+    def api_update_note_seen(self, a):
+        """The page has said how the update went: the note and the setups go."""
+        d = self.update_dir()
+        with contextlib.suppress(OSError):
+            for n in os.listdir(d):
+                if n == "note.json" or (n.endswith(".exe") and n.startswith("ragdoll-mail-")):
+                    with contextlib.suppress(OSError):
+                        os.remove(os.path.join(d, n))
+        return {}
+
     # ---- api: app state
 
     def config_problem(self):
@@ -2801,7 +3062,7 @@ class Backend:
         return {"config_error": self.config_problem(), "configured": configured() or self.demo, "demo": self.demo, "user": R.CFG.user,
                 "name": R.CFG.name, "version": __version__, "platform": sys.platform,
                 "folders": self.folder_counts(), "theme": self.prefs().get("theme", "system"),
-                "prefs": self.prefs(), "news": self.news, "asks": self.asks,
+                "prefs": self.prefs(), "news": self.news, "asks": self.asks, "whatsnew": self.whatsnew(),
                 "window": WINDOW.w is not None, "frameless": WINDOW.frameless}
 
     def flag_folders(self):
@@ -2861,7 +3122,7 @@ class Backend:
             self.web_notice_at = time.time()
         return {"rev": self.rev, "syncing": self.sync["running"], "error": self.sync["error"],
                 "last": self.sync["last"], "folders": self.folder_counts(), "update": self.update,
-                "news": self.news, "asks": self.asks, "bodies": self.bodies, **self.status_fields()}
+                "update_note": self.update_note(), "news": self.news, "asks": self.asks, "bodies": self.bodies, **self.status_fields()}
 
     def api_sync(self, a):
         if not self.demo:
@@ -2927,6 +3188,10 @@ class Backend:
             p["fmt_bar"] = a["fmt_bar"]
         if isinstance(a.get("notify"), bool):
             p["notify"] = a["notify"]
+        # the version the app last ran as (what's new shows once after an update), the update whose window has shown
+        for k in ("ran_version", "update_shown"):
+            if isinstance(a.get(k), str) and re.fullmatch(VERSION_RE, a[k]):
+                p[k] = a[k]
         # the window's size and place (keep_window_place)
         win = a.get("window")
         if isinstance(win, dict):
@@ -6334,6 +6599,12 @@ def mac_place(w, place):
 
 def run_window(url, home):
     import webview
+    if setup_installed():
+        # the id the Start menu icon carries (packaging/windows): a pinned icon, the running window and its
+        # notices are one app, also when Setup opened the new version after an update
+        with contextlib.suppress(Exception):
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(WIN_APP_ID)
     dark = system_dark()
     place = window_place()
     mac = sys.platform == "darwin"

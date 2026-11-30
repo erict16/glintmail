@@ -454,6 +454,23 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .sheet ul { margin: 12px 0 0; padding: 0 0 0 18px; color: var(--text); user-select: text; }
 .sheet li { margin: 4px 0; }
 .sheet-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+/* the update window and what's new (#76): the notes in a quiet box, the download's bar under it */
+.upd-notes { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk);
+  max-height: min(320px, calc(100vh - 260px)); overflow-y: auto; user-select: text; }
+:root[data-theme="dark"] .upd-notes { background: var(--bg); }
+.upd-notes h3 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.upd-notes ul { margin: 0; padding: 0 0 0 18px; }
+.upd-notes ul + h3 { margin-top: 14px; }
+.upd-notes li { margin: 0; line-height: 1.5; }
+.upd-notes li + li { margin-top: 6px; }
+.upd-notes li::marker { color: var(--text-3); }
+.upd-notes code { font-family: var(--mono); font-size: .9em; white-space: nowrap; }
+.sheet .upd-cmd { margin-top: 14px; user-select: text; overflow-wrap: anywhere; }
+.upd-status { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.upd-bar { height: 4px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
+.upd-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width .3s var(--ease); }
+.sheet-acts .upd-all { align-self: center; font-size: 12px; font-weight: 500; color: var(--text-2); padding: 0; }
+.sheet-acts .upd-all:hover { color: var(--text); }
 .toasts { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 60; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 14px; border-radius: 10px; background: var(--raised); color: var(--text); border: 1px solid var(--line-2);
   box-shadow: var(--shadow); font-weight: 500; animation: toast-in .3s var(--ease); max-width: min(560px, calc(100vw - 40px)); }

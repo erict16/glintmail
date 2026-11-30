@@ -7,3 +7,6 @@ dist/
 .venv/
 .claude/worktrees/
 *.egg-info/
+
+# the Windows installer pictures: made by packaging/windows/make_installer_art.py in the build
+packaging/windows/art/

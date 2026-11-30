@@ -407,6 +407,7 @@ const layerOpen = () => !!$("#layer > :not(.out)");
 
 let navSig = "", navKeys = null;
 function renderNav() {
+  drawUpdate();
   const nav = $("#nav");
   const own = ownFolders();
   const folders = [...S.boot.folders.filter((f) => !f.other), ...own];
@@ -457,9 +458,20 @@ function renderNav() {
   applyFold();
   const who_ = S.boot.demo ? t("demo") : S.boot.user, acct = $("#account");
   acct.dataset.tip = who_; acct.setAttribute("aria-label", who_);
-  const up = $("#update");
-  up.hidden = !S.update;
-  if (S.update) up.innerHTML = icon("download") + `<span>${esc(t("update_to", "v" + S.update.version))}</span>`;
+}
+// the sidebar's update button: Update to v…, then (Windows) the download's progress, then Restart (#76)
+function drawUpdate() {
+  const up = $("#update"), u = S.update;
+  up.hidden = !u;
+  if (!u) return;
+  const pct = u.total ? Math.min(99, Math.floor((100 * (u.done || 0)) / u.total)) + "%" : "";
+  const [ic, text] = u.step === "downloading" ? ["loader-circle", t("upd_downloading", pct)]
+    : u.step === "ready" ? ["refresh-cw", t("upd_restart")]
+    : u.step === "restarting" ? ["loader-circle", t("upd_restarting")]
+    : ["download", t("update_to", "v" + u.version)];
+  const html = icon(ic, ic === "loader-circle" ? "spin" : "") + `<span>${esc(text)}</span>`;
+  if (up.innerHTML !== html) up.innerHTML = html;
+  drawUpdSheet();
 }
 
 // the owner's own folders sit under a heading that folds them away; a folder with folders inside has
@@ -881,6 +893,9 @@ function moveFolderMenu(anchor, f) {
 // a sentence from the server about folders, in the chosen language
 MSGS.push([/^This invitation can't be answered from here\./, "err_rsvp_here"]);
 MSGS.push([/^Can't check for updates right now\./, "err_upd"]);
+MSGS.push([/^Can't download the update\./, "err_upd_dl"], [/^The download is damaged\./, "err_upd_bad"],
+  [/^Wait until the mail on its way has gone/, "err_upd_busy"], [/^The update is already downloading\./, "err_upd_dling"],
+  [/^The update isn't ready yet\./, "err_upd_dling"], [/^Can't start the update\./, "err_upd_start"]);
 MSGS.push([/^A folder can't go inside itself\./, "err_folder_self"], [/^A folder can't go inside (.*)\.$/, "err_folder_into"]);
 
 const syncNow = () => api("sync").then(() => toast(t("syncing"), { id: "sync" })).catch(fail);
@@ -4111,9 +4126,11 @@ window.ragdollPoll = () => refreshCounts();
 function applyStatus(st) {
   S.boot.folders = st.folders;
   S.update = st.update;
+  updateNote(st.update_note);
   const wasSyncing = S.syncing;
   S.syncing = st.syncing;
   renderNav();
+  offerUpdateOnce();
   S.status = st;
   drawProblem();
   if (st.rev !== S.rev) { S.rev = st.rev; loadList({ quiet: true }); }
@@ -4198,19 +4215,117 @@ function drawProblem() {
   if (b.hidden) { b.hidden = false; if (!REDUCED.matches) b.classList.add("in"); setTimeout(() => b.classList.remove("in"), 260); }
   prob.key = key;
 }
-// Homebrew and a clone update from a terminal; the app from the download page (#76)
-function offerUpdate(up) {
-  if (up.command) toast(t("run_cmd", up.command), { ms: 10000, action: { label: t("copy"), run: () => copyText(up.command) } });
-  else api("open_url", { url: up.url }).catch(fail);
+// what's new in a version (app/whatsnew.json; the release carries the same), in the app's language
+// (a command in `backticks` shows in the code font)
+const noteText = (x) => (x && (x[LANG] || x.en)) || "";
+const noteLine = (s) => s.split("`").map((p, i) => (i % 2 ? el("code", {}, p) : p));
+function notesBox(n) {
+  const box = el("div", { class: "upd-notes" });
+  for (const s of n?.sections || []) {
+    if (s.title) box.append(el("h3", {}, noteText(s.title)));
+    box.append(el("ul", {}, s.items.map((i) => el("li", {}, noteLine(noteText(i))))));
+  }
+  return box;
 }
-$("#update").addEventListener("click", () => { if (S.update) offerUpdate(S.update); });
+const allChanges = (url) => el("button", { class: "link-btn upd-all", onclick: () => api("open_url", { url }).catch(fail) }, t("upd_all"));
+// The update window: the new version, what it brings, and one button. Homebrew, winget and a clone update from a
+// terminal (Copy); the Windows app updates itself (Update downloads and checks the release's setup, Restart runs it:
+// it installs over the app and opens the new version); the Mac app from the download page (#76)
+let updSheet = null;
+function updateSheet() {
+  const u = S.update;
+  if (!u) return;
+  const status = el("div", { class: "upd-status" }), go = el("button", { class: "btn primary", onclick: updateGo });
+  const box = sheet(el("div", {}, el("h2", {}, t("upd_avail", "v" + u.version)), u.notes ? notesBox(u.notes) : null,
+    u.command ? el("p", { class: "sheet-sub upd-cmd" }, t("run_cmd", u.command)) : null, status,
+    el("div", { class: "sheet-acts" }, u.notes ? allChanges(u.url) : null, el("span", { class: "grow" }),
+      el("button", { class: "btn", onclick: closeLayer }, t("upd_later")), go)), { onclose: () => { updSheet = null; } });
+  updSheet = { box, status, go };
+  drawUpdSheet();
+  go.focus();
+}
+function drawUpdSheet() {
+  if (!updSheet) return;
+  const { box, status, go } = updSheet, u = S.update;
+  if (!box.isConnected || !u) { updSheet = null; return; }
+  const pct = u.step === "ready" ? 100 : u.total ? Math.min(99, Math.floor((100 * (u.done || 0)) / u.total)) : 0;
+  const line = u.step === "downloading" ? t("upd_downloading", pct + "%") : u.step === "ready" ? t("upd_ready", "v" + u.version)
+    : u.step === "restarting" ? t("upd_restarting") : "";
+  status.hidden = !line;
+  if (line) status.replaceChildren(el("div", {}, line), el("div", { class: "upd-bar" }, el("i", { style: `width:${pct}%` })));
+  const busy = u.step === "downloading" || u.step === "restarting";
+  const label = u.command ? t("copy") : !u.install ? t("upd_get") : u.step === "ready" ? t("upd_restart_btn") : t("upd_install");
+  go.disabled = busy;
+  const html = (busy ? icon("loader-circle", "small spin") : "") + esc(label);
+  if (go.innerHTML !== html) go.innerHTML = html;
+}
+function updateGo() {
+  const u = S.update;
+  if (!u) return;
+  if (u.command) copyText(u.command);
+  else if (u.install) installUpdate();
+  else { api("open_url", { url: u.url }).catch(fail); closeLayer(); }
+}
+// once for each new version: the window opens by itself when nothing else is open and nothing is being typed
+function offerUpdateOnce() {
+  const u = S.update;
+  if (!u || S.boot.demo || PREFS.update_shown === u.version || u.step || layerOpen()) return;
+  if (document.activeElement?.matches?.("input, textarea, [contenteditable], [contenteditable] *")) return;
+  savePref({ update_shown: u.version });
+  updateSheet();
+}
+async function installUpdate() {
+  const u = S.update;
+  if (!u || u.step === "downloading" || u.step === "restarting") return;
+  if (u.step === "ready") return restartUpdate();
+  u.step = "downloading";
+  drawUpdate();
+  const timer = setInterval(refreshCounts, 700);
+  try {
+    const r = await api("install_update");
+    S.update = r.update;
+    if (!updSheet?.box.isConnected) toast(t("upd_ready", "v" + u.version), { id: "upd", ms: 0, action: { label: t("upd_restart_btn"), run: restartUpdate } });
+  } catch (e) {
+    if (S.update) delete S.update.step;
+    fail(e);
+  } finally {
+    clearInterval(timer);
+    drawUpdate();
+  }
+}
+async function restartUpdate() {
+  try {
+    const r = await api("restart_update");
+    S.update = r.update;
+    drawUpdate();
+  } catch (e) { fail(e); }
+}
+// after a restart for an update: say once how it went (what's new says it when it worked)
+function updateNote(n) {
+  if (!n || S.updNote) return;
+  S.updNote = true;
+  api("update_note_seen").catch(() => {});
+  if (n.ok && !S.boot.whatsnew) toast(t("upd_done", "v" + n.to), { id: "upd", ms: 6000 });
+  else if (!n.ok) toast(t("upd_failed", "v" + n.to, "v" + n.from), { id: "upd", error: true, ms: 15000 });
+}
+const RELEASE_TAG = "https://github.com/erict16/ragdoll-mail/releases/tag/v";
+// the first start after an update, whichever way it came: what this version brings, once
+function whatsNewSheet(n) {
+  api("whatsnew_seen").catch(() => {});
+  const ok = el("button", { class: "btn primary", onclick: closeLayer }, t("upd_ok"));
+  sheet(el("div", {}, el("h2", {}, t("upd_after", "v" + n.version)), notesBox(n),
+    el("div", { class: "sheet-acts" }, allChanges(RELEASE_TAG + n.version), el("span", { class: "grow" }), ok)));
+  ok.focus();
+}
+$("#update").addEventListener("click", () => { if (S.update) updateSheet(); });
 async function checkUpdates() {
   toast(t("upd_checking"), { id: "upd" });
   let r;
   try { r = await api("check_update"); } catch (e) { for (const n of $$('.toast[data-id="upd"]', $("#toasts"))) n.replaceWith(); return fail(e); }
   S.update = r.update;
   renderNav();
-  if (r.update) toast(t("upd_found", "v" + r.update.version), { id: "upd", ms: 10000, action: { label: t("upd_get"), run: () => offerUpdate(r.update) } });
+  for (const n of $$('.toast[data-id="upd"]', $("#toasts"))) n.replaceWith();
+  if (r.update) updateSheet();
   else toast(t("upd_latest", "v" + r.version), { id: "upd" });
 }
 
@@ -4293,6 +4408,7 @@ function start(boot) {
   if (!start.timer) start.timer = setInterval(() => { if (!document.hidden || (canNotice() && ++ticks % 4 === 0)) refreshCounts(); }, 5000);
   addEventListener("pointerdown", askNotice, { once: true });
   warmTyping();
+  if (boot.whatsnew) setTimeout(() => { if (!layerOpen()) whatsNewSheet(boot.whatsnew); }, 500);
 }
 // the first search after the app opened stuttered: the first time a text box takes focus, Windows sets up typing
 // (input method, text services), and that landed in the middle of the search box's opening. Done once here,

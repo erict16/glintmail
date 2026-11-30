@@ -263,7 +263,8 @@ class ProblemNotice(DemoBackend):
         self.assertNotIn("banner-btn", html)
         self.assertLess(html.index('id="banner"'), html.index('id="update"'))      # in the sidebar, above the update button
         self.assertLess(html.index('<aside'), html.index('id="banner"'))
-        draw = js[js.index("function drawProblem("):js.index("// ---------------------------------------------------------------- start")]
+        at = js.index("function drawProblem(")
+        draw = js[at:js.index("\n}\n", at)]
         for k in ("st.retry_at", "st.last_sync", "problemKind(st)", "settingsAt(", '"password"',
                   "copyText(st.error_detail || st.error)", "prob.dismissed", '"alert"'):
             self.assertIn(k, draw, k)

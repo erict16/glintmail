@@ -1318,3 +1318,37 @@ const MORE_H_FILTER = {
   "de": { f_to_me: "An mich", f_mentions: "Erwähnt mich", f_invite: "Besprechungseinladungen" },
 };
 for (const [k, v] of Object.entries(MORE_H_FILTER)) Object.assign(LANGS[k], v);
+
+// the app updates itself on Windows, with the release's setup.exe (#76)
+const MORE_H_INSTALL = {
+  "en": { upd_install: "Update", upd_downloading: "Downloading update… %s", upd_restart: "Restart to update", upd_restarting: "Restarting…", upd_ready: "Ragdoll Mail %s is ready.", upd_restart_btn: "Restart", upd_done: "Updated to %s.", upd_failed: "The update to %s didn't install. You're still on %s.",
+    err_upd_dl: "Can't download the update. Check your connection and try again.", err_upd_bad: "The download is damaged. Try again later.", err_upd_busy: "Wait until the mail on its way has gone, then restart.", err_upd_dling: "The update is still downloading.", err_upd_start: "Can't start the update. Ragdoll Mail is unchanged." },
+  "zh-Hans": { upd_install: "更新", upd_downloading: "正在下载更新… %s", upd_restart: "重新启动以更新", upd_restarting: "正在重新启动…", upd_ready: "Ragdoll Mail %s 已准备好。", upd_restart_btn: "重新启动", upd_done: "已更新到 %s。", upd_failed: "更新到 %s 未能安装，仍在使用 %s。",
+    err_upd_dl: "无法下载更新。请检查网络后重试。", err_upd_bad: "下载的文件已损坏，请稍后再试。", err_upd_busy: "请等待正在发送的邮件发出后再重新启动。", err_upd_dling: "更新仍在下载。", err_upd_start: "无法开始更新，Ragdoll Mail 保持不变。" },
+  "zh-Hant": { upd_install: "更新", upd_downloading: "正在下載更新… %s", upd_restart: "重新啟動以更新", upd_restarting: "正在重新啟動…", upd_ready: "Ragdoll Mail %s 已準備好。", upd_restart_btn: "重新啟動", upd_done: "已更新至 %s。", upd_failed: "更新至 %s 未能安裝，仍在使用 %s。",
+    err_upd_dl: "無法下載更新。請檢查網路後重試。", err_upd_bad: "下載的檔案已損壞，請稍後再試。", err_upd_busy: "請等待正在寄出的郵件寄出後再重新啟動。", err_upd_dling: "更新仍在下載。", err_upd_start: "無法開始更新，Ragdoll Mail 維持不變。" },
+  "ja": { upd_install: "アップデート", upd_downloading: "アップデートをダウンロード中… %s", upd_restart: "再起動してアップデート", upd_restarting: "再起動中…", upd_ready: "Ragdoll Mail %s の準備ができました。", upd_restart_btn: "再起動", upd_done: "%s にアップデートしました。", upd_failed: "%s へのアップデートをインストールできませんでした。%s のままです。",
+    err_upd_dl: "アップデートをダウンロードできません。接続を確認してもう一度お試しください。", err_upd_bad: "ダウンロードしたファイルが壊れています。後でもう一度お試しください。", err_upd_busy: "送信中のメールが送られてから再起動してください。", err_upd_dling: "アップデートはまだダウンロード中です。", err_upd_start: "アップデートを開始できません。Ragdoll Mail は変更されていません。" },
+  "ko": { upd_install: "업데이트", upd_downloading: "업데이트 다운로드 중… %s", upd_restart: "다시 시작하여 업데이트", upd_restarting: "다시 시작하는 중…", upd_ready: "Ragdoll Mail %s이(가) 준비되었습니다.", upd_restart_btn: "다시 시작", upd_done: "%s(으)로 업데이트했습니다.", upd_failed: "%s 업데이트를 설치하지 못했습니다. 아직 %s입니다.",
+    err_upd_dl: "업데이트를 다운로드할 수 없습니다. 연결을 확인하고 다시 시도하세요.", err_upd_bad: "다운로드한 파일이 손상되었습니다. 나중에 다시 시도하세요.", err_upd_busy: "보내는 중인 메일이 전송된 뒤 다시 시작하세요.", err_upd_dling: "업데이트를 아직 다운로드하는 중입니다.", err_upd_start: "업데이트를 시작할 수 없습니다. Ragdoll Mail은 그대로입니다." },
+  "es": { upd_install: "Actualizar", upd_downloading: "Descargando la actualización… %s", upd_restart: "Reiniciar para actualizar", upd_restarting: "Reiniciando…", upd_ready: "Ragdoll Mail %s está listo.", upd_restart_btn: "Reiniciar", upd_done: "Actualizado a %s.", upd_failed: "La actualización a %s no se instaló. Sigues con la %s.",
+    err_upd_dl: "No se puede descargar la actualización. Revisa tu conexión e inténtalo de nuevo.", err_upd_bad: "La descarga está dañada. Inténtalo más tarde.", err_upd_busy: "Espera a que salga el correo que se está enviando y luego reinicia.", err_upd_dling: "La actualización aún se está descargando.", err_upd_start: "No se puede iniciar la actualización. Ragdoll Mail no ha cambiado." },
+  "fr": { upd_install: "Mettre à jour", upd_downloading: "Téléchargement de la mise à jour… %s", upd_restart: "Redémarrer pour mettre à jour", upd_restarting: "Redémarrage…", upd_ready: "Ragdoll Mail %s est prêt.", upd_restart_btn: "Redémarrer", upd_done: "Mis à jour vers la %s.", upd_failed: "La mise à jour vers la %s ne s'est pas installée. Vous êtes toujours sur la %s.",
+    err_upd_dl: "Impossible de télécharger la mise à jour. Vérifiez votre connexion et réessayez.", err_upd_bad: "Le téléchargement est endommagé. Réessayez plus tard.", err_upd_busy: "Attendez que le message en cours d'envoi soit parti, puis redémarrez.", err_upd_dling: "La mise à jour est encore en cours de téléchargement.", err_upd_start: "Impossible de lancer la mise à jour. Ragdoll Mail n'a pas changé." },
+  "de": { upd_install: "Aktualisieren", upd_downloading: "Update wird geladen… %s", upd_restart: "Zum Aktualisieren neu starten", upd_restarting: "Neustart…", upd_ready: "Ragdoll Mail %s ist bereit.", upd_restart_btn: "Neu starten", upd_done: "Auf %s aktualisiert.", upd_failed: "Das Update auf %s wurde nicht installiert. Sie haben weiterhin %s.",
+    err_upd_dl: "Das Update kann nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.", err_upd_bad: "Der Download ist beschädigt. Versuchen Sie es später erneut.", err_upd_busy: "Warten Sie, bis die Mail im Versand gesendet ist, und starten Sie dann neu.", err_upd_dling: "Das Update wird noch geladen.", err_upd_start: "Das Update kann nicht gestartet werden. Ragdoll Mail bleibt unverändert." },
+};
+for (const [k, v] of Object.entries(MORE_H_INSTALL)) Object.assign(LANGS[k], v);
+
+// the update window shows what's new, and the first start after an update says it once (#76)
+const MORE_H_NOTES = {
+  "en": { upd_avail: "Ragdoll Mail %s is here", upd_after: "Updated to %s", upd_later: "Later", upd_ok: "Got it", upd_all: "All changes" },
+  "zh-Hans": { upd_avail: "Ragdoll Mail %s 来了", upd_after: "已更新到 %s", upd_later: "稍后", upd_ok: "知道了", upd_all: "全部更新内容" },
+  "zh-Hant": { upd_avail: "Ragdoll Mail %s 來了", upd_after: "已更新至 %s", upd_later: "稍後", upd_ok: "知道了", upd_all: "完整更新內容" },
+  "ja": { upd_avail: "Ragdoll Mail %s が出ました", upd_after: "%s にアップデートしました", upd_later: "後で", upd_ok: "OK", upd_all: "すべての変更" },
+  "ko": { upd_avail: "Ragdoll Mail %s 출시", upd_after: "%s(으)로 업데이트했습니다", upd_later: "나중에", upd_ok: "확인", upd_all: "모든 변경 사항" },
+  "es": { upd_avail: "Ya está aquí Ragdoll Mail %s", upd_after: "Actualizado a la %s", upd_later: "Más tarde", upd_ok: "Entendido", upd_all: "Todos los cambios" },
+  "fr": { upd_avail: "Ragdoll Mail %s est là", upd_after: "Mis à jour vers la %s", upd_later: "Plus tard", upd_ok: "Compris", upd_all: "Toutes les modifications" },
+  "de": { upd_avail: "Ragdoll Mail %s ist da", upd_after: "Auf %s aktualisiert", upd_later: "Später", upd_ok: "Verstanden", upd_all: "Alle Änderungen" },
+};
+for (const [k, v] of Object.entries(MORE_H_NOTES)) Object.assign(LANGS[k], v);
