@@ -1438,3 +1438,28 @@ const MORE_I_INSTALL = {
     err_upd_dl: "Das Update kann nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.", err_upd_bad: "Der Download ist beschädigt. Versuchen Sie es später erneut.", err_upd_busy: "Warten Sie, bis die Mail im Versand gesendet ist, und starten Sie dann neu.", err_upd_move: "Verschieben Sie Ragdoll Mail zuerst in den Ordner „Programme“ und aktualisieren Sie dann.", err_upd_place: "Ragdoll Mail kann sich in %s nicht ersetzen. Laden Sie die neue Version von der Website.", err_upd_self: "Diese Kopie von Ragdoll Mail kann sich nicht selbst aktualisieren. Laden Sie die neue Version von der Website.", err_upd_dling: "Das Update wird noch geladen.", err_upd_start: "Das Update kann nicht gestartet werden. Ragdoll Mail bleibt unverändert.", err_upd_crash: "Die neue Version ist nicht gestartet.", err_upd_inuse: "%s wird verwendet. Schließen Sie es und aktualisieren Sie erneut." },
 };
 for (const [k, v] of Object.entries(MORE_I_INSTALL)) Object.assign(LANGS[k], v);
+
+// the window buttons on Windows (the app draws its own title bar), and the app icon picker
+const MORE_H_WINDOW = {
+  "en": { win_min: "Minimize", win_max: "Maximize", win_restore: "Restore", win_close: "Close", app_icon: "App icon", icon_classic: "Classic", icon_painted: "Painted" },
+  "zh-Hans": { win_min: "最小化", win_max: "最大化", win_restore: "向下还原", win_close: "关闭", app_icon: "应用图标", icon_classic: "经典", icon_painted: "手绘" },
+  "zh-Hant": { win_min: "最小化", win_max: "最大化", win_restore: "還原", win_close: "關閉", app_icon: "應用程式圖示", icon_classic: "經典", icon_painted: "手繪" },
+  "ja": { win_min: "最小化", win_max: "最大化", win_restore: "元に戻す", win_close: "閉じる", app_icon: "アプリのアイコン", icon_classic: "クラシック", icon_painted: "手描き" },
+  "ko": { win_min: "최소화", win_max: "최대화", win_restore: "이전 크기로 복원", win_close: "닫기", app_icon: "앱 아이콘", icon_classic: "클래식", icon_painted: "손그림" },
+  "es": { win_min: "Minimizar", win_max: "Maximizar", win_restore: "Restaurar", win_close: "Cerrar", app_icon: "Icono de la app", icon_classic: "Clásico", icon_painted: "Pintado" },
+  "fr": { win_min: "Réduire", win_max: "Agrandir", win_restore: "Restaurer", win_close: "Fermer", app_icon: "Icône de l’app", icon_classic: "Classique", icon_painted: "Peint" },
+  "de": { win_min: "Minimieren", win_max: "Maximieren", win_restore: "Wiederherstellen", win_close: "Schließen", app_icon: "App-Symbol", icon_classic: "Klassisch", icon_painted: "Gemalt" },
+};
+for (const [k, v] of Object.entries(MORE_H_WINDOW)) Object.assign(LANGS[k], v);
+// the list filter: the marks Outlook offers
+const MORE_H_FILTER = {
+  "en": { f_to_me: "To me", f_mentions: "Mentions me", f_invite: "Meeting invites" },
+  "zh-Hans": { f_to_me: "发给我的", f_mentions: "提到我的", f_invite: "会议邀请" },
+  "zh-Hant": { f_to_me: "寄給我的", f_mentions: "提到我的", f_invite: "會議邀請" },
+  "ja": { f_to_me: "自分宛て", f_mentions: "自分へのメンション", f_invite: "会議の招待" },
+  "ko": { f_to_me: "나에게 온 메일", f_mentions: "나를 언급", f_invite: "회의 초대" },
+  "es": { f_to_me: "Para mí", f_mentions: "Me mencionan", f_invite: "Invitaciones a reuniones" },
+  "fr": { f_to_me: "À moi", f_mentions: "Me mentionnent", f_invite: "Invitations à des réunions" },
+  "de": { f_to_me: "An mich", f_mentions: "Erwähnt mich", f_invite: "Besprechungseinladungen" },
+};
+for (const [k, v] of Object.entries(MORE_H_FILTER)) Object.assign(LANGS[k], v);

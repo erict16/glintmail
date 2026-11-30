@@ -277,7 +277,7 @@ class PackagingAndHygieneTest(unittest.TestCase):
 
     def test_windows_icon_is_not_png(self):
         src = self._read("ragdoll_app.py")
-        self.assertIn('logo.ico" if sys.platform == "win32"', src)
+        self.assertIn('icon=None if sys.platform == "win32"', src)
 
     def test_version_consistency(self):
         pyproj = self._read("pyproject.toml")
