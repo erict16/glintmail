@@ -17,7 +17,7 @@ Looking for the app? Go back to the [main page](../README.md).
 you    › Reply to Lucas, attach the certificate of origin, cc Bao.
 
 agent  $ ragdoll search Lucas "certificate of origin" --since 2026-11-01 --json
-agent  $ ragdoll thread inbox:312 --json
+agent  $ ragdoll thread inbox:312 --full --new --json
 agent  $ ragdoll draft --reply inbox:312 --cc bao.tran@saigon-grid.example \
               --body reply.html --attach CO-4471.pdf
 agent  $ ragdoll check drafts:14 --reply
@@ -46,7 +46,8 @@ Put this in your `CLAUDE.md`, `AGENTS.md` or system prompt:
 
 ```markdown
 Mail: use the `ragdoll` command (`ragdoll --help` lists everything; add --json).
-Find with `search` / `thread`, read with `read --new`, write with `draft --reply <id>`,
+Find with `search`, read a whole conversation with `thread <id> --full --new --json`
+(one mail: `read <id> --new`), write with `draft --reply <id>`,
 then run `check <draft id> --reply` and fix every problem. Never run `send` until I
 have said yes to that draft.
 ```
@@ -89,7 +90,9 @@ ragdoll search PO-1234 报价 --since 2026-11-01 --att
 ragdoll search --from jane --unread            # filters alone, no word needed
 ragdoll list --starred --limit 50
 ragdoll thread inbox:9255
+ragdoll thread inbox:9255 --full --new --json   # every mail of it, whole text, in one call
 ragdoll read inbox:9255 --new
+ragdoll read inbox:9255 --markdown              # links, tables and headings kept
 ragdoll attach inbox:9255 --out ./files
 ragdoll draft --reply inbox:9255 --all --cc a@b.com --body body.html --attach file.pdf
 ragdoll check drafts:12 --reply
@@ -106,6 +109,10 @@ ragdoll schedule --list
 `ragdoll --help` lists every option. Ids are `<folder>:<uid>`. Add `--json` for machine output.
 
 `search` and `list` take the same filters: `--from`, `--to`, `--since`, `--until`, `--folder`, `--unread`, `--starred`, `--att`. When `--limit` cuts the list, the last line says how many there are in all: `(showing the newest 20 of 137; --limit 137 shows all)`. Junk mail is left out unless you ask for `--folder junk`.
+
+`thread` lists the mails of a conversation with the start of each. `thread <id> --full` gives every mail of it, oldest first, with its whole text and its files (name and size), so an agent reads the conversation in one call instead of one `read` for each mail. Add `--new` for only the new text above each quoted history, `--markdown` for Markdown, and `--max-chars N` to cut each mail's text to N characters (the JSON then says `"truncated": true` and the whole length in `chars`; the text output ends that mail with `[… cut at N of M characters]`). The mails come from the local copies the app and earlier commands keep; the ones not kept are fetched on one connection. When the server cannot be reached, those show the text the index has, with a `note` that says so.
+
+`read --markdown` (and `thread --full --markdown`) gives the text as Markdown: headings, **bold**, *italic*, `[label](url)` links, lists and tables as `| a | b |` with a header line. A table used only for layout comes out as plain lines. A plain-text mail stays its text.
 
 `mark` (`--read` / `--unread`, `--star` / `--unstar`), `archive` and `move` change the server and the index together. `move --to` takes a short name (`inbox`, `archive`, `junk`) or a folder name from `ragdoll folders`. Nothing is deleted; move the mail back to undo. The trash stays behind `ragdoll trash <ids> --yes`.
 

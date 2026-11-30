@@ -152,6 +152,7 @@ Ragdoll Mail also comes as a command, `ragdoll`. An AI assistant such as Claude 
 ```console
 you    › Reply to Jane and attach the signed quote.
 agent  $ ragdoll search Jane quote --json
+agent  $ ragdoll thread inbox:312 --full --new --json
 agent  $ ragdoll draft --reply inbox:312 --body reply.html --attach Quote.pdf
 agent  › The draft is in your Drafts folder. Shall I send it?
 you    › Yes.
