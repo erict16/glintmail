@@ -38,7 +38,18 @@ that Apple has notarized and a better-known repo, so the tap comes first.
 Copy the three files in `winget/` to `manifests/e/erict16/RagdollMail/<version>/` in a fork of
 `microsoft/winget-pkgs`, check them with `winget validate`, and open a pull request.
 People then install with `winget install erict16.RagdollMail`.
-Both `Ragdoll Mail.exe` and the `ragdoll` command come from the same zip.
+From 0.12.1 winget installs the setup.exe (`InstallerType: inno`, for the current user), which also makes
+the `ragdoll` command.
+
+## The Windows setup.exe
+
+`packaging/windows/`: the Inno Setup script (`ragdoll-mail.iss`), its Chinese words (`zh-Hans.isl`), the
+pictures in the app's look (`make_installer_art.py`, made in the build) and the pinned Inno Setup version
+(`installer.json`, with its SHA-256). The build makes `ragdoll-mail-windows-x64-setup.exe` for each release;
+the app updates itself with it. The zip stays beside it for a release or two.
+
+The setup is not signed yet, so Windows SmartScreen asks once ("More info", then "Run anyway"), as the zip
+does. Free signing for open source exists (SignPath Foundation, Azure Trusted Signing): a separate decision.
 
 ## PyPI (the command line only)
 

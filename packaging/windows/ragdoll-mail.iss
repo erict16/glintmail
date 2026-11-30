@@ -131,7 +131,7 @@ var
   Dark, Hi: Boolean;
   Ink, Muted: Integer;
   Face: String;
-  DesktopOn, LaunchOn, FinishedBuilt, RedrawLocked: Boolean;
+  DesktopOn, LaunchOn, FinishedBuilt, RedrawLocked, Installed: Boolean;
   DesktopImg, LaunchImg, PrimaryImg, FinishImg, SecondaryImg, Bar: TBitmapImage;
   BtnPanel: TPanel;
   BtnRight, BarWidth, WelcomePageID, SlideIndex: Integer;
@@ -521,7 +521,8 @@ end;
 
 procedure MakeLauncher;
 var
-  F, Old, Path: String;
+  F, Path: String;
+  Old: AnsiString;
   Lines: TArrayOfString;
 begin
   F := BinDir + '\ragdoll.cmd';
@@ -542,7 +543,8 @@ end;
 
 procedure DropLauncher;
 var
-  F, Old, Path: String;
+  F, Path: String;
+  Old: AnsiString;
   At: Integer;
 begin
   F := BinDir + '\ragdoll.cmd';
@@ -562,6 +564,7 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then begin
+    Installed := True;
     MakeLauncher;
     LockRedraw;
   end;
@@ -573,6 +576,15 @@ begin
 end;
 
 procedure DeinitializeSetup;
+var
+  Code: Integer;
 begin
   StopSlides;
+  { the in-app update did not install: the app it closed opens again, unchanged (it then says the update failed) }
+  if RelaunchAfterUpdate and not Installed then
+    try
+      if FileExists(ExpandConstant('{app}\{#AppExe}')) then
+        Exec(ExpandConstant('{app}\{#AppExe}'), '', ExpandConstant('{app}'), SW_SHOW, ewNoWait, Code);
+    except
+    end;
 end;

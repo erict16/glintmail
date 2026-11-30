@@ -12,7 +12,7 @@ import hashlib, json, os, re, sys, urllib.request
 REPO = "erict16/ragdoll-mail"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-FILES = {"mac": "ragdoll-mail-mac.dmg", "win": "ragdoll-mail-windows.zip"}
+FILES = {"mac": "ragdoll-mail-mac.dmg", "win": "ragdoll-mail-windows-x64-setup.exe"}   # winget installs the setup (#128)
 
 
 def get(url):
