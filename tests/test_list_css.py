@@ -37,5 +37,34 @@ class RowGap(unittest.TestCase):
                 self.assertNotIn("box-shadow", body, sel)
 
 
+def read(*p):
+    with open(os.path.join(os.path.dirname(__file__), "..", *p), encoding="utf-8") as f:
+        return f.read()
+
+
+class ListAndCompose(unittest.TestCase):
+    def test_marks_sit_on_the_letters_middle(self):
+        """The unread dot and the reply arrows on the middle of the capitals, not of the small letters."""
+        self.assertEqual(dict(rules()).get(".row .dot, .row .mk", "").strip(), "margin-top: 1px;")
+
+    def test_star_among_the_hover_buttons(self):
+        js = read("app", "app.js")
+        self.assertIn('data-act="star"', js)
+        self.assertIn('if (act.dataset.act === "star") return markMail(ids, "flagged", !rowOf(id)?.flagged);', js)
+
+    def test_first_search_opens_smoothly(self):
+        """A blur in the opening animation made the GPU build a new effect on the first search; typing is set up
+        once while the app is idle (warmTyping), not in the middle of that animation."""
+        self.assertNotIn("blur(", " ".join(b for s, b in rules() if "search" in s))
+        self.assertNotIn("filter: blur", read("app", "style.css").split("@keyframes search-words", 1)[1].split("}", 2)[0])
+        js = read("app", "app.js")
+        self.assertIn("warmTyping();", js)
+
+    def test_a_click_on_a_recipient_edits_it(self):
+        js = read("app", "app.js")
+        self.assertIn("onclick: () => edit(k)", js)
+        self.assertIn("c[key].splice(at, 0, ...fresh)", js)
+
+
 if __name__ == "__main__":
     unittest.main()

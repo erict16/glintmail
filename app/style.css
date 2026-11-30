@@ -180,7 +180,7 @@ input, textarea, select { font: inherit; color: inherit; }
 @keyframes search-close { to { flex-basis: 32px; height: 32px; background-color: transparent; border-color: transparent; box-shadow: none; } }
 @keyframes search-glass { from { transform: scale(1.143) rotate(-12deg); color: var(--text-2); } }
 @keyframes search-glass-out { to { transform: scale(1.143); color: var(--text-2); } }
-@keyframes search-words { from { opacity: 0; transform: translateX(6px); filter: blur(2px); } }
+@keyframes search-words { from { opacity: 0; transform: translateX(6px); } }
 @keyframes search-words-out { to { opacity: 0; transform: translateX(-3px); } }
 @media (prefers-reduced-motion: reduce) { .list-head .search, .list-head .search * { animation: none !important; } }
 .search { flex: 0 1 180px; margin-left: 8px; overflow: hidden; display: flex; align-items: center; gap: 6px; height: 28px; min-width: 0; margin-right: 2px; padding: 0 3px 0 8px; border-radius: 7px; background: var(--sunk); color: var(--text-3); border: 1px solid transparent; transition: background-color .15s, border-color .15s, box-shadow .2s; }
@@ -257,6 +257,9 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .row:hover .hover-acts { opacity: 1; pointer-events: auto; }
 .row:hover .meta { opacity: 0; }
 .row.leaving .hover-acts { opacity: 0; }
+/* the hover star of a starred mail: solid, in the list star's own grey, with no "on" background */
+.row .star-act.on { background: none; color: var(--star); }
+.row.on .star-act.on { color: var(--star-on); }
 .row .tag { font-size: 11px; color: var(--text-2); }
 /* replied and forwarded arrows stand in the left column, as on the Mac: the unread dot keeps the name's line,
    the arrows take the lines below it, so names always start in the same place */
@@ -266,8 +269,9 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .row .mk { grid-column: 1; grid-row: 1; justify-self: center; align-self: center; display: inline-flex; color: var(--mark); }
 .row .mk svg.arrowshape { fill: currentColor; }    /* replied / forwarded: small solid gray arrows */
 .row .mk .i { width: 12px; height: 12px; }
-/* the line box centre sits above the letters' own middle: the dot and the arrows come down to where the eye reads it */
-.row .dot, .row .mk { margin-top: 3px; }
+/* the line box centre sits a little above the middle of the capitals (and of a Chinese character): the dot and the
+   arrows come down 0.5px, onto that middle. 3px put them on the middle of the small letters, low beside a name */
+.row .dot, .row .mk { margin-top: 1px; }
 .row.unread .mk-a, .row.has-a .mk-f { grid-row: 2; }
 .row.unread.has-a .mk-f { grid-row: 3; }
 .icon-btn.on { color: var(--text); }
@@ -375,6 +379,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .chips { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; position: relative; }
 .chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 4px 0 10px; border-radius: 999px; background: var(--sunk); border: 1px solid var(--line); max-width: 100%; animation: pop-in .2s var(--ease); }
 .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip { cursor: text; }     /* a click turns the recipient back into text to change (app.js addrField) */
 .chip.bad { border-color: var(--danger); color: var(--danger); }
 .chip.sel { background: var(--sel); border-color: var(--text-3); }
 .chip button { width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--text-3); }
