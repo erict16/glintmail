@@ -81,16 +81,35 @@ jobs:
       # tzdata: Windows has no time zone database of its own (invites). winrt: the notice banners (#131)
       - run: pip install pywebview pyinstaller pillow tzdata winrt-runtime winrt-Windows.UI.Notifications winrt-Windows.Data.Xml.Dom winrt-Windows.Foundation
       - run: pyinstaller --noconfirm ragdoll-mail.spec
-      - run: Compress-Archive -Path "dist/Ragdoll Mail.exe", "dist/ragdoll.exe" -DestinationPath ragdoll-mail-windows.zip
+      # the setup.exe (#128): Inno Setup at the version and SHA-256 in packaging/windows/installer.json
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          $pin = Get-Content packaging/windows/installer.json -Raw | ConvertFrom-Json
+          Invoke-WebRequest $pin.url -OutFile "$env:RUNNER_TEMP\inno-setup.exe"
+          $sum = (Get-FileHash "$env:RUNNER_TEMP\inno-setup.exe" -Algorithm SHA256).Hash.ToLower()
+          if ($sum -ne $pin.sha256) { throw "Inno Setup download: SHA-256 $sum, expected $($pin.sha256)" }
+          Start-Process "$env:RUNNER_TEMP\inno-setup.exe" -Wait -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/CURRENTUSER','/NORESTART','/NOICONS',"/DIR=$env:RUNNER_TEMP\inno"
+      - name: The setup
+        shell: pwsh
+        run: |
+          python packaging/windows/make_installer_art.py
+          $v = (Select-String -Path ragdoll.py -Pattern '^__version__ = "([^"]+)"').Matches[0].Groups[1].Value
+          & "$env:RUNNER_TEMP\inno\ISCC.exe" "/DSourceDir=$PWD\dist\Ragdoll Mail" "/DAppVersion=$v" "/O$PWD" packaging/windows/ragdoll-mail.iss
+          if ($LASTEXITCODE) { throw "ISCC stopped with $LASTEXITCODE" }
+      # the zip stays for a release or two, for old links (the app folder, to unpack anywhere)
+      - run: Compress-Archive -Path "dist/Ragdoll Mail" -DestinationPath ragdoll-mail-windows.zip
       - name: Add to the release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
-        run: gh release upload "$GITHUB_REF_NAME" ragdoll-mail-windows.zip --clobber -R "$GITHUB_REPOSITORY"
+        run: gh release upload "$GITHUB_REF_NAME" ragdoll-mail-windows-x64-setup.exe ragdoll-mail-windows.zip --clobber -R "$GITHUB_REPOSITORY"
       - if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: ragdoll-mail-windows.zip
+          path: |
+            ragdoll-mail-windows-x64-setup.exe
+            ragdoll-mail-windows.zip
           retention-days: 1
 
   # Off until PyPI trusted publishing is set up and the repo variable PYPI is "on"

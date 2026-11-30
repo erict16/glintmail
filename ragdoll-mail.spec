@@ -1,6 +1,6 @@
 # PyInstaller build for the desktop app:  pyinstaller ragdoll-mail.spec
-# macOS gives "dist/Ragdoll Mail.app"; Windows gives "dist/Ragdoll Mail.exe" (one file, no console)
-# and "dist/ragdoll.exe" (the command line, with a console).
+# macOS gives "dist/Ragdoll Mail.app"; Windows gives the folder "dist/Ragdoll Mail" with "Ragdoll Mail.exe"
+# (no console) and "ragdoll.exe" (the command line, with a console) side by side.
 import re
 import sys
 
@@ -34,8 +34,11 @@ if sys.platform == "darwin":
                              "NSHighResolutionCapable": True, "LSMinimumSystemVersion": "11.0",
                              "NSRequiresAquaSystemAppearance": False})
 else:
-    exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="Ragdoll Mail", console=False, icon=ICON)
+    # Windows: one folder, "dist/Ragdoll Mail", that the installer (packaging/windows) puts in place (#128).
+    # A folder starts faster than a one-file .exe, which unpacks itself into %TEMP% on every start.
+    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="Ragdoll Mail", console=False, icon=ICON)
     # A window program has no console, so the ragdoll command is its own small
     # console program beside it. On the Mac the app's own program is the command: <app> cli ...
     c = Analysis(["ragdoll.py"], excludes=["tkinter", "unittest", "pydoc", "webview"])
-    cli = EXE(PYZ(c.pure), c.scripts, c.binaries, c.datas, [], name="ragdoll", console=True, icon=ICON)
+    cli = EXE(PYZ(c.pure), c.scripts, [], exclude_binaries=True, name="ragdoll", console=True, icon=ICON)
+    coll = COLLECT(exe, a.binaries, a.datas, cli, c.binaries, c.datas, name="Ragdoll Mail")
