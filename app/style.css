@@ -12,6 +12,9 @@
   --text: #1d1d1f;
   --text-2: #6e6e73;
   --text-3: #a1a1a6;
+  --mark: #b0b0b5;          /* the list's replied / forwarded arrows and star: a shade softer than the text */
+  --star: #7e7e83;
+  --star-on: #3d3d40;       /* on a selected row */
   --dot: #3f8784;
   --accent: #2f7671;
   --accent-hover: #286864;
@@ -44,6 +47,9 @@
   --text: #ececec;
   --text-2: #a3a3a3;
   --text-3: #6f6f6f;
+  --mark: #646464;
+  --star: #969696;
+  --star-on: #c8c8c8;
   --dot: #62aca8;
   --accent: #3a8580;
   --accent-hover: #44918c;
@@ -257,7 +263,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .row .who { grid-row: 1; }
 .row .subj { grid-row: 2; }
 .row .snip { grid-row: 3; }
-.row .mk { grid-column: 1; grid-row: 1; justify-self: center; align-self: center; display: inline-flex; color: var(--text-3); }
+.row .mk { grid-column: 1; grid-row: 1; justify-self: center; align-self: center; display: inline-flex; color: var(--mark); }
 .row .mk svg.arrowshape { fill: currentColor; }    /* replied / forwarded: small solid gray arrows */
 .row .mk .i { width: 12px; height: 12px; }
 /* the line box centre sits above the letters' own middle: the dot and the arrows come down to where the eye reads it */
@@ -580,10 +586,10 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 
 .font-sample { border: 1px solid var(--line); border-radius: 9px; background: var(--sunk); padding: 12px 14px; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }
 
 /* ---------------------------------------------------------------- flags */
-.flag-ic { display: inline-flex; justify-content: center; color: var(--text-2); }
+.flag-ic { display: inline-flex; justify-content: center; color: var(--star); }
 .flag-ic .i, .flag-ic svg { width: 13px; height: 13px; }
 .flag-ic svg { fill: currentColor; }
-.row.on .flag-ic { color: var(--text); }
+.row.on .flag-ic { color: var(--star-on); }
 
 /* ---------------------------------------------------------------- several mails selected */
 .multi { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; animation: fade .25s ease-out; text-align: center; }
