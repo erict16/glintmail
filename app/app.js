@@ -4223,10 +4223,12 @@ function notesBox(n) {
   const box = el("div", { class: "upd-notes" });
   for (const s of n?.sections || []) {
     if (s.title) box.append(el("h3", {}, noteText(s.title)));
-    box.append(el("ul", {}, s.items.map((i) => el("li", {}, noteLine(noteText(i))))));
+    box.append(el("ul", {}, s.items.map((i) => el("li", { html: icon("check", "small") }, el("span", {}, noteLine(noteText(i)))))));
   }
   return box;
 }
+// the top of both windows: the app's icon and one line
+const updHead = (title) => el("div", { class: "upd-head" }, el("img", { class: "upd-logo", src: "logo.png", alt: "" }), el("h2", {}, title));
 const allChanges = (url) => el("button", { class: "link-btn upd-all", onclick: () => api("open_url", { url }).catch(fail) }, t("upd_all"));
 // The update window: the new version, what it brings, and one button. Homebrew, winget and a clone update from a
 // terminal (Copy); the Windows app updates itself (Update downloads and checks the release's setup, Restart runs it:
@@ -4236,7 +4238,7 @@ function updateSheet() {
   const u = S.update;
   if (!u) return;
   const status = el("div", { class: "upd-status" }), go = el("button", { class: "btn primary", onclick: updateGo });
-  const box = sheet(el("div", {}, el("h2", {}, t("upd_avail", "v" + u.version)), u.notes ? notesBox(u.notes) : null,
+  const box = sheet(el("div", { class: "upd" }, updHead(t("upd_avail", "v" + u.version)), u.notes ? notesBox(u.notes) : null,
     u.command ? el("p", { class: "sheet-sub upd-cmd" }, t("run_cmd", u.command)) : null, status,
     el("div", { class: "sheet-acts" }, u.notes ? allChanges(u.url) : null, el("span", { class: "grow" }),
       el("button", { class: "btn", onclick: closeLayer }, t("upd_later")), go)), { onclose: () => { updSheet = null; } });
@@ -4313,7 +4315,7 @@ const RELEASE_TAG = "https://github.com/erict16/ragdoll-mail/releases/tag/v";
 function whatsNewSheet(n) {
   api("whatsnew_seen").catch(() => {});
   const ok = el("button", { class: "btn primary", onclick: closeLayer }, t("upd_ok"));
-  sheet(el("div", {}, el("h2", {}, t("upd_after", "v" + n.version)), notesBox(n),
+  sheet(el("div", { class: "upd" }, updHead(t("upd_after", "v" + n.version)), notesBox(n),
     el("div", { class: "sheet-acts" }, allChanges(RELEASE_TAG + n.version), el("span", { class: "grow" }), ok)));
   ok.focus();
 }
