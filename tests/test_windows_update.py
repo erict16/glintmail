@@ -180,6 +180,28 @@ class Installer(unittest.TestCase):
         spec = read("ragdoll-mail.spec")
         self.assertIn('COLLECT(exe, a.binaries, a.datas, cli, c.binaries, c.datas, name="Ragdoll Mail")', spec)
 
+    @unittest.skipUnless(sys.platform == "win32", "the pictures use Windows' own fonts")
+    def test_every_picture_the_setup_loads_is_made(self):
+        """Light and dark, 1x and 2x (the 2x set is taken above 125%), both languages for the buttons."""
+        sys.path.insert(0, os.path.join(ROOT, "packaging", "windows"))
+        import make_installer_art as art
+        out = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, out, True)
+        with mock.patch.object(art, "OUT", out), mock.patch("builtins.print"):
+            art.main()
+        made = set(os.listdir(out))
+        iss = read("packaging", "windows", "ragdoll-mail.iss")
+        plain = set(re.findall(r"ArtName\('(\w+)'\)", iss))
+        lang = set(re.findall(r"LangArt\('(\w+)'\)", iss))
+        self.assertTrue(plain and lang)
+        for theme in ("light", "dark"):
+            for tag in ("", "@2x"):
+                for b in plain:
+                    self.assertIn("%s_%s%s.bmp" % (b, theme, tag), made)
+                for b in lang:
+                    for l in ("en", "zh"):
+                        self.assertIn("%s_%s_%s%s.bmp" % (b, l, theme, tag), made)
+
     def test_both_languages_have_every_word(self):
         iss = read("packaging", "windows", "ragdoll-mail.iss")
         en = set(re.findall(r"^en\.(\w+)=", iss, re.M))

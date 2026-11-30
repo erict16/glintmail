@@ -118,7 +118,8 @@ def main():
     for name, t in THEMES.items():
         for k in (1, 2):
             tag = "@2x" if k == 2 else ""
-            pics = {"header": header(t, k), "card": card(t, k), "bar": bar(t, k, t["accent"]),
+            pics = {"bg": Image.new("RGB", (8 * k, 8 * k), t["bg"]),
+                    "header": header(t, k), "card": card(t, k), "bar": bar(t, k, t["accent"]),
                     "track": bar(t, k, t["line2"]), "check_on": check(True, t, k), "check_off": check(False, t, k)}
             for lang, w in WORDS.items():
                 pics["btn_install_" + lang] = button(w["install"], 112, t, k, lang, True)
@@ -126,7 +127,6 @@ def main():
                 pics["btn_cancel_" + lang] = button(w["cancel"], 96, t, k, lang, False)
             for n, img in pics.items():
                 img.save(os.path.join(OUT, "%s_%s%s.bmp" % (n, name, tag)))
-        Image.new("RGB", (8, 8), t["bg"]).save(os.path.join(OUT, "bg_%s.bmp" % name))
     print("installer pictures in", OUT)
 
 
