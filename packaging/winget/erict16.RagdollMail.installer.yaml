@@ -1,5 +1,5 @@
 PackageIdentifier: erict16.RagdollMail
-PackageVersion: 0.11.2
+PackageVersion: 0.12.0
 InstallerType: zip
 NestedInstallerType: portable
 NestedInstallerFiles:
@@ -9,7 +9,7 @@ NestedInstallerFiles:
     PortableCommandAlias: ragdoll
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/erict16/ragdoll-mail/releases/download/v0.11.2/ragdoll-mail-windows.zip
-    InstallerSha256: D08930C3A015A6A1B1D21FCA0A6397987C4D73E16C3FAEA38875A78B002A924D
+    InstallerUrl: https://github.com/erict16/ragdoll-mail/releases/download/v0.12.0/ragdoll-mail-windows.zip
+    InstallerSha256: B31E11AC2C17E50E8905ECA2138263B1AE858E3530C30C5CEF580E7771929F76
 ManifestType: installer
 ManifestVersion: 1.6.0
