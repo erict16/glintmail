@@ -173,7 +173,7 @@ class WhatsNew(unittest.TestCase):
         with open(A.WHATSNEW, encoding="utf-8") as f:
             raw = json.load(f)
         for s in raw["sections"]:
-            for x in [s["title"]] + s["items"]:
+            for x in ([s["title"]] if "title" in s else []) + s["items"]:
                 self.assertEqual(sorted(x), sorted(self.LANGS), x.get("en"))
                 for text in x.values():
                     self.assertEqual(text.count("`") % 2, 0, text)

@@ -2,52 +2,46 @@
   "version": "0.12.1",
   "sections": [
     {
-      "title": {"en": "New", "zh-Hans": "新功能", "zh-Hant": "新功能", "ja": "新機能", "ko": "새 기능", "es": "Novedades", "fr": "Nouveautés", "de": "Neu"},
       "items": [
         {
-          "en": "Windows: a proper installer. No admin rights needed, with a Start menu icon and an uninstall entry.",
-          "zh-Hans": "Windows：正式的安装程序。不需要管理员权限，带开始菜单图标，可在系统设置里卸载。",
-          "zh-Hant": "Windows：正式的安裝程式。不需要系統管理員權限，附開始功能表圖示，可在設定中解除安裝。",
-          "ja": "Windows：正式なインストーラー。管理者権限は不要で、スタートメニューのアイコンとアンインストール項目が付きます。",
-          "ko": "Windows: 정식 설치 프로그램. 관리자 권한 없이 설치되며 시작 메뉴 아이콘과 제거 항목이 생깁니다.",
-          "es": "Windows: un instalador de verdad. Sin permisos de administrador, con icono en el menú Inicio y opción de desinstalar.",
-          "fr": "Windows : un vrai programme d'installation. Sans droits d'administrateur, avec une icône dans le menu Démarrer et une entrée de désinstallation.",
-          "de": "Windows: ein richtiges Installationsprogramm. Ohne Administratorrechte, mit Startmenü-Symbol und Deinstallationseintrag."
+          "en": "Windows now has a normal installer. No admin password needed, and Ragdoll Mail shows up in your Start menu.",
+          "zh-Hans": "Windows 版现在有正常的安装程序了。不用管理员密码，装好后在开始菜单里就能找到。",
+          "zh-Hant": "Windows 版現在有正常的安裝程式了。不用系統管理員密碼，裝好後在開始功能表就能找到。",
+          "ja": "Windows 版に普通のインストーラーができました。管理者のパスワードは不要で、スタートメニューから開けます。",
+          "ko": "이제 Windows용 일반 설치 프로그램이 있습니다. 관리자 암호가 필요 없고, 시작 메뉴에서 바로 찾을 수 있습니다.",
+          "es": "Windows ya tiene un instalador normal. No pide contraseña de administrador y Ragdoll Mail aparece en el menú Inicio.",
+          "fr": "Windows a maintenant un vrai programme d'installation. Pas besoin du mot de passe administrateur, et Ragdoll Mail apparaît dans le menu Démarrer.",
+          "de": "Windows hat jetzt ein normales Installationsprogramm. Kein Administratorkennwort nötig, und Ragdoll Mail steht im Startmenü."
         },
         {
-          "en": "Windows: updates install from inside the app. One click downloads and checks the update, a second restarts into it.",
-          "zh-Hans": "Windows：在应用内直接更新。点一下下载并校验，再点一下重新启动即完成。",
-          "zh-Hant": "Windows：在 App 內直接更新。點一下下載並驗證，再點一下重新啟動即完成。",
-          "ja": "Windows：アプリの中からアップデートできます。1 回のクリックでダウンロードと確認、もう 1 回で再起動して完了します。",
-          "ko": "Windows: 앱 안에서 바로 업데이트합니다. 한 번 클릭하면 다운로드와 확인, 한 번 더 클릭하면 다시 시작해 끝납니다.",
-          "es": "Windows: las actualizaciones se instalan desde la app. Un clic la descarga y la comprueba; otro reinicia con la nueva versión.",
-          "fr": "Windows : les mises à jour s'installent depuis l'app. Un clic télécharge et vérifie la mise à jour, un second redémarre dessus.",
-          "de": "Windows: Updates installieren sich in der App. Ein Klick lädt und prüft das Update, ein zweiter startet neu."
+          "en": "Updating on Windows takes two clicks: Update, then Restart. No more downloading by hand.",
+          "zh-Hans": "Windows 上更新只要点两下：先点“更新”，再点“重新启动”。不用再自己去下载了。",
+          "zh-Hant": "Windows 上更新只要點兩下：先點「更新」，再點「重新啟動」。不用再自己去下載了。",
+          "ja": "Windows でのアップデートはクリック 2 回だけ。「アップデート」、次に「再起動」。自分でダウンロードする必要はありません。",
+          "ko": "Windows에서 업데이트는 두 번 클릭이면 끝납니다. '업데이트'를 누른 다음 '다시 시작'을 누르세요. 직접 내려받을 필요가 없습니다.",
+          "es": "Actualizar en Windows son dos clics: Actualizar y luego Reiniciar. Ya no hay que descargar nada a mano.",
+          "fr": "Sous Windows, la mise à jour se fait en deux clics : Mettre à jour, puis Redémarrer. Plus besoin de télécharger à la main.",
+          "de": "Unter Windows sind Updates zwei Klicks: Aktualisieren, dann Neu starten. Kein Herunterladen von Hand mehr."
         },
         {
-          "en": "A new version now tells you what it brings, before and after you update.",
-          "zh-Hans": "新版本会在更新前后告诉你更新了什么。",
-          "zh-Hant": "新版本會在更新前後告訴你更新了什麼。",
-          "ja": "新しいバージョンの内容を、アップデートの前と後にお知らせします。",
-          "ko": "새 버전이 무엇이 달라졌는지 업데이트 전후에 알려 줍니다.",
-          "es": "Cada versión nueva te dice lo que trae, antes y después de actualizar.",
-          "fr": "Chaque nouvelle version vous dit ce qu'elle apporte, avant et après la mise à jour.",
-          "de": "Eine neue Version zeigt jetzt vor und nach dem Update, was sie bringt."
-        }
-      ]
-    },
-    {
-      "title": {"en": "For AI agents", "zh-Hans": "给 AI 助手", "zh-Hant": "給 AI 助理", "ja": "AI エージェント向け", "ko": "AI 에이전트용", "es": "Para agentes de IA", "fr": "Pour les agents IA", "de": "Für KI-Agenten"},
-      "items": [
+          "en": "Before you update, you see what's new, like this list.",
+          "zh-Hans": "更新之前，你能先看到新版本改了什么，就像这份清单。",
+          "zh-Hant": "更新之前，你能先看到新版本改了什麼，就像這份清單。",
+          "ja": "アップデートの前に、このリストのように新しい内容を確認できます。",
+          "ko": "업데이트하기 전에 이 목록처럼 무엇이 바뀌었는지 먼저 볼 수 있습니다.",
+          "es": "Antes de actualizar, ves las novedades, como en esta lista.",
+          "fr": "Avant la mise à jour, vous voyez les nouveautés, comme dans cette liste.",
+          "de": "Vor dem Update sehen Sie, was neu ist, so wie in dieser Liste."
+        },
         {
-          "en": "Read a whole conversation in one go (`ragdoll thread --full`), and any mail as Markdown (`ragdoll read --markdown`).",
-          "zh-Hans": "一次读完整个邮件往来（`ragdoll thread --full`），也可以把邮件读成 Markdown（`ragdoll read --markdown`）。",
-          "zh-Hant": "一次讀完整串郵件往來（`ragdoll thread --full`），也能把郵件讀成 Markdown（`ragdoll read --markdown`）。",
-          "ja": "やり取り全体を一度に読む（`ragdoll thread --full`）、メールを Markdown で読む（`ragdoll read --markdown`）。",
-          "ko": "대화 전체를 한 번에 읽기(`ragdoll thread --full`), 메일을 Markdown으로 읽기(`ragdoll read --markdown`).",
-          "es": "Lee una conversación entera de una vez (`ragdoll thread --full`) y cualquier correo en Markdown (`ragdoll read --markdown`).",
-          "fr": "Lire toute une conversation d'un coup (`ragdoll thread --full`) et n'importe quel message en Markdown (`ragdoll read --markdown`).",
-          "de": "Eine ganze Unterhaltung auf einmal lesen (`ragdoll thread --full`) und jede Mail als Markdown (`ragdoll read --markdown`)."
+          "en": "Your AI agent can now read a whole email conversation at once, as clean text, instead of one mail at a time.",
+          "zh-Hans": "你的 AI 助手现在可以一次读完整个邮件往来，而且是干净的纯文本，不用一封一封地读。",
+          "zh-Hant": "你的 AI 助理現在可以一次讀完整串郵件往來，而且是乾淨的純文字，不用一封一封讀。",
+          "ja": "AI エージェントがメールのやり取り全体を、読みやすいテキストで一度に読めるようになりました。1 通ずつ読む必要はありません。",
+          "ko": "이제 AI 에이전트가 메일 대화 전체를 깔끔한 텍스트로 한 번에 읽을 수 있습니다. 한 통씩 읽을 필요가 없습니다.",
+          "es": "Tu agente de IA ya puede leer una conversación de correo entera de una vez, en texto limpio, en lugar de un correo cada vez.",
+          "fr": "Votre agent IA peut maintenant lire toute une conversation d'un coup, en texte propre, au lieu d'un message à la fois.",
+          "de": "Ihr KI-Agent kann jetzt eine ganze Mail-Unterhaltung auf einmal lesen, als sauberen Text statt Mail für Mail."
         }
       ]
     }
