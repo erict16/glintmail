@@ -1,7 +1,7 @@
 // The site's feature screenshots, from the demo mailbox in one language: node shots.mjs <en|zh> <outdir>
 // The demo server must hold the mailbox in the same language (ragdoll_app.py --demo --demo-lang <en|zh>).
 // Writes hero.png, search.png and compose.png (the app at 1280x800, 2x), framed later by frame.py.
-import { launch, sleep } from "./drv.mjs";
+import { launch, lit, sleep } from "./drv.mjs";
 
 const [lang = "en", out = "."] = process.argv.slice(2);
 const T = lang === "zh"
@@ -11,12 +11,12 @@ const T = lang === "zh"
       body: "<div>Hi Jane,</div><div><br></div><div>Here is the plan for the first batch:</div><ul><li>Ships from our factory on the 4th</li><li>Arrives at your site by the 7th</li><li>Our engineer is on site from the 8th</li></ul><div><b>Please confirm the delivery address</b> by Friday.</div>" };
 const D = await launch({ width: 1280, height: 800, dpr: 2, lang: lang === "zh" ? "zh-CN" : "en-US", theme: process.env.THEME || "light" });
 const port = process.env.PORT || 8795;
-const call = (n, a) => D.js(`fetch("/api/${n}", { method: "POST", headers: { "X-Token": "devtok", "Content-Type": "application/json" }, body: ${JSON.stringify(JSON.stringify(a || {}))} }).then(r => r.json())`);
+const call = (n, a) => D.js(`fetch("/api/${n}", { method: "POST", headers: { "X-Token": "devtok", "Content-Type": "application/json" }, body: ${lit(JSON.stringify(a || {}))} }).then(r => r.json())`);
 try {
   await D.goto(`http://127.0.0.1:${port}/#t=devtok`, 3000);
   await D.js(`document.documentElement.classList.add("native", "mac")`);
   // the inbox with the quote open
-  const first = await D.js(`[...document.querySelectorAll("#rows .row")].findIndex(r => r.innerText.includes(${JSON.stringify(T.who)}))`);
+  const first = await D.js(`[...document.querySelectorAll("#rows .row")].findIndex(r => r.innerText.includes(${lit(T.who)}))`);
   await D.clickSel(`#rows .row:nth-child(${first + 1})`, 50);
   await sleep(1200);
   await D.move(640, 790, 10);

@@ -1,6 +1,6 @@
 // Render the overlay pieces with the site's own type: captions, the cursor, the end card layers.
 // node assets.mjs <en|zh> <outdir>
-import { launch, sleep } from "./drv.mjs";
+import { launch, lit, sleep } from "./drv.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -44,7 +44,7 @@ try {
   await D.js("document.fonts.ready.then(() => 1)");
   // each piece alone, on a transparent page
   const solo = async (sel, file) => {
-    await D.js(`document.querySelectorAll("body > *").forEach(n => n.style.visibility = n.matches(${JSON.stringify(sel)}) ? "visible" : "hidden")`);
+    await D.js(`document.querySelectorAll("body > *").forEach(n => n.style.visibility = n.matches(${lit(sel)}) ? "visible" : "hidden")`);
     const b = await D.box(sel);
     const pad = 40;
     await D.shot(`${out}/${file}`, { x: Math.max(0, b.x - pad), y: Math.max(0, b.y - pad), width: b.w + 2 * pad, height: b.h + 2 * pad });

@@ -218,33 +218,7 @@ def run_setup(path, pid):
 FOLDER_KEYS = ("inbox", "drafts", "sent", "archive", "trash", "junk")
 LIST_KEYS = FOLDER_KEYS + ("flagged", "scheduled")      # the names the app's own lists go by
 VIEW_FLAGS = ("\\noselect", "\\nonexistent", "\\all", "\\flagged", "\\important")   # not a folder to show
-FOLDER_NAMES = {
-    "sent": ("sent messages", "sent", "sent items", "sent mail", "[gmail]/sent mail", "已发送", "已发送邮件"),
-    "drafts": ("drafts", "draft", "[gmail]/drafts", "草稿箱", "草稿"),
-    "trash": ("deleted messages", "trash", "deleted items", "deleted", "[gmail]/trash", "已删除", "已删除邮件"),
-    "junk": ("junk", "spam", "junk e-mail", "junk email", "[gmail]/spam", "垃圾邮件", "垃圾箱"),
-    "archive": ("archive", "archives", "归档"),
-}
-PROVIDERS = {       # domain -> (imap host, smtp host[, smtp port]); IMAP on 993, SMTP on 465 unless given
-    "gmail.com": ("imap.gmail.com", "smtp.gmail.com"),
-    "googlemail.com": ("imap.gmail.com", "smtp.gmail.com"),
-    "qq.com": ("imap.qq.com", "smtp.qq.com"),
-    "foxmail.com": ("imap.qq.com", "smtp.qq.com"),
-    "163.com": ("imap.163.com", "smtp.163.com"),
-    "126.com": ("imap.126.com", "smtp.126.com"),
-    "yeah.net": ("imap.yeah.net", "smtp.yeah.net"),
-    "sina.com": ("imap.sina.com", "smtp.sina.com"),
-    "aliyun.com": ("imap.aliyun.com", "smtp.aliyun.com"),
-    "yahoo.com": ("imap.mail.yahoo.com", "smtp.mail.yahoo.com"),
-    "fastmail.com": ("imap.fastmail.com", "smtp.fastmail.com"),
-    "zoho.com": ("imap.zoho.com", "smtp.zoho.com"),
-    "gmx.com": ("imap.gmx.com", "mail.gmx.com"),
-    "yandex.com": ("imap.yandex.com", "smtp.yandex.com"),
-    "icloud.com": ("imap.mail.me.com", "smtp.mail.me.com", 587),
-    "me.com": ("imap.mail.me.com", "smtp.mail.me.com", 587),
-    "mac.com": ("imap.mail.me.com", "smtp.mail.me.com", 587),
-}
-
+FOLDER_NAMES, PROVIDERS = R.FOLDER_NAMES, R.PROVIDERS
 
 class ApiError(Exception):
     def __init__(self, msg, detail=None):
@@ -291,7 +265,7 @@ def explain(e):
         return "Sign-in failed. Check the email address and password in Settings.", "auth", s
     if "is not set and no password is saved" in s:
         return "No password saved. Add it in Settings.", "config", s
-    if "no account configured" in s:
+    if "no account configured" in s or s.startswith("no account yet"):
         return "No account yet. Add one in Settings.", "config", s
     if s.startswith("the settings file ") and "can't be read" in s:
         return CONFIG_MSG, "config", s
@@ -2817,10 +2791,41 @@ class Backend:
                 if attempt:
                     raise
 
+    def fill_atts_now(self, c, gen):
+        """Once, for an index from before version 3: the files of older mail (their BODYSTRUCTURE only, 200
+        mails per FETCH), on the same connection and at the same polite pace as the mail text. Each batch is
+        kept as it is done, so a quit halfway goes on from there."""
+        while not self.stopping.is_set():
+            todo = R.atts_todo(c, limit=self.BODY_ROUND)
+            if not todo:
+                return
+            for f, rows in todo.items():
+                for k in range(0, len(rows), R.ATTS_BATCH):
+                    self.quiet_wait(gen)
+                    if self.stopping.is_set() or gen != self.gen:
+                        return
+                    part = rows[k:k + R.ATTS_BATCH]
+                    for attempt in (0, 1):
+                        try:
+                            if self.body_m is None:
+                                self.body_m = R.imap()
+                                with contextlib.suppress(Exception):
+                                    self.body_m.sock.settimeout(90)
+                            R.fill_atts_on(self.body_m, c, f, part)
+                            self.body_used = time.time()
+                            break
+                        except (imaplib.IMAP4.abort, ssl.SSLError, OSError):
+                            m, self.body_m = self.body_m, None
+                            R.quit_imap(m, quick=True)
+                            if attempt:
+                                raise
+                    self.stopping.wait(self.BODY_PAUSE)
+
     def fetch_bodies_now(self, c):
         """Newest first, many mails per command, one SELECT per folder, at a polite pace, making way
         for the user; no folder or flag work in between (that was a whole sync per 50 mails)."""
         gen = self.gen
+        self.fill_atts_now(c, gen)
         folders = self.body_folders()
         if not folders:
             return
@@ -3324,44 +3329,44 @@ class Backend:
         return {"id": i}
 
     def api_search(self, a):
-        text = text_in(a, "q").strip()[:500]
         # one page at a time, as in a folder: the list asks for the next one when it is scrolled to the end
-        limit = max(1, min(int_in(a, "limit", 200), 500))
-        offset = max(0, min(int_in(a, "offset", 0), 10 ** 7))
-        ns = SimpleNamespace(limit=limit, offset=offset, folder=None, from_=None, to=None, since=None, until=None,
-                             before=None, unread=False, att=False, not_words=[])
-        words = []
-        for w in re.findall(r'(-"[^"]*"|\w+:"[^"]*"|"[^"]*"|\S+)', text):
-            k, _, v = w.partition(":")
-            v = v.strip('"').replace("\x00", "")
-            day = search_day(v, end=k.lower() == "until") if k.lower() in SEARCH_DAYS else None
-            if v and k.lower() in ("from", "to", "in", "folder"):
-                setattr(ns, {"from": "from_", "to": "to", "in": "folder", "folder": "folder"}[k.lower()], v)
-            elif day:
-                setattr(ns, SEARCH_DAYS[k.lower()], day)
-            elif w.lower() in ("is:unread", "has:attachment", "has:file"):
-                ns.unread = ns.unread or w.lower() == "is:unread"
-                ns.att = ns.att or w.lower() != "is:unread"
-            elif w.startswith("-"):     # -word: mail with this word is left out; a lone dash is nothing
-                w = w[1:].strip('"').replace("\x00", "")
-                if w.strip():
-                    ns.not_words.append(w)
-            else:
-                w = w.strip('"').replace("\x00", "")
-                if w.strip():
-                    words.append(w)
-        if not words and not any((ns.folder, ns.from_, ns.to, ns.since, ns.until, ns.before, ns.unread, ns.att,
-                                  ns.not_words)):
+        words, ns = R.parse_query(text_in(a, "q").strip())
+        ns.limit = max(1, min(int_in(a, "limit", 200), 500))
+        ns.offset = max(0, min(int_in(a, "offset", 0), 10 ** 7))
+        ns.who = text_in(a, "who").strip() or None      # a person's view: all mail from or to them
+        if not R.query_given(words, ns):
             return {"rows": [], "more": False}
         with self.dblock:
             rows = R.search_rows(self.c, words, ns)
-        more = len(rows) == limit
+        more = len(rows) == ns.limit
         if not ns.folder:
             skip = {R.CFG.folders.get("junk")}
             rows = [r for r in rows if r["folder"] not in skip]
-        if not offset:
+        if not ns.offset:
             self.prefetch(rows[:10])
         return {"rows": [self.row_json(r) for r in rows], "more": more}
+
+    def api_search_people(self, a):
+        """The people the search box's words find (R.search_people): [{name, addr, mails, sent, last}]."""
+        words, ns = R.parse_query(text_in(a, "q").strip())
+        limit = max(1, min(int_in(a, "limit", 50), 200))
+        with self.dblock:
+            rows = R.search_people(self.c, words, ns, limit=limit + 1)
+        return {"rows": [R.person_out(r) for r in rows[:limit]], "more": len(rows) > limit}
+
+    def api_search_files(self, a):
+        """One row per file the search box's words find (R.search_files), or a person's files (who):
+        [{id, i, part, name, type, kind, size, from, ts, subject, folder, program}]. Open and save go through
+        api_attachment with id, i and name."""
+        words, ns = R.parse_query(text_in(a, "q").strip())
+        ns.who = text_in(a, "who").strip() or None
+        limit = max(1, min(int_in(a, "limit", 100), 500))
+        offset = max(0, min(int_in(a, "offset", 0), 10 ** 7))
+        if not R.query_given(words, ns):
+            return {"rows": [], "more": False}
+        with self.dblock:
+            rows = R.search_files(self.c, words, ns, limit=limit + 1, offset=offset)
+        return {"rows": [R.file_out(r) for r in rows[:limit]], "more": len(rows) > limit}
 
     def api_thread(self, a):
         r = self.row(a["id"])
@@ -5228,14 +5233,7 @@ class Backend:
         return bool(R.find_password())
 
     def api_guess_servers(self, a):
-        dom = (a.get("user") or "").rpartition("@")[2].lower()
-        if dom in PROVIDERS:
-            i, s, *port = PROVIDERS[dom]
-            return {"imap_host": i, "smtp_host": s, "smtp_port": (port or [465])[0]}
-        # a company domain: who receives its mail says whose servers it uses (Exmail, Google, ...)
-        found = None if self.demo or not dom else R.servers_from_mx(dom)
-        return found or {"imap_host": "imap." + dom if dom else "", "smtp_host": "smtp." + dom if dom else "",
-                         "smtp_port": 465}
+        return R.guess_servers(a.get("user") or "", mx=not self.demo)
 
     def api_test(self, a):
         """Sign in to IMAP and SMTP with these settings; find the special folders."""
@@ -5496,30 +5494,7 @@ def int_in(a, k, default):
         return default
 
 
-# the search box's dates (#118): since:2026-11-01 and after: from that day on, before: up to it (not on it),
-# until: up to and with it. A month (2026-11) or a year (2026) is its first day; for until:, its last.
-SEARCH_DAYS = {"since": "since", "after": "since", "before": "before", "until": "until"}
-SEARCH_DAY_RE = re.compile(r"(\d{4})(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?")
-
-
-def search_day(v, end=False):
-    """'2026-11-16', '2026/11/16', '2026-11' or '2026' -> '2026-11-16' (ISO), or None when it is no date."""
-    mo = SEARCH_DAY_RE.fullmatch(v or "")
-    if not mo:
-        return None
-    y, m, d = int(mo[1]), mo[2], mo[3]
-    try:
-        if d:
-            day = dt.date(y, int(m), int(d))
-        elif m:
-            day = dt.date(y, int(m), 1)
-            if end:
-                day = (day.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
-        else:
-            day = dt.date(y, 12, 31) if end else dt.date(y, 1, 1)
-    except ValueError:
-        return None
-    return day.isoformat() if 1970 <= day.year <= 9998 else None
+SEARCH_DAYS, search_day = R.SEARCH_DAYS, R.search_day     # the search box's dates (#118)
 
 
 def app_problems(msg, reply):
@@ -5548,6 +5523,8 @@ def index_raw(c, folder, uidv, uid, raw, ts, seen, answered, flagged=0):
         c.execute("insert into fts(rowid,subject,frm,to_,atts,body) values(?,?,?,?,?,?)",
                   (cur.lastrowid, R.hdr(msg, "Subject"), R.hdr(msg, "From"),
                    R.hdr(msg, "To") + " " + R.hdr(msg, "Cc"), " | ".join(names), body))
+        R.index_files(c, cur.lastrowid, R.msg_files(msg))
+        R.index_people(c, cur.lastrowid, R.hdr(msg, "From"), R.hdr(msg, "To"), R.hdr(msg, "Cc"))
     c.commit()
 
 
@@ -5673,24 +5650,7 @@ def cache_drop(k):
             os.remove(p)
 
 
-def list_folders(m):
-    """[(name, lowercased flags)] from LIST."""
-    typ, data = m.list()
-    out = []
-    for line in data or []:
-        if isinstance(line, tuple):
-            line = line[0] + b'"' + line[1].replace(b'"', b'\\"') + b'"'
-        if not line:
-            continue
-        mo = re.match(rb'\(([^)]*)\)\s+(?:"(?:[^"\\]|\\.)*"|NIL)\s+(.+)$', line)
-        if not mo:
-            continue
-        name = mo.group(2).strip()
-        if name.startswith(b'"') and name.endswith(b'"'):
-            name = re.sub(rb"\\(.)", rb"\1", name[1:-1])
-        out.append((R.mutf7_decode(name.decode("utf-8", "replace")), mo.group(1).decode().lower()))
-    return out
-
+list_folders = R.list_folders
 
 def folder_tree(found, taken):
     """[(folder, label, depth)] for the server folders that hold mail and are not in `taken`, parents first."""
@@ -5888,19 +5848,7 @@ def win_notice(title, body):
     ToastNotificationManager.create_toast_notifier(WIN_APP_ID).show(toast)
 
 
-def detect_folders(found):
-    out = {"inbox": "INBOX"}
-    for key in ("sent", "drafts", "trash", "junk", "archive"):
-        flag = "\\" + key
-        hit = next((n for n, fl in found if flag in fl.split()), None)
-        if not hit:
-            names = {n.lower(): n for n, _ in found}
-            hit = next((names[x] for x in FOLDER_NAMES[key] if x in names), None)
-        if hit:
-            out[key] = hit
-    out.setdefault("archive", "Archive")
-    return out
-
+detect_folders = R.detect_folders
 
 # ------------------------------------------------------------------ HTTP server
 
@@ -6573,6 +6521,32 @@ def mac_place(w, place):
         pass
 
 
+def win_stop_response_copies(w):
+    """pywebview listens to every request and response of the page (WebView2's WebResourceRequested and
+    WebResourceResponseReceived). For the second, WebView2 keeps a copy of each response so the listener
+    could read it, up to about 100 MB, and the page's memory grows with every mail opened. The app uses
+    neither event, so both listeners go once the page is there."""
+    if getattr(w, "_copies_off", False):
+        return
+    try:
+        from System import Action
+        from Microsoft.Web.WebView2.Core import CoreWebView2WebResourceContext
+        form = w.native
+        b = form.browser
+
+        def go():
+            core = b.webview.CoreWebView2
+            if core is None:
+                return
+            core.WebResourceResponseReceived -= b.on_web_resource_response
+            core.WebResourceRequested -= b.on_web_resource_request
+            core.RemoveWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All)
+            w._copies_off = True
+        form.BeginInvoke(Action(go))
+    except Exception:       # noqa: BLE001 - another pywebview: the page just keeps more memory
+        traceback.print_exc(file=sys.stderr)
+
+
 def run_window(url, home):
     import webview
     if setup_installed():
@@ -6606,6 +6580,7 @@ def run_window(url, home):
             window_theme(dark, "#191919" if dark else "#FFFFFF", "#E8E8E6" if dark else "#191919")
             set_app_icon()          # the window and its taskbar button (pywebview is not given the icon here)
         w.events.shown += shown
+        w.events.loaded += lambda: win_stop_response_copies(w)
     if sys.platform == "win32":     # the page moves the window through Windows itself (win_do "drag"), not pywebview
         webview.settings["DRAG_REGION_SELECTOR"] = ".pywebview-drag-off"
     # pywebview sets the icon as the Dock icon on macOS. Not on Windows, where it builds a System.Drawing.Icon of

@@ -1,7 +1,7 @@
 // Record one take of the demo: node record.mjs <en|zh> <outdir> [dpr]
 // The demo server must hold the mailbox in the same language (ragdoll_app.py --demo --demo-lang <en|zh>).
 // Saves screencast frames, frames.json (times), mouse log, clicks, beat marks and element boxes.
-import { launch, sleep } from "./drv.mjs";
+import { launch, lit, sleep } from "./drv.mjs";
 import { writeFileSync } from "node:fs";
 
 const [lang = "en", out = "take-" + lang, dprArg] = process.argv.slice(2);
@@ -9,7 +9,7 @@ const DPR = +(dprArg || 2.5);
 const D = await launch({ width: 1280, height: 800, dpr: DPR, lang: lang === "zh" ? "zh-CN" : "en-US" });
 const boxes = {};
 const remember = async (name, sel) => { boxes[name] = await D.box(sel); return boxes[name]; };
-const byText = async (sel, text) => D.js(`(() => { const x = [...document.querySelectorAll(${JSON.stringify(sel)})].find(b => b.innerText.trim().includes(${JSON.stringify(text)})); if (!x) return null; const r = x.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`);
+const byText = async (sel, text) => D.js(`(() => { const x = [...document.querySelectorAll(${lit(sel)})].find(b => b.innerText.trim().includes(${lit(text)})); if (!x) return null; const r = x.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`);
 const clickBox = (b, ms) => D.click(b.x + b.w / 2, b.y + b.h / 2, ms);
 const T = lang === "zh"
   ? { inbox: "收件箱", drafts: "草稿箱", sent: "已发送", q1: "密封条", hitWho: "刘洋", who: "张伟",
@@ -70,7 +70,7 @@ try {
   const mailId = await D.js(`(async () => {
     const call = async (n, a) => (await (await fetch("/api/" + n, { method: "POST", headers: { "X-Token": "devtok", "Content-Type": "application/json" }, body: JSON.stringify(a || {}) })).json());
     const l = await call("list", { folder: "inbox" });
-    const r = (l.data || l).rows.find((x) => JSON.stringify(x).includes(${JSON.stringify(T.who)}));
+    const r = (l.data || l).rows.find((x) => JSON.stringify(x).includes(${lit(T.who)}));
     return r ? r.id : "inbox:1";
   })()`);
   await D.record(out + "/frames");
@@ -79,9 +79,9 @@ try {
   D.mark("start");
   await sleep(700);
 
-  const say = (who, text, ms = 30) => D.js(`__term.line(${JSON.stringify(who === "you" ? '<span class="y">you  </span><span class="c">›</span> ' : '<span class="y">agent</span> <span class="c">›</span> ')}, ${JSON.stringify(text)}, ${ms})`);
-  const run = (cmd) => D.js(`__term.line('<span class="p">$</span> ', ${JSON.stringify(cmd)}, 18)`);
-  const show = (text) => D.js(`__term.out(${JSON.stringify('  <span class="c">' + text + "</span>")})`);
+  const say = (who, text, ms = 30) => D.js(`__term.line(${lit(who === "you" ? '<span class="y">you  </span><span class="c">›</span> ' : '<span class="y">agent</span> <span class="c">›</span> ')}, ${lit(text)}, ${ms})`);
+  const run = (cmd) => D.js(`__term.line('<span class="p">$</span> ', ${lit(cmd)}, 18)`);
+  const show = (text) => D.js(`__term.out(${lit('  <span class="c">' + text + "</span>")})`);
   const nav = async (label, ms = 800) => { const b = await byText("#nav .nav-item", label); await clickBox(b, ms); };
 
   // (a) an AI agent in a terminal writes the reply with the ragdoll command and saves it as a draft
@@ -95,7 +95,7 @@ try {
   await run("ragdoll draft --reply " + mailId + " --body reply.html");
   // the draft lands in the mailbox, as `ragdoll draft` makes it do
   const draftId = await D.js(`(async () => {
-    const r = await fetch("/api/demo_ask", { method: "POST", headers: { "X-Token": "devtok", "Content-Type": "application/json" }, body: JSON.stringify({ id: ${JSON.stringify(mailId)}, html: ${JSON.stringify(T.body)}, open: false }) });
+    const r = await fetch("/api/demo_ask", { method: "POST", headers: { "X-Token": "devtok", "Content-Type": "application/json" }, body: JSON.stringify({ id: ${lit(mailId)}, html: ${lit(T.body)}, open: false }) });
     const j = await r.json(); window.ragdollPoll(); return (j.data || j).id;
   })()`);
   console.log("draft", draftId);
@@ -129,7 +129,7 @@ try {
   await sleep(450);
   await run("ragdoll send " + shortId + " --yes");
   await D.js(`(async () => {
-    await fetch("/api/send", { method: "POST", headers: { "X-Token": "devtok", "Content-Type": "application/json" }, body: JSON.stringify({ id: ${JSON.stringify(draftId)} }) });
+    await fetch("/api/send", { method: "POST", headers: { "X-Token": "devtok", "Content-Type": "application/json" }, body: JSON.stringify({ id: ${lit(draftId)} }) });
     window.ragdollPoll();
   })()`);
   await show('{"sent": true}');

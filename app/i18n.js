@@ -433,7 +433,7 @@ LANGS.de = {
 // formatting, flags, several mails at once, keyboard shortcuts
 const MORE = {
   en: {
-    back: "Back", ok: "OK", close: "Close", font_sample: "The quick brown fox jumps over the lazy dog. 你好，世界。",
+    back: "Back", ok: "OK", close: "Close", font_sample: "The quick brown fox jumps over the lazy dog.",
     flagged: "Starred", flag: "Star", unflag: "Remove star", formatting: "Formatting", font: "Font", font_size: "Size",
     size_small: "Small", size_normal: "Normal", size_large: "Large", size_huge: "Huge",
     bold: "Bold", italic: "Italic", underline: "Underline", strike: "Strikethrough", bullets: "Bulleted list",
@@ -1339,3 +1339,37 @@ const MORE_H_NOTES = {
   "de": { upd_avail: "Ragdoll Mail %s ist da", upd_after: "Auf %s aktualisiert", upd_later: "Später", upd_ok: "Verstanden", upd_all: "Alle Änderungen" },
 };
 for (const [k, v] of Object.entries(MORE_H_NOTES)) Object.assign(LANGS[k], v);
+
+// search finds people and files too: the scope row, the sections, a person's view (#139)
+const MORE_I_SEARCH = {
+  "en": { scope_all: "All", scope_mail: "Mail", scope_people: "People", scope_files: "Files", show_all: "Show all",
+    mails_n: "%s mails", mails_1: "1 mail", write_to: "Write mail", show_mail: "Show the mail", search_from: "Search mail from them" },
+  "zh-Hans": { scope_all: "全部", scope_mail: "邮件", scope_people: "联系人", scope_files: "文件", show_all: "显示全部",
+    mails_n: "%s 封邮件", mails_1: "1 封邮件", write_to: "写邮件", show_mail: "查看邮件", search_from: "搜索此人发来的邮件" },
+  "zh-Hant": { scope_all: "全部", scope_mail: "郵件", scope_people: "聯絡人", scope_files: "檔案", show_all: "顯示全部",
+    mails_n: "%s 封郵件", mails_1: "1 封郵件", write_to: "寫郵件", show_mail: "查看郵件", search_from: "搜尋此人寄來的郵件" },
+  "ja": { scope_all: "すべて", scope_mail: "メール", scope_people: "連絡先", scope_files: "ファイル", show_all: "すべて表示",
+    mails_n: "%s 件のメール", mails_1: "1 件のメール", write_to: "メールを書く", show_mail: "メールを表示", search_from: "この人からのメールを検索" },
+  "ko": { scope_all: "전체", scope_mail: "메일", scope_people: "사람", scope_files: "파일", show_all: "모두 보기",
+    mails_n: "메일 %s통", mails_1: "메일 1통", write_to: "메일 쓰기", show_mail: "메일 보기", search_from: "이 사람이 보낸 메일 검색" },
+  "es": { scope_all: "Todo", scope_mail: "Correo", scope_people: "Personas", scope_files: "Archivos", show_all: "Ver todo",
+    mails_n: "%s correos", mails_1: "1 correo", write_to: "Escribir correo", show_mail: "Ver el correo", search_from: "Buscar correo de esta persona" },
+  "fr": { scope_all: "Tout", scope_mail: "E-mails", scope_people: "Personnes", scope_files: "Fichiers", show_all: "Tout afficher",
+    mails_n: "%s e-mails", mails_1: "1 e-mail", write_to: "Écrire un e-mail", show_mail: "Voir l'e-mail", search_from: "Chercher ses e-mails" },
+  "de": { scope_all: "Alle", scope_mail: "E-Mails", scope_people: "Personen", scope_files: "Dateien", show_all: "Alle anzeigen",
+    mails_n: "%s E-Mails", mails_1: "1 E-Mail", write_to: "E-Mail schreiben", show_mail: "E-Mail anzeigen", search_from: "E-Mails von dieser Person suchen" },
+};
+for (const [k, v] of Object.entries(MORE_I_SEARCH)) Object.assign(LANGS[k], v);
+
+// print a mail, or save it as a PDF from the system's print dialog (#119)
+const MORE_I_PRINT = {
+  "en": { print: "Print", pr_from: "From", pr_atts: "Attachments" },
+  "zh-Hans": { print: "打印", pr_from: "发件人", pr_atts: "附件" },
+  "zh-Hant": { print: "列印", pr_from: "寄件者", pr_atts: "附件" },
+  "ja": { print: "印刷", pr_from: "差出人", pr_atts: "添付ファイル" },
+  "ko": { print: "인쇄", pr_from: "보낸 사람", pr_atts: "첨부 파일" },
+  "es": { print: "Imprimir", pr_from: "De", pr_atts: "Adjuntos" },
+  "fr": { print: "Imprimer", pr_from: "De", pr_atts: "Pièces jointes" },
+  "de": { print: "Drucken", pr_from: "Von", pr_atts: "Anhänge" },
+};
+for (const [k, v] of Object.entries(MORE_I_PRINT)) Object.assign(LANGS[k], v);

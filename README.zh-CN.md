@@ -159,7 +159,34 @@ Ragdoll Mail 还带一个命令 `ragdoll`。Claude Code、Codex 这样的 AI 助
 助手  $ ragdoll send drafts:14 --yes
 ```
 
-装命令：在 App 里点 **设置 → 命令行 → 安装**。只要命令行、不装 App 的话，Mac 上依次运行 `brew tap erict16/tap`、`brew trust erict16/tap`、`brew install ragdoll`。它不需要苹果签名，装好后 macOS 不会弹警告。有哪些命令、和 Gmail API 比怎么样：看 **[命令行说明](docs/command-line.md)**（英文）。
+装命令：在 App 里点 **设置 → 命令行 → 安装**。有哪些命令、和 Gmail API 比怎么样：看 **[命令行说明](docs/command-line.md)**（英文）。
+
+### 只装命令行（不装 App）
+
+不装 App 也能用 `ragdoll`，Linux 和服务器上也行。需要 Python 3.10 或更新的版本。
+
+Mac 或 Linux：
+
+```sh
+curl -fsSL https://erict16.github.io/ragdoll-mail/install.sh | sh
+```
+
+Windows（PowerShell）：
+
+```powershell
+irm https://erict16.github.io/ragdoll-mail/install.ps1 | iex
+```
+
+装好后登录一次：
+
+```sh
+ragdoll setup
+ragdoll sync
+```
+
+`setup` 会问你的邮箱地址和密码，自己找服务器、试登录，然后把设置存好。密码存进 Mac 钥匙串、Windows 凭据管理器或 Linux 的密钥环。以后要更新，再运行一遍同一行安装命令就行。
+
+其他装法：`pipx install ragdoll-mail`、`brew install erict16/tap/ragdoll`，或者从[最新版本](https://github.com/erict16/ragdoll-mail/releases/latest)下载 `ragdoll.py`，用 `python3 ragdoll.py` 运行。
 
 ## 反馈
 
@@ -168,3 +195,12 @@ Ragdoll Mail 还带一个命令 `ragdoll`。Claude Code、Codex 这样的 AI 助
 ## 许可
 
 MIT。图标来自 [Lucide](https://lucide.dev)（ISC）；文件类型图标来自 [Material Design Icons](https://pictogrammers.com/library/mdi/)（Apache-2.0）。
+
+## Star 趋势
+
+<a href="https://star-history.com/#erict16/ragdoll-mail&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=erict16/ragdoll-mail&type=Date&theme=dark">
+    <img alt="Ragdoll Mail 的 star 趋势" src="https://api.star-history.com/svg?repos=erict16/ragdoll-mail&type=Date">
+  </picture>
+</a>

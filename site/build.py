@@ -418,7 +418,7 @@ GUIDE_EN = {
     "en_path": "exmail/", "zh_path": "zh/exmail/",
     "home": "../", "og": "og.png",
     "title": "Tencent Exmail on Mac and Windows: IMAP settings and a search that works",
-    "desc": "Use Tencent Exmail (腾讯企业邮箱) in a mail app on Mac or Windows: IMAP imap.exmail.qq.com:993, "
+    "desc": "Use Tencent Exmail in a mail app on Mac or Windows: IMAP imap.exmail.qq.com:993, "
             "SMTP smtp.exmail.qq.com:465, the client password, and a local search that finds the right mail.",
     "kick": "Guide",
     "h1": "Tencent Exmail on a Mac or a Windows PC",
@@ -431,7 +431,7 @@ GUIDE_EN = {
          "turned it off for everyone, ask whoever runs your mail."),
         ("Make a client password if you need one",
          "If you sign in to Exmail with WeChat or a dynamic code, mail apps need a client password "
-         "(客户端专用密码) instead of your web password. You make it in the account security part of the settings."),
+         "instead of your web password. You make it in the account security part of the settings."),
         ("Sign in to Ragdoll Mail",
          "Type your address and that password. The first time, it reads your mail into a local index; "
          "after that, search answers at once, also offline."),
@@ -453,7 +453,7 @@ GUIDE_EN = {
     "q_h": "Questions",
     "q": [
         ("It says the password is wrong. What now?",
-         "Most of the time Exmail wants the client password (客户端专用密码), not the one you use on the web. "
+         "Most of the time Exmail wants the client password, not the one you use on the web. "
          "If that is not it, check that IMAP/SMTP is on in the settings."),
         ("Does it work with other company mail?",
          "Yes. It also finds the servers itself for Alibaba Mail, NetEase enterprise mail, Google Workspace, "

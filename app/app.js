@@ -148,6 +148,7 @@ const S = {
   sel: null, thread: null, focus: null, compose: null, rev: 0, update: null, error: null,
   theme: "system", showImages: new Set(), syncing: false, sched: null, multi: new Set(), anchor: null,
   filter: {}, newsN: 0,
+  scope: "all", person: null, personFiles: false, finds: null,     // search: which kind, a person's view (#139)
 };
 let PREFS = {};
 const undoSeconds = () => (Number.isInteger(PREFS.undo) ? PREFS.undo : 5);
@@ -920,7 +921,11 @@ function searchTerms(q) {
   const out = [], seen = new Set();
   for (const w of String(q || "").match(/-"[^"]*"|[\p{L}\p{N}_]+:"[^"]*"|"[^"]*"|\S+/gu) || []) {
     const i = w.indexOf(":"), k = i < 0 ? w : w.slice(0, i), v = i < 0 ? "" : strip(w.slice(i + 1));
-    if (v && ["from", "to", "in", "folder"].includes(k.toLowerCase())) continue;
+    if (v && ["from", "to", "in", "folder", "type"].includes(k.toLowerCase())) continue;
+    if (v && k.toLowerCase() === "filename") {          // filename:x marks x
+      if (!seen.has(v.toLowerCase())) { seen.add(v.toLowerCase()); out.push(v); }
+      continue;
+    }
     // since: after: before: until: with a date (2026-11-16, 2026-11, 2026): not words to mark
     if (["since", "after", "before", "until"].includes(k.toLowerCase()) && /^\d{4}([-/.]\d{1,2}([-/.]\d{1,2})?)?$/.test(v)) continue;
     if (w.startsWith("-")) continue;     // -word: a word the mail must not have (a lone dash: nothing)
@@ -998,7 +1003,7 @@ function hitRe() {
   if (hitCache.q !== S.query) hitCache = { q: S.query, re: S.query ? termsRe(searchTerms(S.query)) : null };
   return hitCache.re;
 }
-const hl = (s) => hlText(s, hitRe());
+const hl = (s) => hlText(s, S.person ? null : hitRe());
 
 // the star among a row's hover buttons: solid when the mail has a star, so the mark stays in sight while the date fades
 const starAct = (on) => `<button class="icon-btn tiny star-act${on ? " on fill" : ""}" tabindex="-1" data-act="star" ` +
@@ -1037,13 +1042,15 @@ let shownIds = new Set(), shownKey = null, shownMarks = new Map();
 const marksOf = (r) => ({ a: !!r.answered, f: !!r.forwarded, s: !!r.flagged });
 function renderRows() {
   const box = $("#rows");
-  const key = S.folder + "\n" + S.query + "\n" + JSON.stringify(filterArgs());
+  const key = S.folder + "\n" + S.query + "\n" + JSON.stringify(filterArgs()) + "\n" + S.scope + "\n" + (S.person?.addr || "") + (S.personFiles ? "+" : "");
   const same = key === shownKey && shownIds.size > 0;
+  const lead = findsNode();
   const oldMarks = same ? shownMarks : new Map();
   shownIds = new Set(S.rows.map((x) => x.id)); shownKey = key;
   shownMarks = new Map(S.rows.map((x) => [x.id, marksOf(x)]));
   if (!S.rows.length) {
     if (S.loading) { box.replaceChildren(); return; }
+    if (lead) { box.replaceChildren(lead); return; }
     const filtered = filterOn();
     const msg = S.query || filtered ? t("no_results") : (S.syncing && S.folder === "inbox" ? t("syncing") : t("no_mail"));
     box.innerHTML = `<div class="rows-empty">${S.syncing && !S.query && !filtered ? icon("loader-circle", "big spin") : icon(S.query ? "search" : filtered ? "list-filter" : FOLDER_ICON[S.folder] || "folder-open", "big")}<span>${esc(msg)}</span></div>`;
@@ -1053,6 +1060,7 @@ function renderRows() {
   const more = S.more ? `<div class="rows-more">${icon("loader-circle", "spin")}</div>` : "";
   if (!same || !$(".row", box)) {
     box.innerHTML = html.join("") + more;
+    if (lead) box.prepend(lead);
     $$(".row", box).forEach((n, k) => { n._h = html[k]; });
     syncSel();
     measureRow(box);
@@ -1071,9 +1079,14 @@ function renderRows() {
     if (n) { if (n.classList.contains("ctx")) m.classList.add("ctx"); changed.push(m); } else added.push(m);
     want.push(m);
   });
-  const drop = [...old.values(), ...$$(":scope > :not(.row)", box)];
+  const was = $(":scope > .finds", box);
+  if (!lead) was?.remove();
+  else if (!was) box.prepend(lead);
+  else if (was._sig !== lead._sig) was.replaceWith(lead);
+  const drop = [...old.values(), ...$$(":scope > :not(.row):not(.finds)", box)];
   for (const n of drop) n.remove();
   let cur = box.firstElementChild;
+  if (cur?.classList.contains("finds")) cur = cur.nextElementSibling;
   for (const n of want) {
     if (n === cur) { cur = cur.nextElementSibling; continue; }
     box.insertBefore(n, cur);
@@ -1270,7 +1283,11 @@ $("#filter-btn").addEventListener("click", filterMenu);
 let listSeq = 0;
 // one page of the list on screen: a folder (with its filter) or a search; the server gives at most 500 at once
 const PAGE = 100, MAX_PAGE = 500;
-const fetchRows = (offset, limit) => (S.query
+const NO_ROWS = { rows: [], more: false };
+const fetchRows = (offset, limit) => (S.person
+  ? (S.personFiles ? Promise.resolve(NO_ROWS) : api("search", { q: "", who: S.person.addr, limit, offset }))
+  : S.query && (S.scope === "people" || S.scope === "files") ? Promise.resolve(NO_ROWS)
+  : S.query
   ? api("search", { q: S.query, limit, offset })
   : api("list", { folder: S.folder, limit, offset, ...filterArgs() }));
 let moreJob = null;
@@ -1287,6 +1304,8 @@ async function loadList({ quiet = false } = {}) {
     const want = quiet ? Math.max(PAGE, S.rows.length + hidden.size) : PAGE;
     // and the last row loaded, so new mail on top does not push rows off the end
     const keep = quiet && !S.filter.unread ? [S.sel && S.rows.some((x) => x.id === S.sel) ? S.sel : null, S.rows.at(-1)?.id].filter(Boolean) : [];
+    // people and files come at the same time as the mail, and show with it: nothing jumps in later
+    const findsJob = S.query || S.person ? loadFinds().then((v) => ({ v }), (e) => ({ e })) : Promise.resolve({ v: null });
     let rows = [], more = true, offset = 0;
     const have = new Set();
     while (more && (rows.length < want || (keep.some((id) => !have.has(id)) && rows.length < want + MAX_PAGE))) {
@@ -1297,6 +1316,9 @@ async function loadList({ quiet = false } = {}) {
       more = !!r.more && r.rows.length > 0;
     }
     if (seq !== listSeq) return;
+    const found = await findsJob;
+    if (seq !== listSeq) return;
+    if (found.e) throw found.e;
     S.loading = false;
     rows = rows.filter((x) => !hidden.has(x.id));
     // with "unread" on, the mail being read stays in the list until another one is opened
@@ -1307,8 +1329,8 @@ async function loadList({ quiet = false } = {}) {
         rows.splice(at < 0 ? rows.length : at, 0, cur);
       }
     }
-    if (quiet && JSON.stringify(rows) === JSON.stringify(S.rows) && more === S.more) return;
-    S.rows = rows; S.more = more;
+    if (quiet && JSON.stringify(rows) === JSON.stringify(S.rows) && more === S.more && JSON.stringify(found.v) === JSON.stringify(S.finds)) return;
+    S.rows = rows; S.more = more; S.finds = found.v;
     renderRows();                       // a refresh keeps the row under the eye in place (renderRows)
     if (!quiet) $("#rows").scrollTop = 0;
   } catch (e) { if (seq === listSeq && S.loading) { S.loading = false; renderRows(); } if (!quiet) fail(e); }
@@ -1323,6 +1345,7 @@ async function loadList({ quiet = false } = {}) {
 // search) is dropped, and during a refresh it waits for it
 let moreLater = false;
 async function loadMore() {
+  if (filesPaged()) return moreFiles();
   if (!S.more || S.loadingMore || S.loading) return;
   if (refreshing()) { moreLater = true; return; }
   const seq = listSeq;
@@ -1529,6 +1552,7 @@ function toggleFlag() {
 async function openFolder(key) {
   if (!(await leaveCompose())) return;
   S.folder = key; S.query = ""; $("#search").value = ""; syncSearchUI();
+  S.scope = "all"; S.person = null; S.personFiles = false; S.finds = null; drawScopes();
   S.filter = {};
   S.sel = null; S.rows = []; S.more = false; S.loading = true;
   renderNav(); renderRows(); showEmpty();
@@ -1614,6 +1638,7 @@ async function selectRow(id, { keepFocus = false } = {}) {
 
 function step(d) {
   if (!S.rows.length) return;
+  if (d < 0 && S.sel === S.rows[0].id && focusFind(-1)) return;
   let k = S.rows.findIndex((x) => x.id === S.sel);
   k = k < 0 ? 0 : Math.max(0, Math.min(S.rows.length - 1, k + d));
   selectRow(S.rows[k].id);
@@ -1767,6 +1792,8 @@ $("#search").addEventListener("input", (e) => { if (e.isComposing) syncSearchUI(
 $("#search").addEventListener("compositionend", () => onSearch());
 $("#search").addEventListener("keydown", async (e) => {
   if (K.isIME(e)) return;
+  if (isMod(e) && !e.altKey && !e.shiftKey && /^[1-4]$/.test(e.key)) { e.preventDefault(); setScope(SCOPES[+e.key - 1]); return; }
+  if (e.key === "Escape" && S.person) { e.preventDefault(); closePerson(); return; }
   if (e.key === "Escape") { e.preventDefault(); $("#search").value = ""; onSearch(true); $("#search").blur(); $("#rows").focus(); }
   if (e.key === "ArrowDown" || e.key === "Enter") {
     e.preventDefault();
@@ -1774,6 +1801,7 @@ $("#search").addEventListener("keydown", async (e) => {
     const q = $("#search").value.trim();
     await runSearch();
     if (S.query !== q || $("#search").value.trim() !== q) return;
+    if ((e.key === "ArrowDown" || !S.rows.length) && focusFind(0)) return;
     $("#rows").focus();
     if (S.rows.length) selectRow(S.rows[0].id);
   }
@@ -1784,6 +1812,9 @@ function runSearch() {
   const q = $("#search").value.trim();
   if (q === S.query) return searchRun && searchRun[0] === q ? searchRun[1] : Promise.resolve();
   S.query = q;
+  S.person = null; S.personFiles = false;
+  if (!q) { S.scope = "all"; S.finds = null; }      // the scope stays while the words change, and goes with the search
+  drawScopes();
   renderNav();
   const job = [q, loadList().finally(() => { if (searchRun === job) searchRun = null; })];
   searchRun = job;
@@ -1795,6 +1826,208 @@ function onSearch(now = false) {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(runSearch, now ? 0 : 220);
 }
+
+// ---------------------------------------------------------------- people and files in search (#139)
+
+// the scope row under the search box: All, Mail, People, Files; it shows only while searching
+const SCOPES = ["all", "mail", "people", "files"];
+let scopeBar = null;
+function drawScopes() {
+  if (!scopeBar) {
+    scopeBar = el("div", { class: "scopes", role: "tablist", "aria-label": t("search") });
+    $(".list-head").after(scopeBar);
+    // left and right move between the tabs, as in any tab row
+    scopeBar.addEventListener("keydown", (e) => {
+      if (K.isIME(e)) return;
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const k = (SCOPES.indexOf(e.target.dataset.scope) + d + SCOPES.length) % SCOPES.length;
+      setScope(SCOPES[k]);
+      scopeBar.children[k].focus();
+    });
+  }
+  scopeBar.hidden = !(S.query || S.person);
+  if (scopeBar.hidden) return;
+  if (!scopeBar.childElementCount) {
+    scopeBar.append(...SCOPES.map((k) => el("button", { class: "scope", role: "tab", "data-scope": k, onclick: () => setScope(k) })));
+  }
+  const on = S.person ? "people" : S.scope;
+  for (const b of scopeBar.children) {
+    const k = b.dataset.scope;
+    b.textContent = t("scope_" + k);
+    b.classList.toggle("on", k === on);
+    b.setAttribute("aria-selected", String(k === on));
+    b.tabIndex = k === on ? 0 : -1;
+    b.title = MOD + (SCOPES.indexOf(k) + 1);
+  }
+}
+function setScope(k) {
+  if (!S.query && !S.person) return;
+  if (k === S.scope && !S.person) return;
+  S.scope = k; S.person = null; S.personFiles = false;
+  S.rows = []; S.more = false; S.finds = null;
+  drawScopes();
+  loadList();
+}
+
+// what the search finds besides mail: up to 3 people and 4 files in All, all of one kind in its scope,
+// or the person's files in a person's view
+async function loadFinds() {
+  if (S.person) {
+    const f = await api("search_files", { q: "", who: S.person.addr, limit: S.personFiles ? 100 : 4 });
+    return { people: [], files: f.rows, filesMore: f.more };
+  }
+  if (!S.query || S.scope === "mail") return null;
+  const [p, f] = await Promise.all([
+    S.scope === "files" ? null : api("search_people", { q: S.query, limit: S.scope === "people" ? 100 : 3 }),
+    S.scope === "people" ? null : api("search_files", { q: S.query, limit: S.scope === "files" ? 100 : 4 }),
+  ]);
+  return { people: p?.rows || [], peopleMore: !!p?.more, files: f?.rows || [], filesMore: !!f?.more };
+}
+// the Files scope (or a person's files) gives the next 100 when the list is scrolled to its end
+const filesPaged = () => !!S.finds?.filesMore && (S.person ? S.personFiles : S.query && S.scope === "files");
+let filesBusy = false;
+async function moreFiles() {
+  const f = S.finds, seq = listSeq;
+  if (filesBusy) return;
+  filesBusy = true;
+  try {
+    const r = await api("search_files", S.person ? { q: "", who: S.person.addr, limit: 100, offset: f.files.length }
+      : { q: S.query, limit: 100, offset: f.files.length });
+    if (seq !== listSeq || f !== S.finds) return;
+    f.files.push(...r.rows);
+    f.filesMore = r.more;
+    renderRows();
+  } catch (e) { fail(e); } finally { filesBusy = false; }
+}
+
+const findHead = (label, more) => el("div", { class: "find-head" }, el("span", {}, label),
+  more ? el("button", { class: "link-btn", onclick: more }, t("show_all")) : null);
+function findsNode() {
+  const f = S.finds;
+  if (!f || !(S.query || S.person)) return null;
+  const box = el("div", { class: "finds" });
+  if (S.person) {
+    box.append(personCard(S.person));
+    if (f.files.length) {
+      if (!S.personFiles) box.append(findHead(t("scope_files"), f.filesMore ? () => { S.personFiles = true; loadList(); } : null));
+      box.append(...f.files.map(fileRow));
+    }
+    if (!S.personFiles && S.rows.length) box.append(findHead(t("scope_mail")));
+  } else {
+    const all = S.scope === "all";
+    if (f.people.length) {
+      if (all) box.append(findHead(t("scope_people"), f.peopleMore ? () => setScope("people") : null));
+      box.append(...f.people.map(personRow));
+    }
+    if (f.files.length) {
+      if (all) box.append(findHead(t("scope_files"), f.filesMore ? () => setScope("files") : null));
+      box.append(...f.files.map(fileRow));
+    }
+    if (!box.childElementCount) return null;
+    if (all && S.rows.length) box.append(findHead(t("scope_mail"), () => setScope("mail")));
+  }
+  box._sig = JSON.stringify([S.query, S.scope, S.person, S.personFiles, f, S.rows.length > 0, LANG]);
+  return box;
+}
+
+function personRow(p) {
+  return el("div", { class: "find-row", role: "button", tabindex: "-1", onclick: () => openPerson(p),
+    oncontextmenu: (e) => { e.preventDefault(); personMenu(atPoint(e), p); } },
+  el("div", { class: "avatar" }, initials(p)),
+  el("div", { class: "find-text" }, el("div", { class: "find-name", dir: "auto", html: hl(p.name || p.addr) }),
+    p.name ? el("div", { class: "find-sub", html: hl(p.addr) }) : null),
+  el("div", { class: "find-meta" }, el("span", {}, p.mails === 1 ? t("mails_1") : t("mails_n", p.mails)), el("span", {}, shortTime(p.last))));
+}
+function personMenu(at, p) {
+  menu(at, [
+    { icon: "square-pen", label: t("write_to"), run: () => openCompose({ mode: "new", to: [{ name: p.name, addr: p.addr }] }) },
+    { icon: "copy", label: t("copy_addr"), run: () => copyText(p.addr) },
+    { icon: "search", label: t("search_from"), run: () => { S.scope = "mail"; $("#search").value = "from:" + p.addr; onSearch(true); } },
+  ]);
+}
+function personCard(p) {
+  return el("div", { class: "person-card" },
+    iconBtn("arrow-left", t("back"), closePerson, { key: "Esc" }),
+    el("div", { class: "avatar" }, initials(p)),
+    el("div", { class: "find-text" }, el("div", { class: "find-name", dir: "auto" }, p.name || p.addr), p.name ? el("div", { class: "find-sub" }, p.addr) : null),
+    el("div", { class: "person-acts" },
+      iconBtn("square-pen", t("write_to"), () => openCompose({ mode: "new", to: [{ name: p.name, addr: p.addr }] })),
+      iconBtn("copy", t("copy_addr"), () => copyText(p.addr))));
+}
+// a person's view: who they are, their files, then all mail from or to them
+function openPerson(p) {
+  S.person = p; S.personFiles = false;
+  S.rows = []; S.more = false; S.finds = null;
+  drawScopes();
+  loadList().then(() => { if (S.person === p) $(".person-card .icon-btn", $("#rows"))?.focus({ preventScroll: true }); });
+}
+function closePerson() {
+  if (!S.person) return;
+  if (S.personFiles) S.personFiles = false;
+  else S.person = null;
+  S.rows = []; S.more = false; S.finds = null;
+  drawScopes();
+  loadList().then(() => focusFind(0) || $("#search").focus());
+}
+
+function fileRow(f) {
+  const act = (ic, tip, run) => iconBtn(ic, tip, (e) => { e.stopPropagation(); run(); }, { cls: "tiny" });
+  return el("div", { class: "find-row file", role: "button", tabindex: "-1", title: f.name, onclick: () => showFile(f) },
+    el("div", fileTile(f.name)),
+    el("div", { class: "find-text" }, el("div", { class: "find-name", dir: "auto", html: hl(f.name) }),
+      el("div", { class: "find-sub", dir: "auto" }, [who(f.from), shortTime(f.ts), f.subject || t("no_subject")].filter(Boolean).join(" · "))),
+    el("div", { class: "find-meta" }, f.size ? size(f.size) : ""),
+    el("div", { class: "find-acts" }, act("external-link", t("open"), () => openFile(f)), act("download", t("download"), () => saveFile(f)),
+      act("mail", t("show_mail"), () => showFile(f))));
+}
+// open and save as the reader does (api_attachment), without opening the mail; a program is never opened
+async function openFile(f) {
+  try {
+    const r = await api("attachment", { id: f.id, i: f.i, name: f.name, action: "open" });
+    if (r.program) toast(t("att_program", r.name), { error: true, ms: 10000, action: { label: t("show_in_folder"), run: () => api("attachment", { id: f.id, i: f.i, name: f.name, action: "show" }).catch(fail) } });
+  } catch (e) { fail(e); }
+}
+async function saveFile(f) {
+  try {
+    const r = await api("attachment", { id: f.id, i: f.i, name: f.name, action: "save" });
+    toast(t("saved_to") + " · " + r.name, { action: { label: t("show"), run: () => api("reveal", { path: r.path }).catch(fail) }, ms: 5000 });
+  } catch (e) { fail(e); }
+}
+// the mail the file came with, opened with the file in view
+let attWant = null;
+function showFile(f) {
+  attWant = { id: f.id, name: f.name };
+  if (S.rows.some((x) => x.id === f.id)) selectRow(f.id, { keepFocus: true });
+  else { S.sel = null; syncSel(); openThread(f.id); }
+}
+
+// the keyboard among the people and files: up and down, Enter opens, Esc goes back
+function focusFind(at) {
+  const all = $$("#rows .find-row");
+  const n = all.at(at);
+  if (!n) return false;
+  n.focus();
+  n.scrollIntoView({ block: "nearest" });
+  return true;
+}
+$("#rows").addEventListener("keydown", (e) => {
+  const row = e.target.closest?.(".find-row");
+  if (!row || K.isIME(e) || isMod(e) || e.altKey) return;
+  const all = $$("#rows .find-row"), k = all.indexOf(row);
+  if (e.key === "ArrowDown" || e.key === "j") {
+    if (k < all.length - 1) focusFind(k + 1);
+    else if (S.rows.length) selectRow(S.rows[0].id);
+  } else if (e.key === "ArrowUp" || e.key === "k") {
+    if (k > 0) focusFind(k - 1);
+    else $("#search").focus();
+  } else if (e.key === "Enter") row.click();
+  else if (e.key === "Escape") { if (S.person) closePerson(); else $("#search").focus(); }
+  else return;
+  e.preventDefault();
+  e.stopPropagation();
+});
 
 // ---------------------------------------------------------------- reader
 
@@ -1867,6 +2100,7 @@ function renderToolbar() {
     iconBtn("folder-input", t("move_to"), (e) => moveMenu(e.currentTarget, [mv]), { key: "V", disabled: !has || !rm }),
     iconBtn(r && r.unread ? "mail-open" : "mail", r && r.unread ? t("read") : t("unread"), toggleUnread, { key: "U", disabled: !has, cls: r && r.unread ? "" : "unread-mark" }),
     iconBtn("star", r?.flagged ? t("unflag") : t("flag"), toggleFlag, { key: "S", disabled: !has, cls: r?.flagged ? "on fill" : "" }),
+    iconBtn("printer", t("print"), printMail, { key: MOD + "P", disabled: !has }),
   );
 }
 
@@ -2040,6 +2274,11 @@ function renderBody(body, m) {
     const atts = el("div", { class: "atts" });
     for (const a of files) atts.append(attNode(a, m.id));
     body.append(atts);
+    if (attWant?.id === m.id) {
+      const n = [...atts.children].find((x) => x.title === attWant.name);
+      attWant = null;
+      if (n) requestAnimationFrame(() => { n.scrollIntoView({ block: "center" }); n.classList.add("found"); n.focus({ preventScroll: true }); });
+    }
     if (files.length > 1) {
       const all = el("button", { class: "link-btn atts-all", html: icon("download", "small") + `<span>${esc(t("save_all"))}</span>`, onclick: async () => {
         all.disabled = true;
@@ -2816,6 +3055,161 @@ function collapseQuote(st) {
   });
   st.toggle = btn;
   st.wrap.append(btn);
+}
+
+// ---------------------------------------------------------------- print (#119)
+
+// ---- print pure: start (no page, no app state: tests/test_print.py runs this part in node)
+// the width the mail is laid out at for paper, in CSS pixels: an A4 page less its margins (Letter is a little wider)
+const PRINT_W = 672;
+const prEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// text as a CSS string: quotes and backslashes escaped, "<" written as a CSS escape so it never ends the <style>
+const cssStr = (s) => '"' + String(s ?? "").replace(/[\\"]/g, "\\$&").replace(/</g, "\\3c ").replace(/[\r\n\f]+/g, " ") + '"';
+const prPerson = (p) => (p ? (p.name && p.name !== p.addr ? `${p.name} <${p.addr}>` : p.addr || p.name || "") : "");
+// the top of a printed mail: subject, who, when, and the names of its files; L holds the words in the app's language
+function printHead(m, L, when) {
+  const row = (k, v) => (v ? `<tr><th>${prEsc(k)}</th><td dir="auto">${prEsc(v)}</td></tr>` : "");
+  const people = (ps) => (ps || []).map(prPerson).filter(Boolean).join(", ");
+  const files = (m.atts || []).map((a) => a.name).filter(Boolean).join(", ");
+  return `<header class="pr-head"><h1 dir="auto">${prEsc(m.subject || L.no_subject)}</h1><table>` +
+    row(L.from, prPerson(m.from)) + row(L.to, people(m.to)) + row(L.cc, people(m.cc)) + row(L.bcc, people(m.bcc)) +
+    row(L.date, when) + row(L.atts, files) + `</table></header>`;
+}
+// the paper: its margins, and the subject and page number at the foot of each page (where the engine draws them).
+// The empty boxes at the top keep Chromium's own header (the time and the window's name) off the page.
+function printPageCss(font, title) {
+  const foot = `font:8pt ${font};color:#86868b;vertical-align:top;padding-top:5mm`;
+  return `@page{size:auto;margin:16mm 16mm 18mm;@top-left{content:""}@top-center{content:""}@top-right{content:""}` +
+    `@bottom-left{content:${cssStr(title)};${foot};text-align:left}` +
+    `@bottom-right{content:counter(page) " / " counter(pages);${foot};text-align:right}}`;
+}
+// paper is always light: dark ink on white whatever the app's theme; pictures and tables stay inside the page
+function printCss(font, title) {
+  return `:root,:host{color-scheme:light}html,body{background:#fff!important;color:#1d1d1f;margin:0}:host{display:block;background:#fff}
+${printPageCss(font, title)}
+.pr{font:11pt/1.5 ${font};color:#1d1d1f;background:#fff;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pr-head{margin:0 0 14pt;padding-bottom:9pt;border-bottom:.75pt solid #d2d2d7;break-inside:avoid}
+.pr-head h1{font-size:16pt;line-height:1.25;font-weight:600;margin:0 0 8pt}
+.pr-head table{border-collapse:collapse;font-size:9pt;line-height:1.45}
+.pr-head th{text-align:start;vertical-align:top;font-weight:400;color:#86868b;padding:1pt 12pt 1pt 0;white-space:nowrap}
+.pr-head td{vertical-align:top;padding:1pt 0;color:#1d1d1f}
+.pr-body{max-width:100%}.pr-body img{max-width:100%!important}.pr-body table{max-width:100%}.pr-body pre{white-space:pre-wrap}
+.pr-body a{color:#1a5fb4}.pr-body img,.pr-body tr,.pr-body li{break-inside:avoid}.pr-body h1,.pr-body h2,.pr-body h3{break-after:avoid}
+.pr-body blockquote{margin:0 0 0 4px;padding-left:10px;border-left:2px solid #ddd}
+.pr-body .rd-plain{white-space:pre-wrap}.pr-body .rd-quote{color:#6e6e73;margin-top:14px;padding-left:10px;border-left:2px solid #ddd}`;
+}
+// a page of its own for the print dialog; the mail's own scripts stay off, pictures from the web load only when
+// the reader showed them
+function printDoc({ head, body, css, remote, title }) {
+  const csp = `default-src 'none'; script-src 'none'; object-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:${remote ? " https: http:" : ""}; media-src data:`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}">` +
+    `<title>${prEsc(title)}</title><style>${css}</style></head><body><div class="pr">${head}<div class="pr-body">${body}</div></div></body></html>`;
+}
+// how much a mail wider than the paper is shrunk so nothing is cut off at the page's edge (never below 30%)
+const fitScale = (w, page = PRINT_W) => (w > page + 1 ? Math.max(0.3, Math.floor((page / w) * 1000) / 1000) : 1);
+// style sheets with pictures from the web, when the reader kept them hidden
+const noWebUrls = (css) => String(css).replace(/url\(\s*(['"]?)\s*(?:https?:)?\/\/[^)]*\)/gi, "none");
+// ---- print pure: end
+
+// what the reader shows of a mail: the folded quote stays out (as on screen), search marks go
+function printBody(st, m) {
+  const root = st?.frame.contentDocument?.querySelector(".rd-root");
+  if (!root) return m.html || "";
+  const c = root.cloneNode(true);
+  for (const x of c.querySelectorAll("[data-rd-display]")) {
+    if (x.style.display === "none") x.remove(); else x.removeAttribute("data-rd-display");
+  }
+  for (const k of c.querySelectorAll("mark.rd-hit")) k.replaceWith(...k.childNodes);
+  for (const i of c.querySelectorAll("img[loading]")) i.removeAttribute("loading");
+  return c.innerHTML;
+}
+// pictures in, then a mail wider than the paper shrinks to fit it
+async function printFit(root, imgs) {
+  const wait = imgs.filter((i) => !i.complete).map((i) => new Promise((ok) => { i.addEventListener("load", ok); i.addEventListener("error", ok); }));
+  await Promise.race([Promise.all(wait), new Promise((ok) => setTimeout(ok, 4000))]);
+  for (const i of imgs) shapeImg(i);
+  // a smaller box can lay itself out again a little wider (a table set to the page's width): measured again
+  const shrink = (box, wide) => {
+    for (let n = 0, z = 1; n < 8; n++) {
+      const k = fitScale(wide(), root.clientWidth || PRINT_W);
+      if (k >= 1 || z <= 0.3) break;
+      z = Math.max(0.3, Math.floor(z * k * 990) / 1000);
+      box.style.zoom = String(z);
+    }
+  };
+  // a wide table shrinks on its own, so the text around it keeps its size; then whatever is still too wide (a
+  // layout wider than the paper) shrinks the whole mail
+  for (const tb of root.querySelectorAll("table")) {
+    if (!tb.parentElement.closest("table") && tb.getBoundingClientRect().width > root.clientWidth + 1) shrink(tb, () => tb.getBoundingClientRect().width);
+  }
+  shrink(root, () => root.scrollWidth);
+}
+// Chromium (the Windows app, a browser): a hidden frame of its own goes to the print dialog
+async function printInFrame(doc) {
+  $(".print-frame")?.remove();
+  const f = el("iframe", { class: "print-frame", sandbox: "allow-same-origin allow-modals", "aria-hidden": "true", tabindex: "-1" });
+  const loaded = new Promise((ok) => f.addEventListener("load", ok, { once: true }));
+  f.srcdoc = doc;
+  document.body.append(f);
+  await loaded;
+  const d = f.contentDocument, root = d?.querySelector(".pr-body");
+  if (!root) { f.remove(); return; }
+  await printFit(root, [...d.images]);
+  f.contentWindow.addEventListener("afterprint", () => setTimeout(() => f.remove(), 0), { once: true });
+  f.contentWindow.focus();
+  f.contentWindow.print();
+}
+// WebKit (the Mac app): the system prints the window's own page only, so for the printout that page shows just the
+// mail (style.css hides the rest on paper). The mail sits in a shadow root, its styles kept to itself; off screen
+// it is clipped and out of reach. It stays until the next print: the Mac print panel draws the page after this returns.
+async function printInPage({ head, body, css, remote, title }) {
+  $("#print-sheet")?.remove();
+  $("#print-page")?.remove();
+  // the paper, and the Windows font names of Chinese mail read as the Mac's own (a shadow root takes no @font-face)
+  document.head.append(el("style", { id: "print-page" }, CJK_FACES + `@media print{${printPageCss(FRAME_FONT, title)}}`));
+  const tpl = document.createElement("template");    // parsed without loading anything
+  tpl.innerHTML = body;
+  const c = tpl.content;
+  for (const x of c.querySelectorAll("script,iframe,object,embed,link,meta,base,form")) x.remove();
+  if (!remote) {
+    const web = /^\s*(https?:)?\/\//i;
+    for (const x of c.querySelectorAll("img,source,image")) {
+      if (web.test(x.getAttribute("src") || "")) x.removeAttribute("src");
+      if (/(https?:)?\/\//i.test(x.getAttribute("srcset") || "")) x.removeAttribute("srcset");
+    }
+    for (const x of c.querySelectorAll("[background]")) if (web.test(x.getAttribute("background"))) x.removeAttribute("background");
+    for (const x of c.querySelectorAll("[style]")) x.setAttribute("style", noWebUrls(x.getAttribute("style")));
+    for (const x of c.querySelectorAll("style")) x.textContent = noWebUrls(x.textContent);
+  }
+  const host = el("div", { id: "print-sheet", "aria-hidden": "true" });
+  const sh = host.attachShadow({ mode: "open" });
+  const box = el("div", { class: "pr", html: head });
+  const root = el("div", { class: "pr-body" });
+  root.append(c);
+  box.append(root);
+  sh.append(el("style", {}, css), box);
+  document.body.append(host);
+  document.documentElement.classList.add("printing");
+  await printFit(root, [...root.querySelectorAll("img")]);
+  // pywebview's Mac window answers window.print() with the native print panel (its browserDelegate handler)
+  const mac = window.webkit?.messageHandlers?.browserDelegate;
+  if (mac) mac.postMessage("print"); else window.print();
+}
+let printing = false;
+// the open message (the one clicked last in a conversation) to paper or a PDF, through the system's print dialog
+async function printMail() {
+  if (printing || S.compose || !S.thread) return;
+  const msgs = $$("#pane .msg").filter((n) => n._msg);
+  const node = msgs.find((n) => n.dataset.id === (S.focus || S.sel)) || msgs[0];
+  if (!node) return;
+  const m = node._msg, st = [...frames].find((x) => node.contains(x.wrap));
+  const head = printHead(m, { no_subject: t("no_subject"), from: t("pr_from"), to: t("to"), cc: t("cc"), bcc: t("bcc"), date: t("date"), atts: t("pr_atts") }, longTime(m.ts));
+  const title = m.subject || t("no_subject");
+  const parts = { head, body: printBody(st, m), css: CJK_FACES + printCss(FRAME_FONT, title), remote: !!st?.remote, title };
+  printing = true;
+  try {
+    if (WEBKIT) await printInPage(parts); else await printInFrame(printDoc(parts));
+  } catch (e) { fail(e); } finally { printing = false; }
 }
 
 // ---------------------------------------------------------------- compose
@@ -3908,7 +4302,7 @@ function stepTextSize(d) {
 function shortcutsSheet() {
   const groups = [
     ["mailbox", [["J  K", "next_mail"], ["C", "compose"], ["/", "search"], [MOD + "R", "sync_now"], [MOD + "Z", "undo"], [MOD + "A", "select_all"], [MOD + "Click", "add_select"], ["⇧Click", "range_select"], ["Esc", "close_clear"]]],
-    ["reading", [["R", "reply"], ["A", "replyall"], ["F", "forward"], ["E", "archive_it"], ["#", "trash_it"], ["V", "move_to"], ["U", "unread"], ["S", "flag"], [MOD + "+  " + MOD + "−", "text_size"], [MOD + "0", "actual_size"]]],
+    ["reading", [["R", "reply"], ["A", "replyall"], ["F", "forward"], ["E", "archive_it"], ["#", "trash_it"], ["V", "move_to"], ["U", "unread"], ["S", "flag"], [MOD + "P", "print"], [MOD + "+  " + MOD + "−", "text_size"], [MOD + "0", "actual_size"]]],
     ["writing", [[MOD + "↩", "send"], [MOD + "S", "save_draft"], [MOD + "B", "bold"], [MOD + "I", "italic"], [MOD + "U", "underline"], [MOD + "K", "link"], ["Esc", "close"]]],
   ];
   const grid = el("div", { class: "keys-grid" });
@@ -3935,6 +4329,8 @@ function onKey(e) {
   if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); return; }
   if (mod && e.key === ",") { e.preventDefault(); openSettings(); return; }
   if (mod && e.key === "/") { e.preventDefault(); if ($(".keys-sheet")) closeLayer(); else shortcutsSheet(); return; }
+  // the open mail alone, never the whole window
+  if (mod && !e.altKey && e.key.toLowerCase() === "p") { e.preventDefault(); if (!layerOpen()) printMail(); return; }
   if (mod && !e.altKey && (e.key === "=" || e.key === "+" || e.key === "-" || e.key === "0")) {
     e.preventDefault(); stepTextSize(e.key === "0" ? 0 : e.key === "-" ? -1 : 1); return;
   }
@@ -3971,6 +4367,7 @@ function onKey(e) {
   else if (k === "k" || k === "ArrowUp") { e.preventDefault(); step(-1); }
   else if (k === "c") { e.preventDefault(); openCompose({ mode: "new" }); }
   else if (k === "/") { e.preventDefault(); openSearch(); }
+  else if (k === "Escape" && S.person) { e.preventDefault(); closePerson(); }
   else if (!S.thread) return;
   else if (k === "r") { e.preventDefault(); openCompose({ mode: "reply", id }); }
   else if (k === "a") { e.preventDefault(); openCompose({ mode: "replyall", id }); }

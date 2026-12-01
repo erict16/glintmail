@@ -1,6 +1,6 @@
 # Ragdoll Mail
 
-> Free, open-source mail app for Mac and Windows with a command line built in, so AI agents (Claude Code, Codex and any agent that runs shell commands) can search the mailbox, write replies and send them after the person says yes to that draft. Search runs on a local SQLite full-text index. Works with any IMAP mailbox, including Gmail, iCloud, Fastmail, Tencent Exmail (腾讯企业邮箱), QQ Mail and 163.
+> Free, open-source mail app for Mac and Windows with a command line built in, so AI agents (Claude Code, Codex and any agent that runs shell commands) can search the mailbox, write replies and send them after the person says yes to that draft. Search runs on a local SQLite full-text index. Works with any IMAP mailbox, including Gmail, iCloud, Fastmail, Tencent Exmail, QQ Mail and 163.
 
 - For AI agents: the `ragdoll` command (install it from the app: Settings → Command line). `search`, `thread`, `read`, `draft --reply`, `check`, `open` and `send`, each with `--json`. Drafts are saved in the mailbox's real Drafts folder and open in the app. `send` needs an explicit yes, and a draft is never sent twice. No API key, no OAuth app, no usage quota: plain IMAP and SMTP to the user's own server.
 - Why it exists: mail apps with a command line were either hard to use or charged $20+ a month for it, so the author built a fast, easy, open-source one. Free command-line mail tools send each search to the mail server, which is slow. Measured on a Tencent Exmail inbox of 5,044 mails: one command-line search on the server took about 1 s (0.9 s to sign in, 0.13 s to search) and returned the whole folder for any word; Ragdoll Mail's local index answered in 6 ms with the 989 matching mails.
@@ -9,13 +9,13 @@
 - Safety: up to 30 s to undo a send; warns when the text says "attached" and nothing is attached, the subject is empty, or a placeholder such as [Name] is left. Send later.
 - Reading: whole conversations, attachments (drag them to the desktop on a Mac), meeting invitations shown as a card with Add to Calendar, and a one-click Unsubscribe for newsletters (List-Unsubscribe, RFC 8058).
 - Setup: type the address and password. For a company domain the app reads the domain's MX records and fills in the servers for Tencent Exmail, Google Workspace, Alibaba Mail, NetEase enterprise mail, iCloud, Fastmail, Zoho and Yandex.
-- Password: kept in macOS Keychain or Windows Credential Manager. Many mailboxes need an app password (Exmail: 客户端专用密码; QQ Mail and 163: 授权码).
+- Password: kept in macOS Keychain or Windows Credential Manager. Many mailboxes need an app password (Exmail calls it the client password; QQ Mail and 163 call it the authorization code).
 
 ## Links
 
 - [Download (latest release)](https://github.com/erict16/ragdoll-mail/releases/latest)
 - [Source code and README](https://github.com/erict16/ragdoll-mail)
 - [Command-line guide](https://github.com/erict16/ragdoll-mail/blob/main/docs/command-line.md)
-- [中文介绍](https://erict16.github.io/ragdoll-mail/zh/)
-- [Tencent Exmail setup guide](https://erict16.github.io/ragdoll-mail/exmail/) ([中文](https://erict16.github.io/ragdoll-mail/zh/exmail/)): IMAP imap.exmail.qq.com:993 SSL, SMTP smtp.exmail.qq.com:465 SSL, user name = full address; with WeChat or dynamic-code sign-in, use the 客户端专用密码
-- [Compared with Foxmail, Outlook, Apple Mail, Thunderbird and Spark](https://erict16.github.io/ragdoll-mail/#compare) ([中文](https://erict16.github.io/ragdoll-mail/zh/#compare))
+- [In Chinese](https://erict16.github.io/ragdoll-mail/zh/)
+- [Tencent Exmail setup guide](https://erict16.github.io/ragdoll-mail/exmail/) ([in Chinese](https://erict16.github.io/ragdoll-mail/zh/exmail/)): IMAP imap.exmail.qq.com:993 SSL, SMTP smtp.exmail.qq.com:465 SSL, user name = full address; with WeChat or dynamic-code sign-in, use the client password
+- [Compared with Foxmail, Outlook, Apple Mail, Thunderbird and Spark](https://erict16.github.io/ragdoll-mail/#compare) ([in Chinese](https://erict16.github.io/ragdoll-mail/zh/#compare))
