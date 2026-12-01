@@ -1039,7 +1039,7 @@ class AppBridge(unittest.TestCase):
         path = os.path.join(self.home, ".local", "bin", "ragdoll")
         self.assertEqual(r["path"], path)
         self.assertTrue(os.access(path, os.X_OK))
-        out = subprocess.run([path, "--version"], capture_output=True, text=True, env=dict(os.environ, HOME=self.home))
+        out = subprocess.run([path, "--version"], capture_output=True, text=True, env=dict(os.environ, HOME=self.home, USERPROFILE=self.home))
         self.assertIn(ragdoll.__version__, out.stdout)
         self.assertTrue(r["path_added"])
         with open(r["path_added"], encoding="utf-8") as f:

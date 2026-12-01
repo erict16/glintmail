@@ -818,6 +818,8 @@ class BrokenConfig(OwnBackend):
         super().setUp()
         self.addCleanup(setattr, R, "CONFIG_ERROR", None)
         self.path = os.path.join(self.home, "config.json")
+        # a settings file without data_dir falls back to the default one: never the real index in a test
+        self.patch(R, "DEFAULTS", dict(R.DEFAULTS, data_dir=self.home))
 
     def write(self, text):
         with open(self.path, "w", encoding="utf-8") as f:
@@ -839,7 +841,7 @@ class BrokenConfig(OwnBackend):
     def test_app_starts_with_a_broken_file(self):
         import subprocess
         self.write('{"user": "a@b.c",,}')
-        env = dict(os.environ, HOME=self.home, RAGDOLL_CONFIG=self.path, RAGDOLL_PASSWORD="x", PYTHONUTF8="1")
+        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, RAGDOLL_CONFIG=self.path, RAGDOLL_PASSWORD="x", PYTHONUTF8="1")
         code = "import ragdoll_app as A; print(A.R.CONFIG_ERROR['path'])"
         out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30, cwd=ROOT)
         self.assertEqual(out.returncode, 0, out.stderr)
