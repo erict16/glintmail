@@ -170,7 +170,12 @@ end;
 
 function WantDesktopIcon: Boolean;
 begin
-  Result := DesktopOn;
+  { a silent install (the in-app update, winget) leaves the desktop as the person keeps it: an icon they
+    deleted does not come back with every update }
+  if WizardSilent then
+    Result := FileExists(ExpandConstant('{userdesktop}\Ragdoll Mail.lnk'))
+  else
+    Result := DesktopOn;
 end;
 
 { ---- the look: light or dark as Windows is set (the app reads the same key), 2x pictures above 125% ---- }
