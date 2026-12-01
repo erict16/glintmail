@@ -148,6 +148,7 @@ const S = {
   sel: null, thread: null, focus: null, compose: null, rev: 0, update: null, error: null,
   theme: "system", showImages: new Set(), syncing: false, sched: null, multi: new Set(), anchor: null,
   filter: {}, newsN: 0,
+  scope: "all", person: null, personFiles: false, finds: null,     // search: which kind, a person's view (#139)
 };
 let PREFS = {};
 const undoSeconds = () => (Number.isInteger(PREFS.undo) ? PREFS.undo : 5);
@@ -920,7 +921,11 @@ function searchTerms(q) {
   const out = [], seen = new Set();
   for (const w of String(q || "").match(/-"[^"]*"|[\p{L}\p{N}_]+:"[^"]*"|"[^"]*"|\S+/gu) || []) {
     const i = w.indexOf(":"), k = i < 0 ? w : w.slice(0, i), v = i < 0 ? "" : strip(w.slice(i + 1));
-    if (v && ["from", "to", "in", "folder"].includes(k.toLowerCase())) continue;
+    if (v && ["from", "to", "in", "folder", "type"].includes(k.toLowerCase())) continue;
+    if (v && k.toLowerCase() === "filename") {          // filename:x marks x
+      if (!seen.has(v.toLowerCase())) { seen.add(v.toLowerCase()); out.push(v); }
+      continue;
+    }
     // since: after: before: until: with a date (2026-11-16, 2026-11, 2026): not words to mark
     if (["since", "after", "before", "until"].includes(k.toLowerCase()) && /^\d{4}([-/.]\d{1,2}([-/.]\d{1,2})?)?$/.test(v)) continue;
     if (w.startsWith("-")) continue;     // -word: a word the mail must not have (a lone dash: nothing)
@@ -998,7 +1003,7 @@ function hitRe() {
   if (hitCache.q !== S.query) hitCache = { q: S.query, re: S.query ? termsRe(searchTerms(S.query)) : null };
   return hitCache.re;
 }
-const hl = (s) => hlText(s, hitRe());
+const hl = (s) => hlText(s, S.person ? null : hitRe());
 
 // the star among a row's hover buttons: solid when the mail has a star, so the mark stays in sight while the date fades
 const starAct = (on) => `<button class="icon-btn tiny star-act${on ? " on fill" : ""}" tabindex="-1" data-act="star" ` +
@@ -1037,13 +1042,15 @@ let shownIds = new Set(), shownKey = null, shownMarks = new Map();
 const marksOf = (r) => ({ a: !!r.answered, f: !!r.forwarded, s: !!r.flagged });
 function renderRows() {
   const box = $("#rows");
-  const key = S.folder + "\n" + S.query + "\n" + JSON.stringify(filterArgs());
+  const key = S.folder + "\n" + S.query + "\n" + JSON.stringify(filterArgs()) + "\n" + S.scope + "\n" + (S.person?.addr || "") + (S.personFiles ? "+" : "");
   const same = key === shownKey && shownIds.size > 0;
+  const lead = findsNode();
   const oldMarks = same ? shownMarks : new Map();
   shownIds = new Set(S.rows.map((x) => x.id)); shownKey = key;
   shownMarks = new Map(S.rows.map((x) => [x.id, marksOf(x)]));
   if (!S.rows.length) {
     if (S.loading) { box.replaceChildren(); return; }
+    if (lead) { box.replaceChildren(lead); return; }
     const filtered = filterOn();
     const msg = S.query || filtered ? t("no_results") : (S.syncing && S.folder === "inbox" ? t("syncing") : t("no_mail"));
     box.innerHTML = `<div class="rows-empty">${S.syncing && !S.query && !filtered ? icon("loader-circle", "big spin") : icon(S.query ? "search" : filtered ? "list-filter" : FOLDER_ICON[S.folder] || "folder-open", "big")}<span>${esc(msg)}</span></div>`;
@@ -1053,6 +1060,7 @@ function renderRows() {
   const more = S.more ? `<div class="rows-more">${icon("loader-circle", "spin")}</div>` : "";
   if (!same || !$(".row", box)) {
     box.innerHTML = html.join("") + more;
+    if (lead) box.prepend(lead);
     $$(".row", box).forEach((n, k) => { n._h = html[k]; });
     syncSel();
     measureRow(box);
@@ -1071,9 +1079,14 @@ function renderRows() {
     if (n) { if (n.classList.contains("ctx")) m.classList.add("ctx"); changed.push(m); } else added.push(m);
     want.push(m);
   });
-  const drop = [...old.values(), ...$$(":scope > :not(.row)", box)];
+  const was = $(":scope > .finds", box);
+  if (!lead) was?.remove();
+  else if (!was) box.prepend(lead);
+  else if (was._sig !== lead._sig) was.replaceWith(lead);
+  const drop = [...old.values(), ...$$(":scope > :not(.row):not(.finds)", box)];
   for (const n of drop) n.remove();
   let cur = box.firstElementChild;
+  if (cur?.classList.contains("finds")) cur = cur.nextElementSibling;
   for (const n of want) {
     if (n === cur) { cur = cur.nextElementSibling; continue; }
     box.insertBefore(n, cur);
@@ -1270,7 +1283,11 @@ $("#filter-btn").addEventListener("click", filterMenu);
 let listSeq = 0;
 // one page of the list on screen: a folder (with its filter) or a search; the server gives at most 500 at once
 const PAGE = 100, MAX_PAGE = 500;
-const fetchRows = (offset, limit) => (S.query
+const NO_ROWS = { rows: [], more: false };
+const fetchRows = (offset, limit) => (S.person
+  ? (S.personFiles ? Promise.resolve(NO_ROWS) : api("search", { q: "", who: S.person.addr, limit, offset }))
+  : S.query && (S.scope === "people" || S.scope === "files") ? Promise.resolve(NO_ROWS)
+  : S.query
   ? api("search", { q: S.query, limit, offset })
   : api("list", { folder: S.folder, limit, offset, ...filterArgs() }));
 let moreJob = null;
@@ -1287,6 +1304,8 @@ async function loadList({ quiet = false } = {}) {
     const want = quiet ? Math.max(PAGE, S.rows.length + hidden.size) : PAGE;
     // and the last row loaded, so new mail on top does not push rows off the end
     const keep = quiet && !S.filter.unread ? [S.sel && S.rows.some((x) => x.id === S.sel) ? S.sel : null, S.rows.at(-1)?.id].filter(Boolean) : [];
+    // people and files come at the same time as the mail, and show with it: nothing jumps in later
+    const findsJob = S.query || S.person ? loadFinds().then((v) => ({ v }), (e) => ({ e })) : Promise.resolve({ v: null });
     let rows = [], more = true, offset = 0;
     const have = new Set();
     while (more && (rows.length < want || (keep.some((id) => !have.has(id)) && rows.length < want + MAX_PAGE))) {
@@ -1297,6 +1316,9 @@ async function loadList({ quiet = false } = {}) {
       more = !!r.more && r.rows.length > 0;
     }
     if (seq !== listSeq) return;
+    const found = await findsJob;
+    if (seq !== listSeq) return;
+    if (found.e) throw found.e;
     S.loading = false;
     rows = rows.filter((x) => !hidden.has(x.id));
     // with "unread" on, the mail being read stays in the list until another one is opened
@@ -1307,8 +1329,8 @@ async function loadList({ quiet = false } = {}) {
         rows.splice(at < 0 ? rows.length : at, 0, cur);
       }
     }
-    if (quiet && JSON.stringify(rows) === JSON.stringify(S.rows) && more === S.more) return;
-    S.rows = rows; S.more = more;
+    if (quiet && JSON.stringify(rows) === JSON.stringify(S.rows) && more === S.more && JSON.stringify(found.v) === JSON.stringify(S.finds)) return;
+    S.rows = rows; S.more = more; S.finds = found.v;
     renderRows();                       // a refresh keeps the row under the eye in place (renderRows)
     if (!quiet) $("#rows").scrollTop = 0;
   } catch (e) { if (seq === listSeq && S.loading) { S.loading = false; renderRows(); } if (!quiet) fail(e); }
@@ -1323,6 +1345,7 @@ async function loadList({ quiet = false } = {}) {
 // search) is dropped, and during a refresh it waits for it
 let moreLater = false;
 async function loadMore() {
+  if (filesPaged()) return moreFiles();
   if (!S.more || S.loadingMore || S.loading) return;
   if (refreshing()) { moreLater = true; return; }
   const seq = listSeq;
@@ -1529,6 +1552,7 @@ function toggleFlag() {
 async function openFolder(key) {
   if (!(await leaveCompose())) return;
   S.folder = key; S.query = ""; $("#search").value = ""; syncSearchUI();
+  S.scope = "all"; S.person = null; S.personFiles = false; S.finds = null; drawScopes();
   S.filter = {};
   S.sel = null; S.rows = []; S.more = false; S.loading = true;
   renderNav(); renderRows(); showEmpty();
@@ -1614,6 +1638,7 @@ async function selectRow(id, { keepFocus = false } = {}) {
 
 function step(d) {
   if (!S.rows.length) return;
+  if (d < 0 && S.sel === S.rows[0].id && focusFind(-1)) return;
   let k = S.rows.findIndex((x) => x.id === S.sel);
   k = k < 0 ? 0 : Math.max(0, Math.min(S.rows.length - 1, k + d));
   selectRow(S.rows[k].id);
@@ -1767,6 +1792,8 @@ $("#search").addEventListener("input", (e) => { if (e.isComposing) syncSearchUI(
 $("#search").addEventListener("compositionend", () => onSearch());
 $("#search").addEventListener("keydown", async (e) => {
   if (K.isIME(e)) return;
+  if (isMod(e) && !e.altKey && !e.shiftKey && /^[1-4]$/.test(e.key)) { e.preventDefault(); setScope(SCOPES[+e.key - 1]); return; }
+  if (e.key === "Escape" && S.person) { e.preventDefault(); closePerson(); return; }
   if (e.key === "Escape") { e.preventDefault(); $("#search").value = ""; onSearch(true); $("#search").blur(); $("#rows").focus(); }
   if (e.key === "ArrowDown" || e.key === "Enter") {
     e.preventDefault();
@@ -1774,6 +1801,7 @@ $("#search").addEventListener("keydown", async (e) => {
     const q = $("#search").value.trim();
     await runSearch();
     if (S.query !== q || $("#search").value.trim() !== q) return;
+    if ((e.key === "ArrowDown" || !S.rows.length) && focusFind(0)) return;
     $("#rows").focus();
     if (S.rows.length) selectRow(S.rows[0].id);
   }
@@ -1784,6 +1812,9 @@ function runSearch() {
   const q = $("#search").value.trim();
   if (q === S.query) return searchRun && searchRun[0] === q ? searchRun[1] : Promise.resolve();
   S.query = q;
+  S.person = null; S.personFiles = false;
+  if (!q) { S.scope = "all"; S.finds = null; }      // the scope stays while the words change, and goes with the search
+  drawScopes();
   renderNav();
   const job = [q, loadList().finally(() => { if (searchRun === job) searchRun = null; })];
   searchRun = job;
@@ -1795,6 +1826,208 @@ function onSearch(now = false) {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(runSearch, now ? 0 : 220);
 }
+
+// ---------------------------------------------------------------- people and files in search (#139)
+
+// the scope row under the search box: All, Mail, People, Files; it shows only while searching
+const SCOPES = ["all", "mail", "people", "files"];
+let scopeBar = null;
+function drawScopes() {
+  if (!scopeBar) {
+    scopeBar = el("div", { class: "scopes", role: "tablist", "aria-label": t("search") });
+    $(".list-head").after(scopeBar);
+    // left and right move between the tabs, as in any tab row
+    scopeBar.addEventListener("keydown", (e) => {
+      if (K.isIME(e)) return;
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const k = (SCOPES.indexOf(e.target.dataset.scope) + d + SCOPES.length) % SCOPES.length;
+      setScope(SCOPES[k]);
+      scopeBar.children[k].focus();
+    });
+  }
+  scopeBar.hidden = !(S.query || S.person);
+  if (scopeBar.hidden) return;
+  if (!scopeBar.childElementCount) {
+    scopeBar.append(...SCOPES.map((k) => el("button", { class: "scope", role: "tab", "data-scope": k, onclick: () => setScope(k) })));
+  }
+  const on = S.person ? "people" : S.scope;
+  for (const b of scopeBar.children) {
+    const k = b.dataset.scope;
+    b.textContent = t("scope_" + k);
+    b.classList.toggle("on", k === on);
+    b.setAttribute("aria-selected", String(k === on));
+    b.tabIndex = k === on ? 0 : -1;
+    b.title = MOD + (SCOPES.indexOf(k) + 1);
+  }
+}
+function setScope(k) {
+  if (!S.query && !S.person) return;
+  if (k === S.scope && !S.person) return;
+  S.scope = k; S.person = null; S.personFiles = false;
+  S.rows = []; S.more = false; S.finds = null;
+  drawScopes();
+  loadList();
+}
+
+// what the search finds besides mail: up to 3 people and 4 files in All, all of one kind in its scope,
+// or the person's files in a person's view
+async function loadFinds() {
+  if (S.person) {
+    const f = await api("search_files", { q: "", who: S.person.addr, limit: S.personFiles ? 100 : 4 });
+    return { people: [], files: f.rows, filesMore: f.more };
+  }
+  if (!S.query || S.scope === "mail") return null;
+  const [p, f] = await Promise.all([
+    S.scope === "files" ? null : api("search_people", { q: S.query, limit: S.scope === "people" ? 100 : 3 }),
+    S.scope === "people" ? null : api("search_files", { q: S.query, limit: S.scope === "files" ? 100 : 4 }),
+  ]);
+  return { people: p?.rows || [], peopleMore: !!p?.more, files: f?.rows || [], filesMore: !!f?.more };
+}
+// the Files scope (or a person's files) gives the next 100 when the list is scrolled to its end
+const filesPaged = () => !!S.finds?.filesMore && (S.person ? S.personFiles : S.query && S.scope === "files");
+let filesBusy = false;
+async function moreFiles() {
+  const f = S.finds, seq = listSeq;
+  if (filesBusy) return;
+  filesBusy = true;
+  try {
+    const r = await api("search_files", S.person ? { q: "", who: S.person.addr, limit: 100, offset: f.files.length }
+      : { q: S.query, limit: 100, offset: f.files.length });
+    if (seq !== listSeq || f !== S.finds) return;
+    f.files.push(...r.rows);
+    f.filesMore = r.more;
+    renderRows();
+  } catch (e) { fail(e); } finally { filesBusy = false; }
+}
+
+const findHead = (label, more) => el("div", { class: "find-head" }, el("span", {}, label),
+  more ? el("button", { class: "link-btn", onclick: more }, t("show_all")) : null);
+function findsNode() {
+  const f = S.finds;
+  if (!f || !(S.query || S.person)) return null;
+  const box = el("div", { class: "finds" });
+  if (S.person) {
+    box.append(personCard(S.person));
+    if (f.files.length) {
+      if (!S.personFiles) box.append(findHead(t("scope_files"), f.filesMore ? () => { S.personFiles = true; loadList(); } : null));
+      box.append(...f.files.map(fileRow));
+    }
+    if (!S.personFiles && S.rows.length) box.append(findHead(t("scope_mail")));
+  } else {
+    const all = S.scope === "all";
+    if (f.people.length) {
+      if (all) box.append(findHead(t("scope_people"), f.peopleMore ? () => setScope("people") : null));
+      box.append(...f.people.map(personRow));
+    }
+    if (f.files.length) {
+      if (all) box.append(findHead(t("scope_files"), f.filesMore ? () => setScope("files") : null));
+      box.append(...f.files.map(fileRow));
+    }
+    if (!box.childElementCount) return null;
+    if (all && S.rows.length) box.append(findHead(t("scope_mail"), () => setScope("mail")));
+  }
+  box._sig = JSON.stringify([S.query, S.scope, S.person, S.personFiles, f, S.rows.length > 0, LANG]);
+  return box;
+}
+
+function personRow(p) {
+  return el("div", { class: "find-row", role: "button", tabindex: "-1", onclick: () => openPerson(p),
+    oncontextmenu: (e) => { e.preventDefault(); personMenu(atPoint(e), p); } },
+  el("div", { class: "avatar" }, initials(p)),
+  el("div", { class: "find-text" }, el("div", { class: "find-name", dir: "auto", html: hl(p.name || p.addr) }),
+    p.name ? el("div", { class: "find-sub", html: hl(p.addr) }) : null),
+  el("div", { class: "find-meta" }, el("span", {}, p.mails === 1 ? t("mails_1") : t("mails_n", p.mails)), el("span", {}, shortTime(p.last))));
+}
+function personMenu(at, p) {
+  menu(at, [
+    { icon: "square-pen", label: t("write_to"), run: () => openCompose({ mode: "new", to: [{ name: p.name, addr: p.addr }] }) },
+    { icon: "copy", label: t("copy_addr"), run: () => copyText(p.addr) },
+    { icon: "search", label: t("search_from"), run: () => { S.scope = "mail"; $("#search").value = "from:" + p.addr; onSearch(true); } },
+  ]);
+}
+function personCard(p) {
+  return el("div", { class: "person-card" },
+    iconBtn("arrow-left", t("back"), closePerson, { key: "Esc" }),
+    el("div", { class: "avatar" }, initials(p)),
+    el("div", { class: "find-text" }, el("div", { class: "find-name", dir: "auto" }, p.name || p.addr), p.name ? el("div", { class: "find-sub" }, p.addr) : null),
+    el("div", { class: "person-acts" },
+      iconBtn("square-pen", t("write_to"), () => openCompose({ mode: "new", to: [{ name: p.name, addr: p.addr }] })),
+      iconBtn("copy", t("copy_addr"), () => copyText(p.addr))));
+}
+// a person's view: who they are, their files, then all mail from or to them
+function openPerson(p) {
+  S.person = p; S.personFiles = false;
+  S.rows = []; S.more = false; S.finds = null;
+  drawScopes();
+  loadList().then(() => { if (S.person === p) $(".person-card .icon-btn", $("#rows"))?.focus({ preventScroll: true }); });
+}
+function closePerson() {
+  if (!S.person) return;
+  if (S.personFiles) S.personFiles = false;
+  else S.person = null;
+  S.rows = []; S.more = false; S.finds = null;
+  drawScopes();
+  loadList().then(() => focusFind(0) || $("#search").focus());
+}
+
+function fileRow(f) {
+  const act = (ic, tip, run) => iconBtn(ic, tip, (e) => { e.stopPropagation(); run(); }, { cls: "tiny" });
+  return el("div", { class: "find-row file", role: "button", tabindex: "-1", title: f.name, onclick: () => showFile(f) },
+    el("div", fileTile(f.name)),
+    el("div", { class: "find-text" }, el("div", { class: "find-name", dir: "auto", html: hl(f.name) }),
+      el("div", { class: "find-sub", dir: "auto" }, [who(f.from), shortTime(f.ts), f.subject || t("no_subject")].filter(Boolean).join(" · "))),
+    el("div", { class: "find-meta" }, f.size ? size(f.size) : ""),
+    el("div", { class: "find-acts" }, act("external-link", t("open"), () => openFile(f)), act("download", t("download"), () => saveFile(f)),
+      act("mail", t("show_mail"), () => showFile(f))));
+}
+// open and save as the reader does (api_attachment), without opening the mail; a program is never opened
+async function openFile(f) {
+  try {
+    const r = await api("attachment", { id: f.id, i: f.i, name: f.name, action: "open" });
+    if (r.program) toast(t("att_program", r.name), { error: true, ms: 10000, action: { label: t("show_in_folder"), run: () => api("attachment", { id: f.id, i: f.i, name: f.name, action: "show" }).catch(fail) } });
+  } catch (e) { fail(e); }
+}
+async function saveFile(f) {
+  try {
+    const r = await api("attachment", { id: f.id, i: f.i, name: f.name, action: "save" });
+    toast(t("saved_to") + " · " + r.name, { action: { label: t("show"), run: () => api("reveal", { path: r.path }).catch(fail) }, ms: 5000 });
+  } catch (e) { fail(e); }
+}
+// the mail the file came with, opened with the file in view
+let attWant = null;
+function showFile(f) {
+  attWant = { id: f.id, name: f.name };
+  if (S.rows.some((x) => x.id === f.id)) selectRow(f.id, { keepFocus: true });
+  else { S.sel = null; syncSel(); openThread(f.id); }
+}
+
+// the keyboard among the people and files: up and down, Enter opens, Esc goes back
+function focusFind(at) {
+  const all = $$("#rows .find-row");
+  const n = all.at(at);
+  if (!n) return false;
+  n.focus();
+  n.scrollIntoView({ block: "nearest" });
+  return true;
+}
+$("#rows").addEventListener("keydown", (e) => {
+  const row = e.target.closest?.(".find-row");
+  if (!row || K.isIME(e) || isMod(e) || e.altKey) return;
+  const all = $$("#rows .find-row"), k = all.indexOf(row);
+  if (e.key === "ArrowDown" || e.key === "j") {
+    if (k < all.length - 1) focusFind(k + 1);
+    else if (S.rows.length) selectRow(S.rows[0].id);
+  } else if (e.key === "ArrowUp" || e.key === "k") {
+    if (k > 0) focusFind(k - 1);
+    else $("#search").focus();
+  } else if (e.key === "Enter") row.click();
+  else if (e.key === "Escape") { if (S.person) closePerson(); else $("#search").focus(); }
+  else return;
+  e.preventDefault();
+  e.stopPropagation();
+});
 
 // ---------------------------------------------------------------- reader
 
@@ -2040,6 +2273,11 @@ function renderBody(body, m) {
     const atts = el("div", { class: "atts" });
     for (const a of files) atts.append(attNode(a, m.id));
     body.append(atts);
+    if (attWant?.id === m.id) {
+      const n = [...atts.children].find((x) => x.title === attWant.name);
+      attWant = null;
+      if (n) requestAnimationFrame(() => { n.scrollIntoView({ block: "center" }); n.classList.add("found"); n.focus({ preventScroll: true }); });
+    }
     if (files.length > 1) {
       const all = el("button", { class: "link-btn atts-all", html: icon("download", "small") + `<span>${esc(t("save_all"))}</span>`, onclick: async () => {
         all.disabled = true;
@@ -3971,6 +4209,7 @@ function onKey(e) {
   else if (k === "k" || k === "ArrowUp") { e.preventDefault(); step(-1); }
   else if (k === "c") { e.preventDefault(); openCompose({ mode: "new" }); }
   else if (k === "/") { e.preventDefault(); openSearch(); }
+  else if (k === "Escape" && S.person) { e.preventDefault(); closePerson(); }
   else if (!S.thread) return;
   else if (k === "r") { e.preventDefault(); openCompose({ mode: "reply", id }); }
   else if (k === "a") { e.preventDefault(); openCompose({ mode: "replyall", id }); }

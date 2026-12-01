@@ -89,6 +89,9 @@ ragdoll status
 ragdoll search PO-1234 报价 --since 2026-11-01 --att
 ragdoll search --from jane --unread            # filters alone, no word needed
 ragdoll list --starred --limit 50
+ragdoll people hoa --json                       # name, address, how many mails, the last one
+ragdoll files from:hoa type:drawing --json      # one row per file; type: pdf image doc sheet slides drawing archive
+ragdoll files quotation since:2026-11 --save ./files
 ragdoll thread inbox:9255
 ragdoll thread inbox:9255 --full --new --json   # every mail of it, whole text, in one call
 ragdoll read inbox:9255 --new
