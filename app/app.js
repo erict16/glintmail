@@ -2100,6 +2100,7 @@ function renderToolbar() {
     iconBtn("folder-input", t("move_to"), (e) => moveMenu(e.currentTarget, [mv]), { key: "V", disabled: !has || !rm }),
     iconBtn(r && r.unread ? "mail-open" : "mail", r && r.unread ? t("read") : t("unread"), toggleUnread, { key: "U", disabled: !has, cls: r && r.unread ? "" : "unread-mark" }),
     iconBtn("star", r?.flagged ? t("unflag") : t("flag"), toggleFlag, { key: "S", disabled: !has, cls: r?.flagged ? "on fill" : "" }),
+    iconBtn("printer", t("print"), printMail, { key: MOD + "P", disabled: !has }),
   );
 }
 
@@ -3054,6 +3055,161 @@ function collapseQuote(st) {
   });
   st.toggle = btn;
   st.wrap.append(btn);
+}
+
+// ---------------------------------------------------------------- print (#119)
+
+// ---- print pure: start (no page, no app state: tests/test_print.py runs this part in node)
+// the width the mail is laid out at for paper, in CSS pixels: an A4 page less its margins (Letter is a little wider)
+const PRINT_W = 672;
+const prEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// text as a CSS string: quotes and backslashes escaped, "<" written as a CSS escape so it never ends the <style>
+const cssStr = (s) => '"' + String(s ?? "").replace(/[\\"]/g, "\\$&").replace(/</g, "\\3c ").replace(/[\r\n\f]+/g, " ") + '"';
+const prPerson = (p) => (p ? (p.name && p.name !== p.addr ? `${p.name} <${p.addr}>` : p.addr || p.name || "") : "");
+// the top of a printed mail: subject, who, when, and the names of its files; L holds the words in the app's language
+function printHead(m, L, when) {
+  const row = (k, v) => (v ? `<tr><th>${prEsc(k)}</th><td dir="auto">${prEsc(v)}</td></tr>` : "");
+  const people = (ps) => (ps || []).map(prPerson).filter(Boolean).join(", ");
+  const files = (m.atts || []).map((a) => a.name).filter(Boolean).join(", ");
+  return `<header class="pr-head"><h1 dir="auto">${prEsc(m.subject || L.no_subject)}</h1><table>` +
+    row(L.from, prPerson(m.from)) + row(L.to, people(m.to)) + row(L.cc, people(m.cc)) + row(L.bcc, people(m.bcc)) +
+    row(L.date, when) + row(L.atts, files) + `</table></header>`;
+}
+// the paper: its margins, and the subject and page number at the foot of each page (where the engine draws them).
+// The empty boxes at the top keep Chromium's own header (the time and the window's name) off the page.
+function printPageCss(font, title) {
+  const foot = `font:8pt ${font};color:#86868b;vertical-align:top;padding-top:5mm`;
+  return `@page{size:auto;margin:16mm 16mm 18mm;@top-left{content:""}@top-center{content:""}@top-right{content:""}` +
+    `@bottom-left{content:${cssStr(title)};${foot};text-align:left}` +
+    `@bottom-right{content:counter(page) " / " counter(pages);${foot};text-align:right}}`;
+}
+// paper is always light: dark ink on white whatever the app's theme; pictures and tables stay inside the page
+function printCss(font, title) {
+  return `:root,:host{color-scheme:light}html,body{background:#fff!important;color:#1d1d1f;margin:0}:host{display:block;background:#fff}
+${printPageCss(font, title)}
+.pr{font:11pt/1.5 ${font};color:#1d1d1f;background:#fff;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pr-head{margin:0 0 14pt;padding-bottom:9pt;border-bottom:.75pt solid #d2d2d7;break-inside:avoid}
+.pr-head h1{font-size:16pt;line-height:1.25;font-weight:600;margin:0 0 8pt}
+.pr-head table{border-collapse:collapse;font-size:9pt;line-height:1.45}
+.pr-head th{text-align:start;vertical-align:top;font-weight:400;color:#86868b;padding:1pt 12pt 1pt 0;white-space:nowrap}
+.pr-head td{vertical-align:top;padding:1pt 0;color:#1d1d1f}
+.pr-body{max-width:100%}.pr-body img{max-width:100%!important}.pr-body table{max-width:100%}.pr-body pre{white-space:pre-wrap}
+.pr-body a{color:#1a5fb4}.pr-body img,.pr-body tr,.pr-body li{break-inside:avoid}.pr-body h1,.pr-body h2,.pr-body h3{break-after:avoid}
+.pr-body blockquote{margin:0 0 0 4px;padding-left:10px;border-left:2px solid #ddd}
+.pr-body .rd-plain{white-space:pre-wrap}.pr-body .rd-quote{color:#6e6e73;margin-top:14px;padding-left:10px;border-left:2px solid #ddd}`;
+}
+// a page of its own for the print dialog; the mail's own scripts stay off, pictures from the web load only when
+// the reader showed them
+function printDoc({ head, body, css, remote, title }) {
+  const csp = `default-src 'none'; script-src 'none'; object-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:${remote ? " https: http:" : ""}; media-src data:`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}">` +
+    `<title>${prEsc(title)}</title><style>${css}</style></head><body><div class="pr">${head}<div class="pr-body">${body}</div></div></body></html>`;
+}
+// how much a mail wider than the paper is shrunk so nothing is cut off at the page's edge (never below 30%)
+const fitScale = (w, page = PRINT_W) => (w > page + 1 ? Math.max(0.3, Math.floor((page / w) * 1000) / 1000) : 1);
+// style sheets with pictures from the web, when the reader kept them hidden
+const noWebUrls = (css) => String(css).replace(/url\(\s*(['"]?)\s*(?:https?:)?\/\/[^)]*\)/gi, "none");
+// ---- print pure: end
+
+// what the reader shows of a mail: the folded quote stays out (as on screen), search marks go
+function printBody(st, m) {
+  const root = st?.frame.contentDocument?.querySelector(".rd-root");
+  if (!root) return m.html || "";
+  const c = root.cloneNode(true);
+  for (const x of c.querySelectorAll("[data-rd-display]")) {
+    if (x.style.display === "none") x.remove(); else x.removeAttribute("data-rd-display");
+  }
+  for (const k of c.querySelectorAll("mark.rd-hit")) k.replaceWith(...k.childNodes);
+  for (const i of c.querySelectorAll("img[loading]")) i.removeAttribute("loading");
+  return c.innerHTML;
+}
+// pictures in, then a mail wider than the paper shrinks to fit it
+async function printFit(root, imgs) {
+  const wait = imgs.filter((i) => !i.complete).map((i) => new Promise((ok) => { i.addEventListener("load", ok); i.addEventListener("error", ok); }));
+  await Promise.race([Promise.all(wait), new Promise((ok) => setTimeout(ok, 4000))]);
+  for (const i of imgs) shapeImg(i);
+  // a smaller box can lay itself out again a little wider (a table set to the page's width): measured again
+  const shrink = (box, wide) => {
+    for (let n = 0, z = 1; n < 8; n++) {
+      const k = fitScale(wide(), root.clientWidth || PRINT_W);
+      if (k >= 1 || z <= 0.3) break;
+      z = Math.max(0.3, Math.floor(z * k * 990) / 1000);
+      box.style.zoom = String(z);
+    }
+  };
+  // a wide table shrinks on its own, so the text around it keeps its size; then whatever is still too wide (a
+  // layout wider than the paper) shrinks the whole mail
+  for (const tb of root.querySelectorAll("table")) {
+    if (!tb.parentElement.closest("table") && tb.getBoundingClientRect().width > root.clientWidth + 1) shrink(tb, () => tb.getBoundingClientRect().width);
+  }
+  shrink(root, () => root.scrollWidth);
+}
+// Chromium (the Windows app, a browser): a hidden frame of its own goes to the print dialog
+async function printInFrame(doc) {
+  $(".print-frame")?.remove();
+  const f = el("iframe", { class: "print-frame", sandbox: "allow-same-origin allow-modals", "aria-hidden": "true", tabindex: "-1" });
+  const loaded = new Promise((ok) => f.addEventListener("load", ok, { once: true }));
+  f.srcdoc = doc;
+  document.body.append(f);
+  await loaded;
+  const d = f.contentDocument, root = d?.querySelector(".pr-body");
+  if (!root) { f.remove(); return; }
+  await printFit(root, [...d.images]);
+  f.contentWindow.addEventListener("afterprint", () => setTimeout(() => f.remove(), 0), { once: true });
+  f.contentWindow.focus();
+  f.contentWindow.print();
+}
+// WebKit (the Mac app): the system prints the window's own page only, so for the printout that page shows just the
+// mail (style.css hides the rest on paper). The mail sits in a shadow root, its styles kept to itself; off screen
+// it is clipped and out of reach. It stays until the next print: the Mac print panel draws the page after this returns.
+async function printInPage({ head, body, css, remote, title }) {
+  $("#print-sheet")?.remove();
+  $("#print-page")?.remove();
+  // the paper, and the Windows font names of Chinese mail read as the Mac's own (a shadow root takes no @font-face)
+  document.head.append(el("style", { id: "print-page" }, CJK_FACES + `@media print{${printPageCss(FRAME_FONT, title)}}`));
+  const tpl = document.createElement("template");    // parsed without loading anything
+  tpl.innerHTML = body;
+  const c = tpl.content;
+  for (const x of c.querySelectorAll("script,iframe,object,embed,link,meta,base,form")) x.remove();
+  if (!remote) {
+    const web = /^\s*(https?:)?\/\//i;
+    for (const x of c.querySelectorAll("img,source,image")) {
+      if (web.test(x.getAttribute("src") || "")) x.removeAttribute("src");
+      if (/(https?:)?\/\//i.test(x.getAttribute("srcset") || "")) x.removeAttribute("srcset");
+    }
+    for (const x of c.querySelectorAll("[background]")) if (web.test(x.getAttribute("background"))) x.removeAttribute("background");
+    for (const x of c.querySelectorAll("[style]")) x.setAttribute("style", noWebUrls(x.getAttribute("style")));
+    for (const x of c.querySelectorAll("style")) x.textContent = noWebUrls(x.textContent);
+  }
+  const host = el("div", { id: "print-sheet", "aria-hidden": "true" });
+  const sh = host.attachShadow({ mode: "open" });
+  const box = el("div", { class: "pr", html: head });
+  const root = el("div", { class: "pr-body" });
+  root.append(c);
+  box.append(root);
+  sh.append(el("style", {}, css), box);
+  document.body.append(host);
+  document.documentElement.classList.add("printing");
+  await printFit(root, [...root.querySelectorAll("img")]);
+  // pywebview's Mac window answers window.print() with the native print panel (its browserDelegate handler)
+  const mac = window.webkit?.messageHandlers?.browserDelegate;
+  if (mac) mac.postMessage("print"); else window.print();
+}
+let printing = false;
+// the open message (the one clicked last in a conversation) to paper or a PDF, through the system's print dialog
+async function printMail() {
+  if (printing || S.compose || !S.thread) return;
+  const msgs = $$("#pane .msg").filter((n) => n._msg);
+  const node = msgs.find((n) => n.dataset.id === (S.focus || S.sel)) || msgs[0];
+  if (!node) return;
+  const m = node._msg, st = [...frames].find((x) => node.contains(x.wrap));
+  const head = printHead(m, { no_subject: t("no_subject"), from: t("pr_from"), to: t("to"), cc: t("cc"), bcc: t("bcc"), date: t("date"), atts: t("pr_atts") }, longTime(m.ts));
+  const title = m.subject || t("no_subject");
+  const parts = { head, body: printBody(st, m), css: CJK_FACES + printCss(FRAME_FONT, title), remote: !!st?.remote, title };
+  printing = true;
+  try {
+    if (WEBKIT) await printInPage(parts); else await printInFrame(printDoc(parts));
+  } catch (e) { fail(e); } finally { printing = false; }
 }
 
 // ---------------------------------------------------------------- compose
@@ -4146,7 +4302,7 @@ function stepTextSize(d) {
 function shortcutsSheet() {
   const groups = [
     ["mailbox", [["J  K", "next_mail"], ["C", "compose"], ["/", "search"], [MOD + "R", "sync_now"], [MOD + "Z", "undo"], [MOD + "A", "select_all"], [MOD + "Click", "add_select"], ["⇧Click", "range_select"], ["Esc", "close_clear"]]],
-    ["reading", [["R", "reply"], ["A", "replyall"], ["F", "forward"], ["E", "archive_it"], ["#", "trash_it"], ["V", "move_to"], ["U", "unread"], ["S", "flag"], [MOD + "+  " + MOD + "−", "text_size"], [MOD + "0", "actual_size"]]],
+    ["reading", [["R", "reply"], ["A", "replyall"], ["F", "forward"], ["E", "archive_it"], ["#", "trash_it"], ["V", "move_to"], ["U", "unread"], ["S", "flag"], [MOD + "P", "print"], [MOD + "+  " + MOD + "−", "text_size"], [MOD + "0", "actual_size"]]],
     ["writing", [[MOD + "↩", "send"], [MOD + "S", "save_draft"], [MOD + "B", "bold"], [MOD + "I", "italic"], [MOD + "U", "underline"], [MOD + "K", "link"], ["Esc", "close"]]],
   ];
   const grid = el("div", { class: "keys-grid" });
@@ -4173,6 +4329,8 @@ function onKey(e) {
   if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); return; }
   if (mod && e.key === ",") { e.preventDefault(); openSettings(); return; }
   if (mod && e.key === "/") { e.preventDefault(); if ($(".keys-sheet")) closeLayer(); else shortcutsSheet(); return; }
+  // the open mail alone, never the whole window
+  if (mod && !e.altKey && e.key.toLowerCase() === "p") { e.preventDefault(); if (!layerOpen()) printMail(); return; }
   if (mod && !e.altKey && (e.key === "=" || e.key === "+" || e.key === "-" || e.key === "0")) {
     e.preventDefault(); stepTextSize(e.key === "0" ? 0 : e.key === "-" ? -1 : 1); return;
   }

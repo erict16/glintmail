@@ -951,3 +951,13 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 
   .rsvp-btn.press, .inv-btns.shake { animation: none; }
   .inv-mark.draw svg :is(path, line), .inv-rsvp.done .inv-mark.draw svg :is(path, line) { animation: none; stroke-dashoffset: 0; }
 }
+
+/* print a mail (#119): the frame sent to the print dialog (Windows), and the page's own copy of the mail for the
+   Mac's print panel, both off screen; on paper only that copy shows, light whatever the theme */
+.print-frame { position: fixed; left: -10000px; top: 0; width: 672px; height: 1000px; border: 0; visibility: hidden; pointer-events: none; }
+#print-sheet { position: fixed; left: -10000px; top: 0; width: 672px; height: 0; overflow: hidden; contain: layout paint; visibility: hidden; pointer-events: none; }
+@media print {
+  html.printing, html.printing body { height: auto !important; overflow: visible !important; background: #fff !important; color-scheme: light; }
+  html.printing body > :not(#print-sheet) { display: none !important; }
+  html.printing #print-sheet { position: static; width: auto; height: auto; overflow: visible; contain: none; visibility: visible; }
+}
