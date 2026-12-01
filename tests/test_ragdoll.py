@@ -1228,3 +1228,103 @@ class SmtpPorts(unittest.TestCase):
         finally:
             ragdoll.smtplib.SMTP = saved
         self.assertEqual(made, [("smtp.example.com", 587), "closed"])
+
+
+class Setup(unittest.TestCase):
+    """ragdoll setup: signs in to both servers, then saves the settings and the password."""
+
+    class Imap:
+        def __init__(self, *a, **k):
+            self.user = None
+
+        def login(self, user, pw):
+            if pw != "right":
+                raise ragdoll.imaplib.IMAP4.error("LOGIN failed")
+
+        def list(self):
+            return "OK", [rb'(\HasNoChildren) "/" "INBOX"', rb'(\HasNoChildren \Sent) "/" "Sent Messages"',
+                          rb'(\HasNoChildren \Drafts) "/" "Drafts"', rb'(\HasNoChildren \Junk) "/" "Junk"']
+
+        def logout(self):
+            pass
+
+    class Smtp:
+        def login(self, user, pw):
+            pass
+
+        def quit(self):
+            pass
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.cfg = os.path.join(self.tmp, "config.json")
+        self.saved = {}
+        for target, value in (("config_path", lambda path=None: self.cfg),
+                              ("smtp_open", lambda *a, **k: self.Smtp()),
+                              ("keychain_set", lambda user, pw: self.saved.update({user: pw})),
+                              ("servers_from_mx", lambda dom: {"imap_host": "imap.exmail.qq.com",
+                                                               "smtp_host": "smtp.exmail.qq.com", "smtp_port": 465})):
+            p = mock.patch.object(ragdoll, target, value)
+            p.start()
+            self.addCleanup(p.stop)
+        p = mock.patch.object(ragdoll.imaplib, "IMAP4_SSL", self.Imap)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def run_setup(self, *argv, password="right"):
+        out = io.StringIO()
+        with mock.patch.object(ragdoll.sys, "stdin", io.StringIO(password + "\n")), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            ragdoll.cmd_setup(ragdoll.parser().parse_args(["setup", "--password-stdin", *argv]))
+        return out.getvalue()
+
+    def test_finds_servers_and_folders_and_saves(self):
+        out = self.run_setup("--user", "Me@Huaming.com", "--name", "Me")
+        with open(self.cfg, encoding="utf-8") as f:
+            cfg = json.load(f)
+        self.assertEqual((cfg["user"], cfg["name"], cfg["imap"], cfg["smtp"]),
+                         ("me@huaming.com", "Me", {"host": "imap.exmail.qq.com", "port": 993},
+                          {"host": "smtp.exmail.qq.com", "port": 465}))
+        self.assertEqual((cfg["folders"]["sent"], cfg["folders"]["junk"]), ("Sent Messages", "Junk"))
+        self.assertEqual(self.saved, {"me@huaming.com": "right"})
+        self.assertIn("ragdoll sync", out)
+
+    def test_known_provider_and_own_servers(self):
+        self.run_setup("--user", "a@gmail.com", "--name", "")
+        with open(self.cfg, encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["imap"]["host"], "imap.gmail.com")
+        self.run_setup("--user", "a@x.com", "--name", "", "--imap", "mail.x.com:143", "--smtp", "mail.x.com:587")
+        with open(self.cfg, encoding="utf-8") as f:
+            cfg = json.load(f)
+        self.assertEqual((cfg["imap"], cfg["smtp"]), ({"host": "mail.x.com", "port": 143}, {"host": "mail.x.com", "port": 587}))
+
+    def test_wrong_password_saves_nothing(self):
+        with self.assertRaises(SystemExit) as e:
+            self.run_setup("--user", "a@gmail.com", "--name", "", password="wrong")
+        self.assertIn("app password", str(e.exception))
+        self.assertFalse(os.path.exists(self.cfg))
+        self.assertEqual(self.saved, {})
+
+    def test_keeps_other_settings_and_refuses_a_broken_file(self):
+        with open(self.cfg, "w", encoding="utf-8") as f:
+            json.dump({"signature": "~/sig.html", "lang": "en"}, f)
+        self.run_setup("--user", "a@gmail.com", "--name", "")
+        with open(self.cfg, encoding="utf-8") as f:
+            cfg = json.load(f)
+        self.assertEqual((cfg["signature"], cfg["lang"], cfg["user"]), ("~/sig.html", "en", "a@gmail.com"))
+        with open(self.cfg, "w", encoding="utf-8") as f:
+            f.write("{broken")
+        with self.assertRaises(SystemExit):
+            self.run_setup("--user", "a@gmail.com", "--name", "")
+
+    def test_no_keyring_says_which_variable(self):
+        def none(user, pw):
+            raise OSError("no keychain on this system")
+        err = io.StringIO()
+        with mock.patch.object(ragdoll, "keychain_set", none), contextlib.redirect_stderr(err), \
+                mock.patch.object(ragdoll.sys, "stdin", io.StringIO("right\n")), contextlib.redirect_stdout(io.StringIO()):
+            ragdoll.cmd_setup(ragdoll.parser().parse_args(["setup", "--password-stdin", "--user", "a@gmail.com", "--name", ""]))
+        self.assertIn("export RAGDOLL_PASSWORD=", err.getvalue())
+        with open(self.cfg, encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["password_env"], "RAGDOLL_PASSWORD")

@@ -58,7 +58,7 @@ back one version. Steps are logged to <data dir>/logs/update.log. Off: "update_c
 in the config or RAGDOLL_NO_UPDATE_CHECK=1.
 """
 import argparse, base64, contextlib, datetime as dt, email, email.header, hashlib, html as htmlmod, imaplib, itertools
-import json, mimetypes, os, re, shlex, smtplib, sqlite3, ssl, subprocess, sys, threading, time, urllib.parse
+import json, mimetypes, os, re, shlex, shutil, smtplib, sqlite3, ssl, subprocess, sys, threading, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from email import policy
 from email.message import EmailMessage
@@ -393,6 +393,11 @@ def keychain_get(account, service=KEYCHAIN_SERVICE):
                 return ctypes.string_at(c.CredentialBlob, c.CredentialBlobSize).decode("utf-16-le")
             finally:
                 adv.CredFree(p)
+        if shutil.which("secret-tool"):           # Linux: the desktop's keyring (GNOME Keyring, KWallet)
+            r = subprocess.run(["secret-tool", "lookup", "service", service, "account", account],
+                               capture_output=True, text=True, timeout=20)
+            pw = r.stdout.splitlines()[0] if r.returncode == 0 and r.stdout else ""
+            return pw or None
     except Exception:
         return None
     return None
@@ -425,7 +430,21 @@ def keychain_set(account, pw, service=KEYCHAIN_SERVICE):
         if not adv.CredWriteW(ctypes.byref(c), 0):
             raise OSError("Credential Manager refused the password (error %d)" % ctypes.get_last_error())
         return
+    if shutil.which("secret-tool"):
+        try:
+            r = subprocess.run(["secret-tool", "store", "--label", "Ragdoll Mail (%s)" % account,
+                                "service", service, "account", account],
+                               input=pw, capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError) as e:
+            raise OSError("the keyring could not be reached (%s)" % e)
+        if r.returncode:
+            raise OSError("the keyring refused the password (%s)" % (r.stderr.strip() or r.returncode))
+        return
     raise OSError("no keychain on this system: set %s instead" % CFG.password_env)
+
+
+def keychain_name():
+    return {"darwin": "the macOS Keychain", "win32": "Windows Credential Manager"}.get(sys.platform, "the system keyring")
 
 
 def need_account():
@@ -433,7 +452,7 @@ def need_account():
         die("the settings file %s can't be read (%s): fix it, or move it away and set up again"
             % (CONFIG_ERROR["path"], CONFIG_ERROR["error"]))
     if not (CFG.user and CFG.imap["host"]):
-        die("no account configured: copy config.example.json to ~/.config/ragdoll-mail/config.json")
+        die("no account yet: run  ragdoll setup  (or sign in with the Ragdoll Mail app)")
 
 
 # ------------------------------------------------------------------ IMAP helpers
@@ -3374,6 +3393,82 @@ def servers_from_mx(domain):
     return None
 
 
+FOLDER_NAMES = {
+    "sent": ("sent messages", "sent", "sent items", "sent mail", "[gmail]/sent mail", "已发送", "已发送邮件"),
+    "drafts": ("drafts", "draft", "[gmail]/drafts", "草稿箱", "草稿"),
+    "trash": ("deleted messages", "trash", "deleted items", "deleted", "[gmail]/trash", "已删除", "已删除邮件"),
+    "junk": ("junk", "spam", "junk e-mail", "junk email", "[gmail]/spam", "垃圾邮件", "垃圾箱"),
+    "archive": ("archive", "archives", "归档"),
+}
+PROVIDERS = {       # domain -> (imap host, smtp host[, smtp port]); IMAP on 993, SMTP on 465 unless given
+    "gmail.com": ("imap.gmail.com", "smtp.gmail.com"),
+    "googlemail.com": ("imap.gmail.com", "smtp.gmail.com"),
+    "qq.com": ("imap.qq.com", "smtp.qq.com"),
+    "foxmail.com": ("imap.qq.com", "smtp.qq.com"),
+    "163.com": ("imap.163.com", "smtp.163.com"),
+    "126.com": ("imap.126.com", "smtp.126.com"),
+    "yeah.net": ("imap.yeah.net", "smtp.yeah.net"),
+    "sina.com": ("imap.sina.com", "smtp.sina.com"),
+    "aliyun.com": ("imap.aliyun.com", "smtp.aliyun.com"),
+    "yahoo.com": ("imap.mail.yahoo.com", "smtp.mail.yahoo.com"),
+    "fastmail.com": ("imap.fastmail.com", "smtp.fastmail.com"),
+    "zoho.com": ("imap.zoho.com", "smtp.zoho.com"),
+    "gmx.com": ("imap.gmx.com", "mail.gmx.com"),
+    "yandex.com": ("imap.yandex.com", "smtp.yandex.com"),
+    "icloud.com": ("imap.mail.me.com", "smtp.mail.me.com", 587),
+    "me.com": ("imap.mail.me.com", "smtp.mail.me.com", 587),
+    "mac.com": ("imap.mail.me.com", "smtp.mail.me.com", 587),
+}
+
+
+
+def guess_servers(user, mx=True):
+    """{imap_host, smtp_host, smtp_port} for an address: a known provider, else who receives the
+    domain's mail (its MX records: Exmail, Google, ...), else imap./smtp. + the domain."""
+    dom = (user or "").rpartition("@")[2].strip().lower()
+    if dom in PROVIDERS:
+        i, s, *port = PROVIDERS[dom]
+        return {"imap_host": i, "smtp_host": s, "smtp_port": (port or [465])[0]}
+    found = servers_from_mx(dom) if mx and dom else None
+    return found or {"imap_host": "imap." + dom if dom else "", "smtp_host": "smtp." + dom if dom else "",
+                     "smtp_port": 465}
+
+
+def list_folders(m):
+    """[(name, lowercased flags)] from LIST."""
+    typ, data = m.list()
+    out = []
+    for line in data or []:
+        if isinstance(line, tuple):
+            line = line[0] + b'"' + line[1].replace(b'"', b'\\"') + b'"'
+        if not line:
+            continue
+        mo = re.match(rb'\(([^)]*)\)\s+(?:"(?:[^"\\]|\\.)*"|NIL)\s+(.+)$', line)
+        if not mo:
+            continue
+        name = mo.group(2).strip()
+        if name.startswith(b'"') and name.endswith(b'"'):
+            name = re.sub(rb"\\(.)", rb"\1", name[1:-1])
+        out.append((mutf7_decode(name.decode("utf-8", "replace")), mo.group(1).decode().lower()))
+    return out
+
+
+
+def detect_folders(found):
+    out = {"inbox": "INBOX"}
+    for key in ("sent", "drafts", "trash", "junk", "archive"):
+        flag = "\\" + key
+        hit = next((n for n, fl in found if flag in fl.split()), None)
+        if not hit:
+            names = {n.lower(): n for n, _ in found}
+            hit = next((names[x] for x in FOLDER_NAMES[key] if x in names), None)
+        if hit:
+            out[key] = hit
+    out.setdefault("archive", "Archive")
+    return out
+
+
+
 class SendLater(SystemExit):
     """Sending stopped before anything left this machine (no network, the server did not answer,
     it said "try later"): trying again later cannot send the mail twice. .cause is what went wrong."""
@@ -4035,6 +4130,10 @@ def cmd_update(a):
     if FROZEN:
         die("this ragdoll comes with the Ragdoll Mail app: get the newest app from " + RELEASES_PAGE)
     if PIP_INSTALL:
+        line = os.path.join(sys.prefix, "ragdoll-install")      # left by the one-line installer
+        if os.path.isfile(line):
+            with open(line, encoding="utf-8-sig") as f:
+                die("to update, run the install line again:  " + f.read().strip())
         die("this ragdoll was installed with pip: run  pipx upgrade ragdoll-mail  (or  pip install -U ragdoll-mail)")
     if BREW_INSTALL:
         die("this ragdoll was installed with Homebrew: run  brew upgrade ragdoll")
@@ -4337,11 +4436,130 @@ def cmd_schedule(a):
 
 
 
+# ------------------------------------------------------------------ setup (sign in without the app)
+
+def host_port(s, port):
+    """"host" or "host:port" -> (host, port)."""
+    h, _, p = (s or "").strip().rpartition(":")
+    return (h, int(p)) if h and p.isdigit() else ((s or "").strip(), port)
+
+
+def try_sign_in(user, pw, imap, smtp):
+    """Sign in to both servers. Returns the special folders found; dies with a plain reason."""
+    try:
+        m = imaplib.IMAP4_SSL(imap[0], imap[1], ssl_context=tls_context(), timeout=20)
+    except Exception as e:
+        die("could not reach the incoming server %s:%d (%s)" % (imap[0], imap[1], e))
+    try:
+        try:
+            m.login(user, pw)
+        except imaplib.IMAP4.error:
+            die("the incoming server said no to this address and password. Many mailboxes want an app "
+                "password here (Exmail: the client password; Gmail and iCloud: an app password).")
+        found = detect_folders(list_folders(m))
+    finally:
+        with contextlib.suppress(Exception):
+            m.logout()
+    try:
+        s = smtp_open(smtp[0], smtp[1], 20)
+        try:
+            s.login(user, pw)
+        finally:
+            with contextlib.suppress(Exception):
+                s.quit()
+    except smtplib.SMTPAuthenticationError:
+        die("the outgoing server said no to this address and password.")
+    except Exception as e:
+        die("could not reach the outgoing server %s:%d (%s)" % (smtp[0], smtp[1], e))
+    return found
+
+
+def cmd_setup(a):
+    """Sign in once: address, password, servers. Tests them, then saves the settings file and the
+    password (in the system keychain, or a variable on a computer without one)."""
+    path = config_path()
+    raw = {}
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                raw = json.load(f)
+            if not isinstance(raw, dict):
+                raise ValueError("not a JSON object")
+        except (OSError, ValueError) as e:
+            die("the settings file %s can't be read (%s): fix it or move it away first" % (path, e))
+    tty = sys.stdin.isatty()
+
+    def ask(label, have=""):
+        if not tty:
+            return have
+        v = input("%s%s: " % (label, " [%s]" % have if have else "")).strip()
+        return v or have
+    user = (a.user or ask("Email address", raw.get("user") or "")).strip().lower()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", user):
+        die("give a full email address (--user you@example.com)")
+    name = a.name if a.name is not None else ask("Your name, as people see it", raw.get("name") or "")
+    if a.password_stdin:
+        pw = sys.stdin.readline().rstrip("\r\n")
+    elif a.password_env:
+        pw = os.environ.get(a.password_env) or die("%s is empty" % a.password_env)
+    elif tty:
+        import getpass
+        pw = getpass.getpass("Password (an app password, if your mailbox uses them): ")
+    else:
+        die("no password: use --password-stdin or --password-env NAME")
+    if not pw:
+        die("no password given")
+    g = guess_servers(user)
+    imap = host_port(a.imap, 993) if a.imap else (g["imap_host"], 993)
+    smtp = host_port(a.smtp, 465) if a.smtp else (g["smtp_host"], g["smtp_port"])
+    if tty and not (a.imap and a.smtp):
+        print("Servers: %s:%d in, %s:%d out" % (imap + smtp))
+        imap = host_port(ask("Incoming server (Enter keeps it)", "%s:%d" % imap), 993)
+        smtp = host_port(ask("Outgoing server (Enter keeps it)", "%s:%d" % smtp), 465)
+    print("Signing in...", file=sys.stderr)
+    found = try_sign_in(user, pw, imap, smtp)
+    if a.password_env:
+        raw["password_env"], where = a.password_env, "the variable " + a.password_env
+    else:
+        try:
+            keychain_set(user, pw)
+            raw.pop("password_env", None)
+            where = keychain_name()
+        except OSError as e:
+            var = raw.get("password_env") or DEFAULTS["password_env"]
+            raw["password_env"], where = var, None
+            print("This computer has no keyring for the password (%s)." % e, file=sys.stderr)
+            print("Put it in the %s variable instead, for example in ~/.profile:\n  export %s='...'" % (var, var),
+                  file=sys.stderr)
+    raw.update({"user": user, "name": (name or "").strip(), "imap": {"host": imap[0], "port": imap[1]},
+                "smtp": {"host": smtp[0], "port": smtp[1]}})
+    fs = dict(raw.get("folders") or {})
+    fs.update(found)
+    raw["folders"] = fs
+    raw["sync_folders"] = [fs.get("inbox", "INBOX"), fs.get("sent", "Sent Messages"), fs.get("drafts", "Drafts")]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = "%s.%d.tmp" % (path, os.getpid())
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(raw, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    atomic_replace(tmp, path)
+    print("Signed in as %s. Settings saved in %s%s." % (user, path, ", password in " + where if where else ""))
+    print("Next: ragdoll sync   (the first time it reads your mail into the local index)")
+
+
 def parser():
     ap = argparse.ArgumentParser(prog="ragdoll", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--version", action="version", version="ragdoll " + __version__)
     sp = ap.add_subparsers(dest="cmd", required=True)
+    p = sp.add_parser("setup", help="sign in to your mailbox (asks for the address and password)")
+    p.add_argument("--user", help="your email address")
+    p.add_argument("--name", help="your name, as people see it")
+    p.add_argument("--imap", metavar="HOST[:PORT]", help="incoming server (found by itself when left out)")
+    p.add_argument("--smtp", metavar="HOST[:PORT]", help="outgoing server (found by itself when left out)")
+    p.add_argument("--password-stdin", action="store_true", help="read the password from the first line of stdin")
+    p.add_argument("--password-env", metavar="NAME", help="keep the password in this variable, not the keychain")
+    p.set_defaults(fn=cmd_setup)
     sp.add_parser("status").set_defaults(fn=cmd_status)
     p = sp.add_parser("bodies", help=argparse.SUPPRESS)
     p.add_argument("--workers", type=int, default=3)

@@ -680,7 +680,7 @@ class PlainErrors(OwnBackend):
         cases = [
             (imaplib.IMAP4.error("[AUTHENTICATIONFAILED] Invalid credentials"), "auth"),
             (SystemExit("RAGDOLL_PASSWORD is not set and no password is saved"), "config"),
-            (SystemExit("no account configured: copy config.example.json"), "config"),
+            (SystemExit("no account yet: run  ragdoll setup  (or sign in with the Ragdoll Mail app)"), "config"),
             (socket.gaierror(8, "nodename nor servname provided"), "offline"),
             (socket.timeout("timed out"), "offline"),
             (ConnectionRefusedError(61, "Connection refused"), "offline"),

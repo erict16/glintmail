@@ -30,6 +30,26 @@ jobs:
       - if: runner.os == 'Windows'
         run: pip install tzdata && python -m unittest discover -s tests
 
+  # the one-line installers for the command alone (site/install.sh and install.ps1), as people run them
+  cli-install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - if: runner.os != 'Windows'
+        run: |
+          sh site/install.sh
+          ~/.local/bin/ragdoll --version
+          ~/.local/bin/ragdoll status --help >/dev/null
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-Content -Raw site/install.ps1 | Invoke-Expression
+          & (Join-Path $env:LOCALAPPDATA 'Programs/ragdoll-cli/Scripts/ragdoll.exe') --version
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: test
@@ -43,6 +63,9 @@ jobs:
         run: |
           python3 packaging/release_notes.py "$GITHUB_REF_NAME" > notes.md
           gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --notes-file notes.md --generate-notes --verify-tag
+      # the command alone, one file: python3 ragdoll.py (no app, any system with Python 3.10+)
+      - name: Add ragdoll.py
+        run: gh release upload "$GITHUB_REF_NAME" ragdoll.py --clobber -R "$GITHUB_REPOSITORY"
 
   mac:
     needs: [test, release]

@@ -218,33 +218,7 @@ def run_setup(path, pid):
 FOLDER_KEYS = ("inbox", "drafts", "sent", "archive", "trash", "junk")
 LIST_KEYS = FOLDER_KEYS + ("flagged", "scheduled")      # the names the app's own lists go by
 VIEW_FLAGS = ("\\noselect", "\\nonexistent", "\\all", "\\flagged", "\\important")   # not a folder to show
-FOLDER_NAMES = {
-    "sent": ("sent messages", "sent", "sent items", "sent mail", "[gmail]/sent mail", "已发送", "已发送邮件"),
-    "drafts": ("drafts", "draft", "[gmail]/drafts", "草稿箱", "草稿"),
-    "trash": ("deleted messages", "trash", "deleted items", "deleted", "[gmail]/trash", "已删除", "已删除邮件"),
-    "junk": ("junk", "spam", "junk e-mail", "junk email", "[gmail]/spam", "垃圾邮件", "垃圾箱"),
-    "archive": ("archive", "archives", "归档"),
-}
-PROVIDERS = {       # domain -> (imap host, smtp host[, smtp port]); IMAP on 993, SMTP on 465 unless given
-    "gmail.com": ("imap.gmail.com", "smtp.gmail.com"),
-    "googlemail.com": ("imap.gmail.com", "smtp.gmail.com"),
-    "qq.com": ("imap.qq.com", "smtp.qq.com"),
-    "foxmail.com": ("imap.qq.com", "smtp.qq.com"),
-    "163.com": ("imap.163.com", "smtp.163.com"),
-    "126.com": ("imap.126.com", "smtp.126.com"),
-    "yeah.net": ("imap.yeah.net", "smtp.yeah.net"),
-    "sina.com": ("imap.sina.com", "smtp.sina.com"),
-    "aliyun.com": ("imap.aliyun.com", "smtp.aliyun.com"),
-    "yahoo.com": ("imap.mail.yahoo.com", "smtp.mail.yahoo.com"),
-    "fastmail.com": ("imap.fastmail.com", "smtp.fastmail.com"),
-    "zoho.com": ("imap.zoho.com", "smtp.zoho.com"),
-    "gmx.com": ("imap.gmx.com", "mail.gmx.com"),
-    "yandex.com": ("imap.yandex.com", "smtp.yandex.com"),
-    "icloud.com": ("imap.mail.me.com", "smtp.mail.me.com", 587),
-    "me.com": ("imap.mail.me.com", "smtp.mail.me.com", 587),
-    "mac.com": ("imap.mail.me.com", "smtp.mail.me.com", 587),
-}
-
+FOLDER_NAMES, PROVIDERS = R.FOLDER_NAMES, R.PROVIDERS
 
 class ApiError(Exception):
     def __init__(self, msg, detail=None):
@@ -291,7 +265,7 @@ def explain(e):
         return "Sign-in failed. Check the email address and password in Settings.", "auth", s
     if "is not set and no password is saved" in s:
         return "No password saved. Add it in Settings.", "config", s
-    if "no account configured" in s:
+    if "no account configured" in s or s.startswith("no account yet"):
         return "No account yet. Add one in Settings.", "config", s
     if s.startswith("the settings file ") and "can't be read" in s:
         return CONFIG_MSG, "config", s
@@ -5228,14 +5202,7 @@ class Backend:
         return bool(R.find_password())
 
     def api_guess_servers(self, a):
-        dom = (a.get("user") or "").rpartition("@")[2].lower()
-        if dom in PROVIDERS:
-            i, s, *port = PROVIDERS[dom]
-            return {"imap_host": i, "smtp_host": s, "smtp_port": (port or [465])[0]}
-        # a company domain: who receives its mail says whose servers it uses (Exmail, Google, ...)
-        found = None if self.demo or not dom else R.servers_from_mx(dom)
-        return found or {"imap_host": "imap." + dom if dom else "", "smtp_host": "smtp." + dom if dom else "",
-                         "smtp_port": 465}
+        return R.guess_servers(a.get("user") or "", mx=not self.demo)
 
     def api_test(self, a):
         """Sign in to IMAP and SMTP with these settings; find the special folders."""
@@ -5673,24 +5640,7 @@ def cache_drop(k):
             os.remove(p)
 
 
-def list_folders(m):
-    """[(name, lowercased flags)] from LIST."""
-    typ, data = m.list()
-    out = []
-    for line in data or []:
-        if isinstance(line, tuple):
-            line = line[0] + b'"' + line[1].replace(b'"', b'\\"') + b'"'
-        if not line:
-            continue
-        mo = re.match(rb'\(([^)]*)\)\s+(?:"(?:[^"\\]|\\.)*"|NIL)\s+(.+)$', line)
-        if not mo:
-            continue
-        name = mo.group(2).strip()
-        if name.startswith(b'"') and name.endswith(b'"'):
-            name = re.sub(rb"\\(.)", rb"\1", name[1:-1])
-        out.append((R.mutf7_decode(name.decode("utf-8", "replace")), mo.group(1).decode().lower()))
-    return out
-
+list_folders = R.list_folders
 
 def folder_tree(found, taken):
     """[(folder, label, depth)] for the server folders that hold mail and are not in `taken`, parents first."""
@@ -5888,19 +5838,7 @@ def win_notice(title, body):
     ToastNotificationManager.create_toast_notifier(WIN_APP_ID).show(toast)
 
 
-def detect_folders(found):
-    out = {"inbox": "INBOX"}
-    for key in ("sent", "drafts", "trash", "junk", "archive"):
-        flag = "\\" + key
-        hit = next((n for n, fl in found if flag in fl.split()), None)
-        if not hit:
-            names = {n.lower(): n for n, _ in found}
-            hit = next((names[x] for x in FOLDER_NAMES[key] if x in names), None)
-        if hit:
-            out[key] = hit
-    out.setdefault("archive", "Archive")
-    return out
-
+detect_folders = R.detect_folders
 
 # ------------------------------------------------------------------ HTTP server
 
