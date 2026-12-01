@@ -6511,6 +6511,32 @@ def mac_place(w, place):
         pass
 
 
+def win_stop_response_copies(w):
+    """pywebview listens to every request and response of the page (WebView2's WebResourceRequested and
+    WebResourceResponseReceived). For the second, WebView2 keeps a copy of each response so the listener
+    could read it, up to about 100 MB, and the page's memory grows with every mail opened. The app uses
+    neither event, so both listeners go once the page is there."""
+    if getattr(w, "_copies_off", False):
+        return
+    try:
+        from System import Action
+        from Microsoft.Web.WebView2.Core import CoreWebView2WebResourceContext
+        form = w.native
+        b = form.browser
+
+        def go():
+            core = b.webview.CoreWebView2
+            if core is None:
+                return
+            core.WebResourceResponseReceived -= b.on_web_resource_response
+            core.WebResourceRequested -= b.on_web_resource_request
+            core.RemoveWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All)
+            w._copies_off = True
+        form.BeginInvoke(Action(go))
+    except Exception:       # noqa: BLE001 - another pywebview: the page just keeps more memory
+        traceback.print_exc(file=sys.stderr)
+
+
 def run_window(url, home):
     import webview
     if setup_installed():
@@ -6544,6 +6570,7 @@ def run_window(url, home):
             window_theme(dark, "#191919" if dark else "#FFFFFF", "#E8E8E6" if dark else "#191919")
             set_app_icon()          # the window and its taskbar button (pywebview is not given the icon here)
         w.events.shown += shown
+        w.events.loaded += lambda: win_stop_response_copies(w)
     if sys.platform == "win32":     # the page moves the window through Windows itself (win_do "drag"), not pywebview
         webview.settings["DRAG_REGION_SELECTOR"] = ".pywebview-drag-off"
     # pywebview sets the icon as the Dock icon on macOS. Not on Windows, where it builds a System.Drawing.Icon of
