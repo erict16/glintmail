@@ -428,18 +428,6 @@ def keychain_set(account, pw, service=KEYCHAIN_SERVICE):
     raise OSError("no keychain on this system: set %s instead" % CFG.password_env)
 
 
-def keychain_delete(account, service=KEYCHAIN_SERVICE):
-    with contextlib.suppress(Exception):
-        if sys.platform == "darwin":
-            old, item, (ctypes, sec, cf) = _mac_find(account, service)
-            if item:
-                sec.SecKeychainItemDelete(item)
-                cf.CFRelease(item)
-        elif sys.platform == "win32":
-            ctypes, adv, CREDENTIAL = _win_cred()
-            adv.CredDeleteW("%s:%s" % (service, account), 1, 0)
-
-
 def need_account():
     if CONFIG_ERROR:
         die("the settings file %s can't be read (%s): fix it, or move it away and set up again"
@@ -2708,10 +2696,6 @@ def cmd_attach(a):
 
 
 # ------------------------------------------------------------------ drafts
-
-def split_list(s):
-    return [x.strip() for x in (s or "").replace(";", ",").split(",") if x.strip()]
-
 
 def parse_people(s):
     """--to/--cc/--bcc value -> [(name, address)]: plain addresses or "Name <a@b>" (commas in
