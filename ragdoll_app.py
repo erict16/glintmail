@@ -2791,10 +2791,41 @@ class Backend:
                 if attempt:
                     raise
 
+    def fill_atts_now(self, c, gen):
+        """Once, for an index from before version 3: the files of older mail (their BODYSTRUCTURE only, 200
+        mails per FETCH), on the same connection and at the same polite pace as the mail text. Each batch is
+        kept as it is done, so a quit halfway goes on from there."""
+        while not self.stopping.is_set():
+            todo = R.atts_todo(c, limit=self.BODY_ROUND)
+            if not todo:
+                return
+            for f, rows in todo.items():
+                for k in range(0, len(rows), R.ATTS_BATCH):
+                    self.quiet_wait(gen)
+                    if self.stopping.is_set() or gen != self.gen:
+                        return
+                    part = rows[k:k + R.ATTS_BATCH]
+                    for attempt in (0, 1):
+                        try:
+                            if self.body_m is None:
+                                self.body_m = R.imap()
+                                with contextlib.suppress(Exception):
+                                    self.body_m.sock.settimeout(90)
+                            R.fill_atts_on(self.body_m, c, f, part)
+                            self.body_used = time.time()
+                            break
+                        except (imaplib.IMAP4.abort, ssl.SSLError, OSError):
+                            m, self.body_m = self.body_m, None
+                            R.quit_imap(m, quick=True)
+                            if attempt:
+                                raise
+                    self.stopping.wait(self.BODY_PAUSE)
+
     def fetch_bodies_now(self, c):
         """Newest first, many mails per command, one SELECT per folder, at a polite pace, making way
         for the user; no folder or flag work in between (that was a whole sync per 50 mails)."""
         gen = self.gen
+        self.fill_atts_now(c, gen)
         folders = self.body_folders()
         if not folders:
             return
@@ -3298,44 +3329,44 @@ class Backend:
         return {"id": i}
 
     def api_search(self, a):
-        text = text_in(a, "q").strip()[:500]
         # one page at a time, as in a folder: the list asks for the next one when it is scrolled to the end
-        limit = max(1, min(int_in(a, "limit", 200), 500))
-        offset = max(0, min(int_in(a, "offset", 0), 10 ** 7))
-        ns = SimpleNamespace(limit=limit, offset=offset, folder=None, from_=None, to=None, since=None, until=None,
-                             before=None, unread=False, att=False, not_words=[])
-        words = []
-        for w in re.findall(r'(-"[^"]*"|\w+:"[^"]*"|"[^"]*"|\S+)', text):
-            k, _, v = w.partition(":")
-            v = v.strip('"').replace("\x00", "")
-            day = search_day(v, end=k.lower() == "until") if k.lower() in SEARCH_DAYS else None
-            if v and k.lower() in ("from", "to", "in", "folder"):
-                setattr(ns, {"from": "from_", "to": "to", "in": "folder", "folder": "folder"}[k.lower()], v)
-            elif day:
-                setattr(ns, SEARCH_DAYS[k.lower()], day)
-            elif w.lower() in ("is:unread", "has:attachment", "has:file"):
-                ns.unread = ns.unread or w.lower() == "is:unread"
-                ns.att = ns.att or w.lower() != "is:unread"
-            elif w.startswith("-"):     # -word: mail with this word is left out; a lone dash is nothing
-                w = w[1:].strip('"').replace("\x00", "")
-                if w.strip():
-                    ns.not_words.append(w)
-            else:
-                w = w.strip('"').replace("\x00", "")
-                if w.strip():
-                    words.append(w)
-        if not words and not any((ns.folder, ns.from_, ns.to, ns.since, ns.until, ns.before, ns.unread, ns.att,
-                                  ns.not_words)):
+        words, ns = R.parse_query(text_in(a, "q").strip())
+        ns.limit = max(1, min(int_in(a, "limit", 200), 500))
+        ns.offset = max(0, min(int_in(a, "offset", 0), 10 ** 7))
+        ns.who = text_in(a, "who").strip() or None      # a person's view: all mail from or to them
+        if not R.query_given(words, ns):
             return {"rows": [], "more": False}
         with self.dblock:
             rows = R.search_rows(self.c, words, ns)
-        more = len(rows) == limit
+        more = len(rows) == ns.limit
         if not ns.folder:
             skip = {R.CFG.folders.get("junk")}
             rows = [r for r in rows if r["folder"] not in skip]
-        if not offset:
+        if not ns.offset:
             self.prefetch(rows[:10])
         return {"rows": [self.row_json(r) for r in rows], "more": more}
+
+    def api_search_people(self, a):
+        """The people the search box's words find (R.search_people): [{name, addr, mails, sent, last}]."""
+        words, ns = R.parse_query(text_in(a, "q").strip())
+        limit = max(1, min(int_in(a, "limit", 50), 200))
+        with self.dblock:
+            rows = R.search_people(self.c, words, ns, limit=limit + 1)
+        return {"rows": [R.person_out(r) for r in rows[:limit]], "more": len(rows) > limit}
+
+    def api_search_files(self, a):
+        """One row per file the search box's words find (R.search_files), or a person's files (who):
+        [{id, i, part, name, type, kind, size, from, ts, subject, folder, program}]. Open and save go through
+        api_attachment with id, i and name."""
+        words, ns = R.parse_query(text_in(a, "q").strip())
+        ns.who = text_in(a, "who").strip() or None
+        limit = max(1, min(int_in(a, "limit", 100), 500))
+        offset = max(0, min(int_in(a, "offset", 0), 10 ** 7))
+        if not R.query_given(words, ns):
+            return {"rows": [], "more": False}
+        with self.dblock:
+            rows = R.search_files(self.c, words, ns, limit=limit + 1, offset=offset)
+        return {"rows": [R.file_out(r) for r in rows[:limit]], "more": len(rows) > limit}
 
     def api_thread(self, a):
         r = self.row(a["id"])
@@ -5463,30 +5494,7 @@ def int_in(a, k, default):
         return default
 
 
-# the search box's dates (#118): since:2026-11-01 and after: from that day on, before: up to it (not on it),
-# until: up to and with it. A month (2026-11) or a year (2026) is its first day; for until:, its last.
-SEARCH_DAYS = {"since": "since", "after": "since", "before": "before", "until": "until"}
-SEARCH_DAY_RE = re.compile(r"(\d{4})(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?")
-
-
-def search_day(v, end=False):
-    """'2026-11-16', '2026/11/16', '2026-11' or '2026' -> '2026-11-16' (ISO), or None when it is no date."""
-    mo = SEARCH_DAY_RE.fullmatch(v or "")
-    if not mo:
-        return None
-    y, m, d = int(mo[1]), mo[2], mo[3]
-    try:
-        if d:
-            day = dt.date(y, int(m), int(d))
-        elif m:
-            day = dt.date(y, int(m), 1)
-            if end:
-                day = (day.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
-        else:
-            day = dt.date(y, 12, 31) if end else dt.date(y, 1, 1)
-    except ValueError:
-        return None
-    return day.isoformat() if 1970 <= day.year <= 9998 else None
+SEARCH_DAYS, search_day = R.SEARCH_DAYS, R.search_day     # the search box's dates (#118)
 
 
 def app_problems(msg, reply):
@@ -5515,6 +5523,8 @@ def index_raw(c, folder, uidv, uid, raw, ts, seen, answered, flagged=0):
         c.execute("insert into fts(rowid,subject,frm,to_,atts,body) values(?,?,?,?,?,?)",
                   (cur.lastrowid, R.hdr(msg, "Subject"), R.hdr(msg, "From"),
                    R.hdr(msg, "To") + " " + R.hdr(msg, "Cc"), " | ".join(names), body))
+        R.index_files(c, cur.lastrowid, R.msg_files(msg))
+        R.index_people(c, cur.lastrowid, R.hdr(msg, "From"), R.hdr(msg, "To"), R.hdr(msg, "Cc"))
     c.commit()
 
 
