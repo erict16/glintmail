@@ -2598,12 +2598,14 @@ class Backend:
         for f in todo:
             if self.gen != self.pass_gen:
                 raise Restart()             # the settings changed: this pass belongs to the old ones
+            after = R.max_id(c, f)
             try:
                 R.sync_headers(m, c, f, held=self.held, deep=True)
             except LookupError:
                 if f in self.sync_folders():
                     raise
                 continue        # one of the owner's folders, renamed or deleted a moment ago
+            R.fetch_new_bodies(m, c, f, after)      # new mail shows with its preview line at once (#145)
             if f in now:
                 self.folder_status[f] = now[f]
             if f == (R.CFG.folders.get("inbox") or "INBOX"):

@@ -2288,6 +2288,26 @@ def store_bodies(c, folder, got):
     c.commit()
 
 
+NEW_TEXT = 20      # newest mails per folder whose text comes in the same pass as their headers (#145)
+
+
+def max_id(c, folder):
+    return c.execute("select coalesce(max(id),0) from msgs where folder=?", (folder,)).fetchone()[0]
+
+
+def fetch_new_bodies(m, c, folder, after, limit=NEW_TEXT):
+    """The text of the newest mails a sync just added (id > after), on the sync's own connection, so the
+    list shows each with its preview line at once instead of seconds later; older ones wait for the
+    download that runs on its own. Returns how many were stored."""
+    uids = [r[0] for r in c.execute("select uid from msgs where folder=? and id>? and has_body=0 "
+                                    "order by id desc limit ?", (folder, after, limit))]
+    if not uids:
+        return 0
+    got = fetch_bodies_on(m, folder, uids)
+    store_bodies(c, folder, got)
+    return len(got)
+
+
 ATTS_BATCH = 200    # mails per FETCH of their BODYSTRUCTURE alone: a kilobyte or two each
 
 
@@ -2390,7 +2410,9 @@ def quick_sync(also=None):
         try:
             with session() as m:
                 for f in folders:
+                    after = max_id(c, f)
                     sync_headers(m, c, f)
+                    fetch_new_bodies(m, c, f, after)
         except (OSError, imaplib.IMAP4.abort) as e:
             # offline or the server is down: the index still answers
             c.rollback()

@@ -20,15 +20,38 @@
 
 <p align="center"><img src="docs/demo.gif" width="860" alt="An AI agent in a terminal writes a reply with the ragdoll command, you read the draft in the app, the agent sends it when you say yes, and search finds mail as you type"></p>
 
-## In short
+## What we bring
 
-- **A normal mail app.** Read, write, search and sort your mail, like in Apple Mail or Outlook.
-- **Your AI agent can use it.** It comes with a command, `ragdoll`. Claude Code, Codex or any agent that runs commands can search your mail and write replies. A reply waits in Drafts until you say yes.
-- **Search is instant.** Your mail is indexed on your own computer, so results show while you type, also offline.
-- **Your mail stays yours.** The app talks only to your own mail server. We have no server, and nothing is sent to us.
-- **Free and open source** (MIT). No ads, no subscription, no account with us.
-
-It works with any IMAP mailbox: Gmail, iCloud, Fastmail, Tencent Exmail, QQ Mail, 163 and others.
+<table>
+<tr>
+<td width="33%" valign="top">
+<h3>A mailbox your AI can use</h3>
+Claude Code, Codex or any agent that runs commands can search your mail and write replies with the <code>ragdoll</code> command. Nothing goes out until you say yes.
+</td>
+<td width="33%" valign="top">
+<h3>Found before you finish typing</h3>
+Every mail is indexed on your own computer. Names, order numbers, a few words you remember: results show as you type, even offline.
+</td>
+<td width="33%" valign="top">
+<h3>Just a good mail app</h3>
+Read, write, search and sort, like Apple Mail or Outlook. Light, quick, with a key for everything.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<h3>Your mail stays home</h3>
+The app talks only to your own mail server. We have no server, and nothing is ever sent to us.
+</td>
+<td valign="top">
+<h3>Free, for real</h3>
+Open source under MIT. No ads, no subscription, no account with us.
+</td>
+<td valign="top">
+<h3>Fits the mailbox you have</h3>
+Any IMAP mailbox: Gmail, iCloud, Fastmail, Tencent Exmail, QQ Mail, 163 and more.
+</td>
+</tr>
+</table>
 
 ## Get it
 
