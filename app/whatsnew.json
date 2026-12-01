@@ -1,47 +1,67 @@
 {
-  "version": "0.12.1",
+  "version": "0.13.0",
   "sections": [
     {
       "items": [
         {
-          "en": "Windows now has a normal installer. No admin password needed, and Ragdoll Mail shows up in your Start menu.",
-          "zh-Hans": "Windows 版现在有正常的安装程序了。不用管理员密码，装好后在开始菜单里就能找到。",
-          "zh-Hant": "Windows 版現在有正常的安裝程式了。不用系統管理員密碼，裝好後在開始功能表就能找到。",
-          "ja": "Windows 版に普通のインストーラーができました。管理者のパスワードは不要で、スタートメニューから開けます。",
-          "ko": "이제 Windows용 일반 설치 프로그램이 있습니다. 관리자 암호가 필요 없고, 시작 메뉴에서 바로 찾을 수 있습니다.",
-          "es": "Windows ya tiene un instalador normal. No pide contraseña de administrador y Ragdoll Mail aparece en el menú Inicio.",
-          "fr": "Windows a maintenant un vrai programme d'installation. Pas besoin du mot de passe administrateur, et Ragdoll Mail apparaît dans le menu Démarrer.",
-          "de": "Windows hat jetzt ein normales Installationsprogramm. Kein Administratorkennwort nötig, und Ragdoll Mail steht im Startmenü."
+          "en": "Search now finds people and files too. Pick All, Mail, People or Files under the search box. Open and save a file straight from the list.",
+          "zh-Hans": "搜索现在也能找人和文件了。在搜索框下面选“全部”“邮件”“联系人”或“文件”。文件可以直接在列表里打开和保存。",
+          "zh-Hant": "搜尋現在也能找人和檔案了。在搜尋框下方選「全部」「郵件」「聯絡人」或「檔案」。檔案可以直接在清單裡開啟和儲存。",
+          "ja": "検索で人とファイルも見つかるようになりました。検索ボックスの下で「すべて」「メール」「連絡先」「ファイル」を選べます。ファイルは一覧から直接開いたり保存したりできます。",
+          "ko": "이제 검색으로 사람과 파일도 찾을 수 있습니다. 검색창 아래에서 '전체', '메일', '사람', '파일'을 고르세요. 파일은 목록에서 바로 열고 저장할 수 있습니다.",
+          "es": "La búsqueda ahora también encuentra personas y archivos. Elige Todo, Correo, Personas o Archivos bajo el cuadro de búsqueda. Abre y guarda un archivo directamente desde la lista.",
+          "fr": "La recherche trouve maintenant aussi les personnes et les fichiers. Choisissez Tout, E-mails, Personnes ou Fichiers sous le champ de recherche. Ouvrez et enregistrez un fichier directement depuis la liste.",
+          "de": "Die Suche findet jetzt auch Personen und Dateien. Wählen Sie unter dem Suchfeld Alle, E-Mails, Personen oder Dateien. Dateien lassen sich direkt aus der Liste öffnen und speichern."
         },
         {
-          "en": "Updating on Windows takes two clicks: Update, then Restart. No more downloading by hand.",
-          "zh-Hans": "Windows 上更新只要点两下：先点“更新”，再点“重新启动”。不用再自己去下载了。",
-          "zh-Hant": "Windows 上更新只要點兩下：先點「更新」，再點「重新啟動」。不用再自己去下載了。",
-          "ja": "Windows でのアップデートはクリック 2 回だけ。「アップデート」、次に「再起動」。自分でダウンロードする必要はありません。",
-          "ko": "Windows에서 업데이트는 두 번 클릭이면 끝납니다. '업데이트'를 누른 다음 '다시 시작'을 누르세요. 직접 내려받을 필요가 없습니다.",
-          "es": "Actualizar en Windows son dos clics: Actualizar y luego Reiniciar. Ya no hay que descargar nada a mano.",
-          "fr": "Sous Windows, la mise à jour se fait en deux clics : Mettre à jour, puis Redémarrer. Plus besoin de télécharger à la main.",
-          "de": "Unter Windows sind Updates zwei Klicks: Aktualisieren, dann Neu starten. Kein Herunterladen von Hand mehr."
+          "en": "Print a mail, or save it as a PDF: press Ctrl+P (⌘P on a Mac) or the printer button. You see a preview first, and only the mail is printed.",
+          "zh-Hans": "可以打印邮件，或存成 PDF：按 Ctrl+P（Mac 上是 ⌘P）或点打印按钮。先能看到预览，打出来的只有这封邮件。",
+          "zh-Hant": "可以列印郵件，或存成 PDF：按 Ctrl+P（Mac 上是 ⌘P）或點列印按鈕。會先看到預覽，印出來的只有這封郵件。",
+          "ja": "メールを印刷したり PDF に保存したりできます。Ctrl+P（Mac では ⌘P）か印刷ボタンを押してください。先にプレビューが表示され、印刷されるのはそのメールだけです。",
+          "ko": "메일을 인쇄하거나 PDF로 저장할 수 있습니다. Ctrl+P(Mac에서는 ⌘P)나 인쇄 버튼을 누르세요. 먼저 미리보기가 나오고, 그 메일만 인쇄됩니다.",
+          "es": "Imprime un correo o guárdalo como PDF: pulsa Ctrl+P (⌘P en Mac) o el botón de imprimir. Primero ves una vista previa, y solo se imprime el correo.",
+          "fr": "Imprimez un e-mail ou enregistrez-le en PDF : appuyez sur Ctrl+P (⌘P sur Mac) ou sur le bouton d'impression. Vous voyez d'abord un aperçu, et seul l'e-mail est imprimé.",
+          "de": "E-Mails drucken oder als PDF speichern: Strg+P (⌘P auf dem Mac) oder die Drucktaste. Sie sehen zuerst eine Vorschau, und gedruckt wird nur die E-Mail."
         },
         {
-          "en": "Before you update, you see what's new, like this list.",
-          "zh-Hans": "更新之前，你能先看到新版本改了什么，就像这份清单。",
-          "zh-Hant": "更新之前，你能先看到新版本改了什麼，就像這份清單。",
-          "ja": "アップデートの前に、このリストのように新しい内容を確認できます。",
-          "ko": "업데이트하기 전에 이 목록처럼 무엇이 바뀌었는지 먼저 볼 수 있습니다.",
-          "es": "Antes de actualizar, ves las novedades, como en esta lista.",
-          "fr": "Avant la mise à jour, vous voyez les nouveautés, comme dans cette liste.",
-          "de": "Vor dem Update sehen Sie, was neu ist, so wie in dieser Liste."
+          "en": "When you reply to or forward a mail, it is marked as read, also when your AI agent does it from the command line.",
+          "zh-Hans": "回复或转发一封邮件后，这封邮件会自动标为已读。AI 助手用命令行回复时也一样。",
+          "zh-Hant": "回覆或轉寄一封郵件後，這封郵件會自動標為已讀。AI 助理用命令列回覆時也一樣。",
+          "ja": "メールに返信または転送すると、そのメールは既読になります。AI エージェントがコマンドラインで返信した場合も同じです。",
+          "ko": "메일에 답장하거나 전달하면 그 메일이 읽음으로 표시됩니다. AI 에이전트가 명령줄로 답장할 때도 마찬가지입니다.",
+          "es": "Al responder o reenviar un correo, se marca como leído, también cuando lo hace tu agente de IA desde la línea de comandos.",
+          "fr": "Quand vous répondez à un e-mail ou le transférez, il est marqué comme lu, aussi quand votre agent IA le fait en ligne de commande.",
+          "de": "Wenn Sie auf eine E-Mail antworten oder sie weiterleiten, wird sie als gelesen markiert, auch wenn Ihr KI-Agent das über die Befehlszeile tut."
         },
         {
-          "en": "Your AI agent can now read a whole email conversation at once, as clean text, instead of one mail at a time.",
-          "zh-Hans": "你的 AI 助手现在可以一次读完整个邮件往来，而且是干净的纯文本，不用一封一封地读。",
-          "zh-Hant": "你的 AI 助理現在可以一次讀完整串郵件往來，而且是乾淨的純文字，不用一封一封讀。",
-          "ja": "AI エージェントがメールのやり取り全体を、読みやすいテキストで一度に読めるようになりました。1 通ずつ読む必要はありません。",
-          "ko": "이제 AI 에이전트가 메일 대화 전체를 깔끔한 텍스트로 한 번에 읽을 수 있습니다. 한 통씩 읽을 필요가 없습니다.",
-          "es": "Tu agente de IA ya puede leer una conversación de correo entera de una vez, en texto limpio, en lugar de un correo cada vez.",
-          "fr": "Votre agent IA peut maintenant lire toute une conversation d'un coup, en texte propre, au lieu d'un message à la fois.",
-          "de": "Ihr KI-Agent kann jetzt eine ganze Mail-Unterhaltung auf einmal lesen, als sauberen Text statt Mail für Mail."
+          "en": "On Windows, the app no longer uses more and more memory as you open mails.",
+          "zh-Hans": "Windows 上，打开的邮件越多占用内存越大的问题修好了。",
+          "zh-Hant": "Windows 上，開啟的郵件越多佔用記憶體越大的問題修好了。",
+          "ja": "Windows で、メールを開くたびにメモリの使用量が増えていく問題を直しました。",
+          "ko": "Windows에서 메일을 열수록 메모리 사용량이 계속 늘어나던 문제를 고쳤습니다.",
+          "es": "En Windows, la app ya no usa cada vez más memoria a medida que abres correos.",
+          "fr": "Sous Windows, l'app n'utilise plus de plus en plus de mémoire à mesure que vous ouvrez des e-mails.",
+          "de": "Unter Windows braucht die App nicht mehr immer mehr Arbeitsspeicher, je mehr E-Mails Sie öffnen."
+        },
+        {
+          "en": "The ragdoll command now works without the app, on Mac, Windows and Linux: install it with one line, then sign in with ragdoll setup.",
+          "zh-Hans": "ragdoll 命令行现在不装 App 也能用，支持 Mac、Windows 和 Linux：一行命令装好，再用 ragdoll setup 登录。",
+          "zh-Hant": "ragdoll 命令列現在不裝 App 也能用，支援 Mac、Windows 和 Linux：一行指令裝好，再用 ragdoll setup 登入。",
+          "ja": "ragdoll コマンドがアプリなしで使えるようになりました（Mac、Windows、Linux）。1 行でインストールし、ragdoll setup でサインインします。",
+          "ko": "이제 ragdoll 명령은 앱 없이도 Mac, Windows, Linux에서 작동합니다. 한 줄로 설치하고 ragdoll setup으로 로그인하세요.",
+          "es": "El comando ragdoll ya funciona sin la app, en Mac, Windows y Linux: instálalo con una línea y luego inicia sesión con ragdoll setup.",
+          "fr": "La commande ragdoll fonctionne maintenant sans l'app, sur Mac, Windows et Linux : installez-la en une ligne, puis connectez-vous avec ragdoll setup.",
+          "de": "Der Befehl ragdoll funktioniert jetzt ohne die App, auf Mac, Windows und Linux: mit einer Zeile installieren, dann mit ragdoll setup anmelden."
+        },
+        {
+          "en": "The first start after this update takes a few extra seconds while search learns your people and files.",
+          "zh-Hans": "更新后第一次打开会多等几秒，搜索要先整理一遍联系人和文件。",
+          "zh-Hant": "更新後第一次開啟會多等幾秒，搜尋要先整理一遍聯絡人和檔案。",
+          "ja": "更新後の最初の起動は、検索が連絡先とファイルを整理するため数秒長くかかります。",
+          "ko": "업데이트 후 처음 시작할 때는 검색이 사람과 파일을 정리하느라 몇 초 더 걸립니다.",
+          "es": "El primer inicio tras esta actualización tarda unos segundos más mientras la búsqueda aprende tus personas y archivos.",
+          "fr": "Le premier démarrage après cette mise à jour prend quelques secondes de plus, le temps que la recherche apprenne vos personnes et fichiers.",
+          "de": "Der erste Start nach diesem Update dauert ein paar Sekunden länger, während die Suche Ihre Personen und Dateien erfasst."
         }
       ]
     }
