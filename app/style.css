@@ -99,10 +99,6 @@ input, textarea, select { font: inherit; color: inherit; }
 .side { position: relative; min-height: 0; overflow: hidden; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; padding: 0 10px 10px; }
 .side-top { height: var(--head-h); flex: none; display: flex; align-items: center; margin: 0 -10px; padding: 0 10px 0 14px; }
 .native.mac:not(.fullscreen) .side-top { padding-left: 88px; }
-/* Windows: the app's name in the corner the Mac gives to its window buttons */
-.side-top .brand { display: none; }
-.win .side-top .brand { align-self: stretch; display: flex; align-items: center; padding-left: 4px; white-space: nowrap; min-width: 0; overflow: hidden;
-  font: 22px/1 "Segoe Script", "Ink Free", cursive; color: var(--text); letter-spacing: -.2px; user-select: none; }
 /* Windows without its title bar strip: Windows' own window buttons, top right, in its own symbol font */
 .win-ctl { position: fixed; top: 0; right: 0; z-index: 70; display: flex; height: 32px; }
 .win-btn { width: 46px; height: 100%; display: grid; place-items: center; color: var(--text); background: none; border-radius: 0;
