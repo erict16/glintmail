@@ -266,6 +266,14 @@ class Installer(unittest.TestCase):
         self.assertIn("/waitpid", iss)
         self.assertIn("PrivilegesRequired=lowest", iss)
 
+    def test_an_update_keeps_the_desktop_as_it_is(self):
+        iss = read("packaging", "windows", "ragdoll-mail.iss")
+        want = iss[iss.index("function WantDesktopIcon"):]
+        want = want[:want.index("\nend;")]
+        self.assertIn("if WizardSilent then", want)
+        self.assertIn("FileExists(ExpandConstant('{userdesktop}\\Ragdoll Mail.lnk'))", want)
+        self.assertIn("Check: WantDesktopIcon", iss)
+
     def test_build_makes_and_ships_the_setup(self):
         yml = read(".github", "workflows", "build.yml")
         self.assertIn("packaging/windows/ragdoll-mail.iss", yml)
