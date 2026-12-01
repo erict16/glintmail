@@ -340,7 +340,7 @@ def error_reply(e):
 
 
 def config_path():
-    return R.move_old_setup(R.env("CONFIG"))[0]
+    return R.config_path()
 
 
 def cut(m):
@@ -1590,10 +1590,6 @@ def png_bytes(rows, w, h):
             + chunk(b"IDAT", zlib.compress(b"".join(b"\x00" + bytes(r) for r in rows), 9)) + chunk(b"IEND", b""))
 
 
-def demo_png(rgb, w=240, h=120):
-    return png_bytes([bytes(rgb) * w] * h, w, h)
-
-
 def demo_photo(w=720, h=450):
     """The picture in the demo mailbox: two switch cabinets in front of a wall. Drawn here, so the
     demo needs no picture file."""
@@ -2122,7 +2118,7 @@ class Backend:
 
     # calls the page makes by itself, not because the user did something
     PASSIVE = frozenset(("status", "list", "boot", "prefs", "notice_state", "cli_state", "window_theme", "win",
-                         "settings", "senders", "contacts"))
+                         "settings", "contacts"))
 
     def q(self, sql, params=()):
         with self.dblock:
@@ -2270,9 +2266,6 @@ class Backend:
             self.wake.set()
             fail(GONE_MSG, str(e.code))
 
-    def view_raw(self, i):
-        return self.view(i)[0]
-
     def view(self, i):
         """What showing the mail needs, and whether it is the light one: the whole mail, or for a big
         one the mail without its big files (R.fetch_light); those are fetched one by one when opened."""
@@ -2307,6 +2300,7 @@ class Backend:
     # ---- mail brought in ahead of time, so opening it does not wait for the server
 
     PRE_MAX = 3 * 1024 * 1024       # a bigger mail is fetched when it is opened
+    BUILT_BYTES = 16 * 1024 * 1024  # opened mail kept ready to show again (the newest one always stays)
 
     def prefetch(self, rows):
         if self.demo or not rows:
@@ -3162,16 +3156,12 @@ class Backend:
         p = self.prefs()
         if a.get("theme") in ("system", "light", "dark"):
             p["theme"] = a["theme"]
-        if isinstance(a.get("sidebar"), bool):
-            p["sidebar"] = a["sidebar"]
         # widths in pixels (the page puts them in its style): whole numbers in a sane range; 0 is the default width
         lw, sw = a.get("list_width"), a.get("side_width")
         if type(lw) is int and 200 <= lw <= 1200:
             p["list_width"] = lw
         if type(sw) is int and (sw == 0 or 140 <= sw <= 400):
             p["side_width"] = sw
-        if isinstance(a.get("side_hidden"), bool):
-            p["side_hidden"] = a["side_hidden"]
         if a.get("lang") in LANGS:
             p["lang"] = a["lang"]
         if isinstance(a.get("tz"), str) and re.fullmatch(r"system|[A-Za-z][A-Za-z0-9_+\-/]{0,63}", a["tz"]):
@@ -3301,25 +3291,6 @@ class Backend:
                 params.append(pat)
         return "".join(" and " + w for w in where), params
 
-    def api_senders(self, a):
-        """The people most often seen in the newest mail of a list, for its filter."""
-        key = a.get("folder") or "inbox"
-        if key == "scheduled":
-            return {"people": []}
-        fs = self.flag_folders() if key == "flagged" else [R.CFG.folders.get(key, key)]
-        rows = self.q("select frm, to_ from msgs where folder in (%s)%s order by ts desc, uid desc limit 300"
-                      % (",".join("?" * len(fs)), " and flagged=1" if key == "flagged" else ""), fs) if fs else []
-        me = (R.CFG.user or "").lower()
-        count, names = {}, {}
-        for r in rows:
-            for n, ad in (R.addrs(r["to_"]) if key in ("sent", "drafts") else R.addrs(r["frm"])[:1]):
-                k = (ad or "").lower()
-                if k and k != me:
-                    count[k] = count.get(k, 0) + 1
-                    names[k] = names.get(k) or n
-        top = sorted(count, key=lambda k: -count[k])[:6]
-        return {"people": [person(names[k], k) for k in top]}
-
     def api_demo_mail(self, a):
         """In the demo only: one new mail comes in, the way a sync would bring it."""
         if not self.demo:
@@ -3425,7 +3396,9 @@ class Backend:
                 if not self.demo and len(out["html"]) < 1500000:
                     with self.dblock:
                         self.built[cache_key] = out
-                        while len(self.built) > 40:
+                        # the last 40 opened, and no more than BUILT_BYTES of mail text in all
+                        while len(self.built) > 1 and (len(self.built) > 40 or sum(
+                                len(x["html"]) for x in self.built.values()) > self.BUILT_BYTES):
                             self.built.popitem(last=False)
         except BaseException:
             if back:
@@ -4580,7 +4553,10 @@ class Backend:
         if mode in ("reply", "replyall", "forward"):
             orig = R.to_msg(self.raw(a["id"]))
             out["orig"] = a["id"]
+            self.orig_mids.pop(a["id"], None)
             self.orig_mids[a["id"]] = R.hdr(orig, "Message-ID").strip()
+            while len(self.orig_mids) > 500:                # the oldest go; the page also sends orig_mid itself
+                self.orig_mids.pop(next(iter(self.orig_mids)))
             q = R.quote_block(orig, self.quote_lang())
             out["quote"] = page_html(q, cid_map(orig))
             if mode == "forward":
@@ -4963,9 +4939,9 @@ class Backend:
             fwd = R.forward_source(msg)
             irt = R.hdr(msg, "In-Reply-To").strip()
             if fwd:
-                self.exec("update msgs set forwarded=1 where msgid=?", (fwd,))
+                self.exec("update msgs set forwarded=1, seen=1 where msgid=?", (fwd,))
             elif irt:
-                self.exec("update msgs set answered=1 where msgid=?", (irt,))
+                self.exec("update msgs set answered=1, seen=1 where msgid=?", (irt,))
             self.bump()
             return {"sent": True, "problems_after_sending": []}
         r = R.send_draft(folder, uid)

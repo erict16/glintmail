@@ -1,6 +1,8 @@
 """Offline tests: python -m unittest discover -s tests"""
 import base64, contextlib, email, io, json, os, re, shutil, sqlite3, subprocess, sys, tempfile, time, unittest
 from email import policy
+from email.message import EmailMessage
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import ragdoll  # noqa: E402
@@ -385,6 +387,22 @@ class ListMarkMove(unittest.TestCase):
     def row(self, folder, uid):
         return self.c.execute("select * from msgs where folder=? and uid=?", (folder, uid)).fetchone()
 
+    def test_reply_or_forward_marks_the_original_read(self):
+        reply = EmailMessage()
+        reply["Subject"], reply["In-Reply-To"] = "Re: Order 12", "<1@x>"
+        ragdoll.mark_original(self.fake, reply)
+        r = self.c.execute("select seen, answered from msgs where uid=1").fetchone()
+        self.assertEqual((r["seen"], r["answered"]), (1, 1))
+        self.assertIn(("uid", "STORE", "1", "+FLAGS", "(\\Answered \\Seen)"), self.fake.calls)
+        fw = EmailMessage()
+        fw["Subject"] = "Fw: You won"
+        fw.set_content("---------- Forwarded message ----------")
+        with mock.patch.object(ragdoll, "forward_source", lambda m: "<4@x>"):
+            ragdoll.mark_original(self.fake, fw)
+        r = self.c.execute("select seen, forwarded from msgs where uid=4").fetchone()
+        self.assertEqual((r["seen"], r["forwarded"]), (1, 1))
+        self.assertIn(("uid", "STORE", "4", "+FLAGS", "(\\Seen)"), self.fake.calls)
+
     def test_search_needs_a_word_or_a_filter(self):
         with self.assertRaises(SystemExit) as e:
             self.run_cmd("search", "--no-sync")
@@ -703,17 +721,16 @@ class Update(unittest.TestCase):
         self.assertEqual(ragdoll.update_state()["skip"], new)
         self.assertEqual(ragdoll.do_rollback(self.app)["state"], "refused")
 
-    def test_no_rollback_to_old_hmail(self):
-        os.rename(os.path.join(self.remote, "ragdoll.py"), os.path.join(self.remote, "hmail.py"))
-        self.commit(self.remote, "Old name")
+    def test_no_rollback_to_a_version_without_ragdoll_py(self):
+        os.rename(os.path.join(self.remote, "ragdoll.py"), os.path.join(self.remote, "other.py"))
+        self.commit(self.remote, "No ragdoll.py")
         self.git(self.app, "pull", "-q")
-        self.assertEqual(ragdoll.version_at(self.app, "HEAD"), "0.3.0")      # read from hmail.py
-        self.git(self.remote, "mv", "hmail.py", "ragdoll.py")
-        self.release("0.4.0", "Rename")
+        self.git(self.remote, "mv", "other.py", "ragdoll.py")
+        self.release("0.4.0", "Back")
         self.assertEqual(ragdoll.do_update(self.app)["state"], "updated")
         r = ragdoll.do_rollback(self.app)
         self.assertEqual(r["state"], "refused")
-        self.assertIn("old hmail", r["reason"])
+        self.assertIn("no ragdoll.py", r["reason"])
 
     def test_bad_remote_fails_quietly(self):
         os.environ["RAGDOLL_UPDATE_REMOTE"] = os.path.join(self.tmp, "nowhere")
@@ -722,68 +739,6 @@ class Update(unittest.TestCase):
         self.assertIn("pull --ff-only", r["by_hand"])
 
 
-
-class Rename(unittest.TestCase):
-    """The first run after the rename from hmail moves the old config and data folders."""
-
-    def setUp(self):
-        self.home = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, self.home, True)
-
-    def make(self, rel, text=""):
-        p = os.path.join(self.home, *rel.split("/"))
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "w", encoding="utf-8") as f:
-            f.write(text)
-        return p
-
-    def test_moves_folders_and_fixes_paths(self):
-        self.make("skills/ragdoll/sig.html", "<div>Me</div>")
-        self.make(".local/share/hmail/index.db", "x")
-        self.make(".config/hmail/config.json", json.dumps(
-            {"user": "me@x.com", "data_dir": "~/.local/share/hmail", "signature": "~/skills/hmail/sig.html"}))
-        path, over = ragdoll.move_old_setup(home=self.home)
-        self.assertEqual(path, os.path.join(self.home, ".config", "ragdoll-mail", "config.json"))
-        self.assertEqual(over, {})
-        self.assertFalse(os.path.exists(os.path.join(self.home, ".config", "hmail")))
-        self.assertFalse(os.path.exists(os.path.join(self.home, ".local", "share", "hmail")))
-        self.assertTrue(os.path.exists(os.path.join(self.home, ".local", "share", "ragdoll-mail", "index.db")))
-        with open(path, encoding="utf-8") as f:
-            cfg = json.load(f)
-        self.assertEqual((cfg["user"], cfg["data_dir"], cfg["signature"]),
-                         ("me@x.com", "~/.local/share/ragdoll-mail", "~/skills/ragdoll/sig.html"))
-        self.assertEqual(ragdoll.move_old_setup(home=self.home), (path, {}))     # second run: nothing to do
-
-    def test_default_data_dir_moves_without_rewrite(self):
-        self.make(".local/share/hmail/index.db", "x")
-        cfg = self.make(".config/ragdoll-mail/config.json", json.dumps({"user": "me@x.com"}))
-        self.assertEqual(ragdoll.move_old_setup(home=self.home), (cfg, {}))
-        self.assertTrue(os.path.exists(os.path.join(self.home, ".local", "share", "ragdoll-mail", "index.db")))
-        with open(cfg, encoding="utf-8") as f:
-            self.assertEqual(json.load(f), {"user": "me@x.com"})
-
-    def test_folder_that_cannot_move_is_used_in_place(self):
-        old = os.path.dirname(self.make(".local/share/hmail/index.db", "x"))
-        self.make(".local/share/ragdoll-mail/other", "y")              # new one already there
-        _, over = ragdoll.move_old_setup(home=self.home)
-        self.assertEqual(over, {"data_dir": old})
-
-    def test_old_env_names_still_work(self):
-        old = {k: os.environ.pop(k, None) for k in ("RAGDOLL_CONFIG", "HMAIL_CONFIG")}
-        try:
-            os.environ["HMAIL_CONFIG"] = "/x/config.json"
-            self.assertEqual(ragdoll.env("CONFIG"), "/x/config.json")
-            os.environ["RAGDOLL_CONFIG"] = "/y/config.json"
-            self.assertEqual(ragdoll.env("CONFIG"), "/y/config.json")
-        finally:
-            for k, v in old.items():
-                os.environ.pop(k, None)
-                if v is not None:
-                    os.environ[k] = v
-
-    def test_old_import_name(self):
-        import hmail
-        self.assertIs(hmail, ragdoll)
 
 class TextFixes(unittest.TestCase):
     """A base64 text cut mid-way, Tencent's entities in plain text, and the one-time repair of old rows."""

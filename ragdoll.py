@@ -56,10 +56,6 @@ refuses while another ragdoll command runs or the clone has local changes, runs 
 tests on the new version and puts the old one back if they fail. `update --rollback` goes
 back one version. Steps are logged to <data dir>/logs/update.log. Off: "update_check": false
 in the config or RAGDOLL_NO_UPDATE_CHECK=1.
-
-Before 0.4.0 this program was called hmail. The first run after that moves ~/.config/hmail and
-~/.local/share/hmail to their new names (and the paths in the config with them); the old
-HMAIL_* environment variables still work.
 """
 import argparse, base64, contextlib, datetime as dt, email, email.header, hashlib, html as htmlmod, imaplib, itertools
 import json, mimetypes, os, re, shlex, smtplib, sqlite3, ssl, subprocess, sys, threading, time, urllib.parse
@@ -213,66 +209,12 @@ class Cfg:
 
 
 def env(name):
-    """RAGDOLL_<name>, or HMAIL_<name> from before the rename."""
-    return os.environ.get("RAGDOLL_" + name) or os.environ.get("HMAIL_" + name)
+    return os.environ.get("RAGDOLL_" + name)
 
 
-def move_old_setup(path=None, home=None):
-    """Once, after the rename from hmail (0.4.0): move ~/.config/hmail to ~/.config/ragdoll-mail
-    and ~/.local/share/hmail to ~/.local/share/ragdoll-mail, and fix the config's paths.
-    A folder that cannot be moved (Windows, a file in use) is used where it is.
-    Returns (config path, settings to use for this run)."""
-    home = home or os.path.expanduser("~")
-    exp = lambda p: home + p[1:] if p.startswith("~") else p    # noqa: E731
-    same = lambda a, b: os.path.normcase(os.path.normpath(exp(a))) == os.path.normcase(os.path.normpath(b))  # noqa: E731
-    over = {}
-    if not path:
-        new = os.path.join(home, ".config", "ragdoll-mail")
-        old = os.path.join(home, ".config", "hmail")
-        if not os.path.exists(new) and os.path.isdir(old):
-            try:
-                os.rename(old, new)
-            except OSError:
-                new = old
-        path = os.path.join(new, "config.json")
-    try:
-        with open(path, encoding="utf-8") as f:
-            raw = json.load(f)
-    except (OSError, ValueError):
-        raw = {}                                           # load_config reports a broken file
-    if not isinstance(raw, dict):
-        return path, over                                  # likewise; and it is never written over
-    changed = False
-    old_data = os.path.join(home, ".local", "share", "hmail")
-    new_data = os.path.join(home, ".local", "share", "ragdoll-mail")
-    dd = raw.get("data_dir")
-    if dd is None or same(dd, old_data):
-        if os.path.isdir(old_data) and not os.path.exists(new_data):
-            try:
-                os.rename(old_data, new_data)
-            except OSError:
-                pass
-        if os.path.isdir(old_data):
-            over["data_dir"] = old_data                    # could not move it: keep using it
-        elif dd is not None:
-            raw["data_dir"], changed = "~/.local/share/ragdoll-mail", True
-    sig = raw.get("signature")
-    if isinstance(sig, str) and sig and not os.path.exists(exp(sig)):
-        for to in ("ragdoll", "ragdoll-mail"):             # e.g. a skills/hmail/ folder renamed too
-            moved = re.sub(r"(?<=[/\\])hmail(?=[/\\])", to, sig)
-            if moved != sig and os.path.exists(exp(moved)):
-                raw["signature"], changed = moved, True
-                break
-    if changed:
-        try:
-            tmp = "%s.%d.tmp" % (path, os.getpid())
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(raw, f, ensure_ascii=False, indent=2)
-                f.write("\n")
-            os.replace(tmp, path)
-        except OSError:
-            over.update({k: raw[k] for k in ("data_dir", "signature") if k in raw})
-    return path, over
+def config_path(path=None):
+    """The settings file: the given path, $RAGDOLL_CONFIG, or ~/.config/ragdoll-mail/config.json."""
+    return path or env("CONFIG") or os.path.join(os.path.expanduser("~"), ".config", "ragdoll-mail", "config.json")
 
 
 CONFIG_ERROR = None     # {"path", "error"} when the settings file could not be read (#49)
@@ -283,7 +225,7 @@ def load_config(path=None):
     hand edit) must not stop the app from opening: the defaults are used, the file is left as it is,
     and CONFIG_ERROR says what is wrong so the app can show it."""
     global CONFIG_ERROR
-    path, over = move_old_setup(path or env("CONFIG"))
+    path = config_path(path)
     d = json.loads(json.dumps(DEFAULTS))
     CONFIG_ERROR = None
     if os.path.exists(path):
@@ -303,7 +245,6 @@ def load_config(path=None):
                 d[k].update(v)
             else:
                 d[k] = v
-    d.update(over)
     d["user"] = (d.get("user") if isinstance(d.get("user"), str) else "").strip().lower()
     return Cfg(d)
 
@@ -352,7 +293,7 @@ def find_password():
     that user variable in the registry, elsewhere also what the login shell or launchd sets), else
     the system keychain (what the app saves)."""
     name = CFG.password_env
-    p = os.environ.get(name) or (name == "RAGDOLL_PASSWORD" and os.environ.get("HMAIL_PASSWORD"))
+    p = os.environ.get(name)
     if not p and sys.platform == "win32":
         import winreg
         try:
@@ -485,18 +426,6 @@ def keychain_set(account, pw, service=KEYCHAIN_SERVICE):
             raise OSError("Credential Manager refused the password (error %d)" % ctypes.get_last_error())
         return
     raise OSError("no keychain on this system: set %s instead" % CFG.password_env)
-
-
-def keychain_delete(account, service=KEYCHAIN_SERVICE):
-    with contextlib.suppress(Exception):
-        if sys.platform == "darwin":
-            old, item, (ctypes, sec, cf) = _mac_find(account, service)
-            if item:
-                sec.SecKeychainItemDelete(item)
-                cf.CFRelease(item)
-        elif sys.platform == "win32":
-            ctypes, adv, CREDENTIAL = _win_cred()
-            adv.CredDeleteW("%s:%s" % (service, account), 1, 0)
 
 
 def need_account():
@@ -2768,10 +2697,6 @@ def cmd_attach(a):
 
 # ------------------------------------------------------------------ drafts
 
-def split_list(s):
-    return [x.strip() for x in (s or "").replace(";", ",").split(",") if x.strip()]
-
-
 def parse_people(s):
     """--to/--cc/--bcc value -> [(name, address)]: plain addresses or "Name <a@b>" (commas in
     quoted names are fine). Dies on something that is not an address."""
@@ -3570,23 +3495,27 @@ def send_draft(folder, uid, wait=3):
 
 
 def mark_original(m, msg):
-    """After sending: mark the mail it answers (\\Answered, on the server too, so WeCom shows it)
-    or forwards (in the index only: Exmail keeps no forwarded flag)."""
-    c = db()
+    """After sending: the mail it answers gets \\Answered and \\Seen, a mail it forwards gets \\Seen,
+    on the server too, so WeCom and the phone show it read. Forwarded is kept in the index only
+    (Exmail keeps no forwarded flag)."""
     fwd = forward_source(msg)
-    irt = "" if fwd else hdr(msg, "In-Reply-To").strip()
-    if fwd:
-        c.execute("update msgs set forwarded=1 where msgid=?", (fwd,))
-    if irt:
-        c.execute("update msgs set answered=1 where msgid=?", (irt,))
-        r = c.execute("select folder, uid from msgs where msgid=? order by ts desc limit 1", (irt,)).fetchone()
-        if r:
-            try:
-                select(m, r["folder"], readonly=False)
-                m.uid("STORE", str(r["uid"]), "+FLAGS", "(\\Answered)")
-            except Exception:
-                pass
-    c.commit()
+    mid = fwd or hdr(msg, "In-Reply-To").strip()
+    if not mid:
+        return
+    c = db()
+    try:
+        c.execute("update msgs set %s=1, seen=1 where msgid=?" % ("forwarded" if fwd else "answered"), (mid,))
+        rows = c.execute("select folder, uid from msgs where msgid=? and folder!=?",
+                         (mid, CFG.folders["drafts"])).fetchall()
+        c.commit()
+    finally:
+        c.close()
+    for r in rows:
+        try:
+            select(m, r["folder"], readonly=False)
+            m.uid("STORE", str(r["uid"]), "+FLAGS", "(\\Seen)" if fwd else "(\\Answered \\Seen)")
+        except Exception:
+            pass
 
 
 def move_uids(m, folder, uids, dest):
@@ -3854,11 +3783,10 @@ def last_line(text):
 
 
 def version_at(repo, rev):
-    for name in ("ragdoll.py", "hmail.py"):         # hmail.py before 0.4.0
-        code, out, _ = git(repo, "show", rev + ":" + name)
-        m = re.search(r'^__version__ = "([^"]+)"', out, re.M) if code == 0 else None
-        if m:
-            return m.group(1)
+    code, out, _ = git(repo, "show", rev + ":ragdoll.py")
+    m = re.search(r'^__version__ = "([^"]+)"', out, re.M) if code == 0 else None
+    if m:
+        return m.group(1)
     code, out, _ = git(repo, "rev-parse", "--short", rev)
     return out if code == 0 else "?"
 
@@ -3967,7 +3895,7 @@ def update_gate(repo):
 
 def self_test(repo):
     """Run the new version before keeping it: --version, then the offline tests."""
-    env = dict(os.environ, RAGDOLL_NO_UPDATE_CHECK="1", HMAIL_NO_UPDATE_CHECK="1")
+    env = dict(os.environ, RAGDOLL_NO_UPDATE_CHECK="1")
     steps = [[sys.executable, "-I", "-B", "ragdoll.py", "--version"]]
     if os.path.isdir(os.path.join(repo, "tests")):
         steps.append([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", "tests"])
@@ -4029,8 +3957,7 @@ def do_rollback(repo):
     if not prev:
         return {"state": "refused", "reason": "ragdoll has not been updated on this computer, nothing to go back to"}
     if git(repo, "cat-file", "-e", prev["sha"] + ":ragdoll.py")[0]:
-        return {"state": "refused", "reason": "the version before is the old hmail, which cannot read the "
-                "renamed config and data folders; going back is not possible"}
+        return {"state": "refused", "reason": "the version before has no ragdoll.py; going back is not possible"}
     why = update_gate(repo)
     if why:
         return {"state": "refused", "reason": why}

@@ -250,7 +250,6 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .row .subj { grid-column: 2 / 4; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 1px; }
 .row.unread .subj { font-weight: 500; }
 .row .snip { grid-column: 2 / 4; color: var(--text-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 1px; }
-.row .count-badge { font-size: 11px; color: var(--text-2); border: 1px solid var(--line-2); border-radius: 5px; padding: 0 4px; line-height: 15px; }
 /* the buttons take the date's place on hover (same grid cell), so they never cover the sender or the date */
 .row .hover-acts { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; margin-block: -3px; display: flex; gap: 2px; opacity: 0; pointer-events: none; transition: opacity .14s; }
 .row .meta { transition: opacity .14s; }
@@ -370,7 +369,6 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .att .att-acts { display: none; gap: 0; }
 .att:hover .att-acts { display: flex; }
 .att.busy { opacity: .6; }
-.big-links { margin-top: 12px; color: var(--text-2); font-size: 12px; user-select: text; }
 
 /* ---------- compose */
 .compose { max-width: 820px; margin: 0 auto; padding: 8px 24px 72px 34px; animation: enter .26s var(--ease); }

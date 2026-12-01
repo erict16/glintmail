@@ -31,4 +31,4 @@ Releases = "https://github.com/erict16/ragdoll-mail/releases"
 ragdoll = "ragdoll:main"
 
 [tool.setuptools]
-py-modules = ["ragdoll", "hmail"]
+py-modules = ["ragdoll"]

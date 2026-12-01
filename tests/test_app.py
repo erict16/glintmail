@@ -171,16 +171,16 @@ class AppServer(unittest.TestCase):
             self.assertEqual(self.api("prefs", {"folded": bad})[1]["data"]["folded"], ["@mine", "Projects"])
         self.api("prefs", {"folded": []})
 
-    def test_prefs_widths_and_sidebar(self):
-        out = self.api("prefs", {"list_width": 420, "side_width": 260, "side_hidden": True})[1]["data"]
-        self.assertEqual((out["list_width"], out["side_width"], out["side_hidden"]), (420, 260, True))
-        # not a whole number in range, or not a true/false: the saved value stays
+    def test_prefs_widths(self):
+        out = self.api("prefs", {"list_width": 420, "side_width": 260})[1]["data"]
+        self.assertEqual((out["list_width"], out["side_width"]), (420, 260))
+        # not a whole number in range: the saved value stays
         for bad in ({"list_width": "420px;color:red"}, {"list_width": 9999}, {"side_width": 1.5}, {"side_width": -3},
-                    {"side_width": True}, {"side_width": "260"}, {"side_hidden": "yes"}):
+                    {"side_width": True}, {"side_width": "260"}):
             out = self.api("prefs", bad)[1]["data"]
-            self.assertEqual((out["list_width"], out["side_width"], out["side_hidden"]), (420, 260, True))
-        out = self.api("prefs", {"side_width": 0, "side_hidden": False})[1]["data"]
-        self.assertEqual((out["side_width"], out["side_hidden"]), (0, False))
+            self.assertEqual((out["list_width"], out["side_width"]), (420, 260))
+        out = self.api("prefs", {"side_width": 0})[1]["data"]
+        self.assertEqual(out["side_width"], 0)
 
     def test_flagged_list_and_count(self):
         rows = self.api("list", {"folder": "inbox"})[1]["data"]["rows"]
@@ -249,14 +249,6 @@ class AppServer(unittest.TestCase):
         both = self.rows("inbox", unread=True, **{"from": who})
         self.assertEqual(ids(both), ids([r for r in one if r["unread"]]))
         self.assertEqual(self.rows("inbox", **{"from": "100%_nobody"}), [])   # typed text is not a pattern
-
-    def test_senders(self):
-        people = self.api("senders", {"folder": "inbox"})[1]["data"]["people"]
-        self.assertTrue(0 < len(people) <= 6)
-        seen = {r["from"]["addr"] for r in self.rows("inbox")}
-        self.assertTrue(all(p["addr"] in seen for p in people))
-        self.assertNotIn(A.R.CFG.user, [p["addr"] for p in people])
-        self.assertEqual(self.api("senders", {"folder": "scheduled"})[1]["data"]["people"], [])
 
     def test_junk_and_other_folders(self):
         fs = {f["key"]: f for f in self.api("status")[1]["data"]["folders"]}
