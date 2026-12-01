@@ -63,9 +63,6 @@ jobs:
         run: |
           python3 packaging/release_notes.py "$GITHUB_REF_NAME" > notes.md
           gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --notes-file notes.md --generate-notes --verify-tag
-      # the command alone, one file: python3 ragdoll.py (no app, any system with Python 3.10+)
-      - name: Add ragdoll.py
-        run: gh release upload "$GITHUB_REF_NAME" ragdoll.py --clobber -R "$GITHUB_REPOSITORY"
 
   mac:
     needs: [test, release]
@@ -124,19 +121,15 @@ jobs:
           $v = (Select-String -Path ragdoll.py -Pattern '^__version__ = "([^"]+)"').Matches[0].Groups[1].Value
           & "$env:RUNNER_TEMP\inno\ISCC.exe" "/DSourceDir=$PWD\dist\Ragdoll Mail" "/DAppVersion=$v" "/O$PWD" packaging/windows/ragdoll-mail.iss
           if ($LASTEXITCODE) { throw "ISCC stopped with $LASTEXITCODE" }
-      # the zip stays for a release or two, for old links (the app folder, to unpack anywhere)
-      - run: Compress-Archive -Path "dist/Ragdoll Mail" -DestinationPath ragdoll-mail-windows.zip
       - name: Add to the release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
-        run: gh release upload "$GITHUB_REF_NAME" ragdoll-mail-windows-x64-setup.exe ragdoll-mail-windows.zip --clobber -R "$GITHUB_REPOSITORY"
+        run: gh release upload "$GITHUB_REF_NAME" ragdoll-mail-windows-x64-setup.exe --clobber -R "$GITHUB_REPOSITORY"
       - if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: |
-            ragdoll-mail-windows-x64-setup.exe
-            ragdoll-mail-windows.zip
+          path: ragdoll-mail-windows-x64-setup.exe
           retention-days: 1
 
   # Off until PyPI trusted publishing is set up and the repo variable PYPI is "on"
