@@ -2300,6 +2300,7 @@ class Backend:
     # ---- mail brought in ahead of time, so opening it does not wait for the server
 
     PRE_MAX = 3 * 1024 * 1024       # a bigger mail is fetched when it is opened
+    BUILT_BYTES = 16 * 1024 * 1024  # opened mail kept ready to show again (the newest one always stays)
 
     def prefetch(self, rows):
         if self.demo or not rows:
@@ -3395,7 +3396,9 @@ class Backend:
                 if not self.demo and len(out["html"]) < 1500000:
                     with self.dblock:
                         self.built[cache_key] = out
-                        while len(self.built) > 40:
+                        # the last 40 opened, and no more than BUILT_BYTES of mail text in all
+                        while len(self.built) > 1 and (len(self.built) > 40 or sum(
+                                len(x["html"]) for x in self.built.values()) > self.BUILT_BYTES):
                             self.built.popitem(last=False)
         except BaseException:
             if back:
@@ -4550,7 +4553,10 @@ class Backend:
         if mode in ("reply", "replyall", "forward"):
             orig = R.to_msg(self.raw(a["id"]))
             out["orig"] = a["id"]
+            self.orig_mids.pop(a["id"], None)
             self.orig_mids[a["id"]] = R.hdr(orig, "Message-ID").strip()
+            while len(self.orig_mids) > 500:                # the oldest go; the page also sends orig_mid itself
+                self.orig_mids.pop(next(iter(self.orig_mids)))
             q = R.quote_block(orig, self.quote_lang())
             out["quote"] = page_html(q, cid_map(orig))
             if mode == "forward":
