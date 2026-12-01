@@ -340,7 +340,7 @@ def error_reply(e):
 
 
 def config_path():
-    return R.move_old_setup(R.env("CONFIG"))[0]
+    return R.config_path()
 
 
 def cut(m):

@@ -17,7 +17,7 @@ class Ragdoll < Formula
 
   def install
     # one file and the standard library: nothing to build
-    libexec.install "ragdoll.py", "hmail.py"
+    libexec.install "ragdoll.py"
     (bin/"ragdoll").write <<~SH
       #!/bin/sh
       exec "#{formula_opt_bin("python@3.13")}/python3.13" -I "#{libexec}/ragdoll.py" "$@"
