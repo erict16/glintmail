@@ -17,7 +17,13 @@ is filled in two passes: headers and attachment names for every mail first
                                             with no words, the filters alone choose
   list [--folder F] [the same filters] [--limit N] [--json]
                                             one folder (the inbox when none is named)
-  folders [--json]                          the folders on the server and what is indexed
+  people <words> [from:X to:X in:F since:D before:D] [--json]
+                                            the people you mail with: name, address,
+                                            how many mails, the last one
+  files <words> [from:X type:pdf filename:X in:F since:D] [--json] [--save DIR]
+                                            one row per file (not pictures in the text);
+                                            type: pdf image doc sheet slides drawing archive
+  folders [--json]                        the folders on the server and what is indexed
   thread <id> [--json]                      the whole conversation, inbox and sent
   thread <id> --full [--new] [--markdown] [--max-chars N] [--json]
                                             every mail of it with its whole text and its
@@ -1584,7 +1590,8 @@ def day_start(s, add_days=0):
 # The index's own version, kept in meta 'schema'. Raise it only when an older ragdoll could no
 # longer read the index safely; that older copy (the app or the command line, which update apart)
 # then stops with a clear message instead of reading it wrong.
-SCHEMA_VERSION = 2
+# 3: the atts table (a row per file) and the people tables; an older copy would add mail without them.
+SCHEMA_VERSION = 3
 RELEASES_PAGE = "https://github.com/erict16/ragdoll-mail/releases/latest"
 
 
@@ -1596,7 +1603,8 @@ SCHEMA = """
 create table if not exists msgs(id integer primary key, folder text, uidv integer, uid integer,
   msgid text, irt text, refs text, ts integer, frm text, to_ text, cc text, subject text,
   atts text, body text, seen int, flagged int, answered int, size int default 0,
-  has_body int default 0, fwd text default '', forwarded int default 0, unique(folder, uidv, uid));
+  has_body int default 0, fwd text default '', forwarded int default 0, att_rows int default 1,
+  unique(folder, uidv, uid));
 create index if not exists msgs_ts on msgs(ts);
 create index if not exists msgs_msgid on msgs(msgid);
 create index if not exists msgs_irt on msgs(irt);
@@ -1608,6 +1616,14 @@ create table if not exists links(ref text, id integer);
 create index if not exists links_ref on links(ref);
 create index if not exists links_id on links(id);
 create trigger if not exists msgs_unlink after delete on msgs begin delete from links where id=old.id; end;
+create table if not exists atts(msg_id integer, part text, n int, name text, type text, kind text, size int,
+  inline int, cid text);
+create index if not exists atts_msg on atts(msg_id);
+create table if not exists people(addr text primary key, name text) without rowid;
+create table if not exists pmsg(addr text, msg_id integer, role text, primary key(addr, msg_id, role)) without rowid;
+create index if not exists pmsg_msg on pmsg(msg_id);
+create trigger if not exists msgs_unfile after delete on msgs begin
+  delete from atts where msg_id=old.id; delete from pmsg where msg_id=old.id; end;
 """
 
 
@@ -1640,6 +1656,12 @@ def db():
         mark_forwarded(c)
         c.commit()
     c.execute("create index if not exists msgs_fwd on msgs(fwd)")
+    if "att_rows" not in cols:     # index version 3: a row per file, and the people of each mail
+        c.execute("alter table msgs add column att_rows int default 1")
+        c.execute("update msgs set att_rows=0 where atts!=''")     # their files come with fill_atts
+        fill_people(c)
+        c.commit()
+    c.execute("create index if not exists msgs_att_rows on msgs(att_rows) where att_rows=0")
     if not c.execute("select 1 from meta where k='charset_fix'").fetchone():
         # rows decoded before the GB18030/Big5/raw-8-bit fixes: drop them so the next sync
         # fetches them again with the right names
@@ -1825,6 +1847,205 @@ def header_row(seg):
             "size": int(size.group(1)) if size else 0, "flags": flags_of(meta)}
 
 
+# ---- files and people: a row per file of a mail (atts) and per person on a mail (people, pmsg)
+
+FILE_KINDS = {
+    "pdf": "pdf",
+    "image": "jpg jpeg png gif bmp webp heic heif tif tiff svg",
+    "doc": "doc docx docm dot dotx odt rtf txt pages wps",
+    "sheet": "xls xlsx xlsm xlsb csv ods numbers et",
+    "slides": "ppt pptx pptm pps ppsx odp key dps",
+    "drawing": "dwg dxf",
+    "archive": "zip rar 7z tar gz tgz bz2 xz",
+}
+KIND_OF_EXT = {x: k for k, v in FILE_KINDS.items() for x in v.split()}
+# what type: takes, and the plain words that also find a kind of file ("drawings" finds .dwg)
+KIND_WORDS = {**{k: k for k in FILE_KINDS}, **{k + "s": k for k in FILE_KINDS if k not in ("slides", "pdf")},
+              "pdfs": "pdf", "slide": "slides"}
+
+
+def file_kind(name, mime=""):
+    """pdf, image, doc, sheet, slides, drawing, archive, or "" by the file's name (else its type)."""
+    ext = name.rsplit(".", 1)[1].strip().lower() if "." in (name or "") else ""
+    if ext in KIND_OF_EXT:
+        return KIND_OF_EXT[ext]
+    mime = (mime or "").lower()
+    if mime.startswith("image/"):
+        return "image"
+    return {"application/pdf": "pdf", "application/zip": "archive", "application/msword": "doc",
+            "application/vnd.ms-excel": "sheet", "application/vnd.ms-powerpoint": "slides"}.get(mime, "")
+
+
+def seg_items(seg):
+    """{item name: value} of one FETCH segment (segments()), its literals each kept whole."""
+    data, k = [], 0
+    while k < len(seg):
+        p = seg[k]
+        if isinstance(p, bytes) and re.search(rb"\{\d+\}$", p) and k + 1 < len(seg):
+            data.append((p, seg[k + 1]))
+            k += 2
+        else:
+            data.append(p)
+            k += 1
+    for t in imap_parse(data):
+        if isinstance(t, list):
+            return {t[j].upper(): t[j + 1] for j in range(0, len(t) - 1, 2) if isinstance(t[j], bytes)}
+    return {}
+
+
+def bs_param(params, want):
+    """A parameter (want: b"filename" or b"name") of a BODYSTRUCTURE parameter list, its RFC 2231
+    pieces joined, decoded."""
+    if not isinstance(params, list):
+        return ""
+    whole, pieces = None, {}
+    for j in range(0, len(params) - 1, 2):
+        k, v = params[j], params[j + 1]
+        if not isinstance(k, bytes) or not isinstance(v, bytes):
+            continue
+        mo = re.fullmatch(rb"(?i)" + want + rb"(\*(\d+))?(\*)?", k)
+        if not mo:
+            continue
+        ext = bool(mo.group(1) or mo.group(3))
+        if mo.group(2) is not None:
+            pieces[int(mo.group(2))] = (v, ext or mo.group(3) is not None)
+        elif whole is None or ext:
+            whole = (v, ext)
+    if pieces:
+        whole = (b"".join(pieces[i][0] for i in sorted(pieces)), pieces[min(pieces)][1])
+    return nfc(decode_param(*whole).strip()) if whole else ""
+
+
+def bs_files(bs):
+    """The files of a mail from its BODYSTRUCTURE (imap_parse'd), in the order the mail has them:
+    [{part, name, type, size, inline, cid}]. The same parts as attachments(msg, inline=True); inline is a
+    picture the text shows (as is_inline without the body: an image with a Content-ID not marked as a
+    file, or an Exmail inline name). store_bodies sets it right once the text is in."""
+    out = []
+    low = lambda v: (v or b"").decode("ascii", "replace").lower() if isinstance(v, bytes) else ""   # noqa: E731
+
+    def walk(b, sec, top):
+        if not isinstance(b, list) or not b:
+            return
+        if isinstance(b[0], list):                  # a multipart: its children, 1, 2, ...
+            k = 0
+            for child in b:
+                if not isinstance(child, list):
+                    break
+                k += 1
+                walk(child, "%s.%d" % (sec, k) if sec else str(k), False)
+            return
+        typ = "%s/%s" % (low(b[0]), low(b[1] if len(b) > 1 else b""))
+        disp = next((x for x in b[7:] if isinstance(x, list) and x and isinstance(x[0], bytes)
+                     and low(x[0]) in ("inline", "attachment")), None)
+        how = low(disp[0]) if disp else ""
+        name = bs_param(disp[1] if disp and len(disp) > 1 else None, b"filename") or \
+            bs_param(b[2] if len(b) > 2 else None, b"name")
+        cid = low(b[3] if len(b) > 3 else None).strip().strip("<>")
+        if top and not (how == "attachment" or name or typ.split("/")[0] not in ("text", "multipart", "message")):
+            return          # a mail of one text part has no file; one that is only a file (a scan) has it
+        if not (how == "attachment" or name or typ == "message/rfc822" or cid):
+            return
+        if not name and typ == "message/rfc822":
+            env = b[7] if len(b) > 7 and isinstance(b[7], list) else []
+            subj = env[1] if len(env) > 1 and isinstance(env[1], bytes) else b""
+            name = (decode_param(subj, False).strip() or "attached mail")[:80] + ".eml"
+        image = typ.startswith("image/") or (typ == "application/octet-stream" and file_kind(name) == "image")
+        inline = bool(name and INLINE_ID.match(name)) or (bool(cid) and how != "attachment" and image)
+        try:
+            size = int(b[6] or 0) if len(b) > 6 else 0
+        except (ValueError, TypeError):
+            size = 0
+        if low(b[5] if len(b) > 5 else None) == "base64":
+            size = size * 3 // 4                    # what it is once decoded
+        out.append({"part": sec or "1", "name": nfc(name or "attachment"), "type": typ, "size": size,
+                    "inline": inline, "cid": cid})
+    try:
+        walk(bs, "", True)
+    except (IndexError, TypeError, ValueError, AttributeError):
+        pass                # a structure this does not know: what was read so far
+    return out
+
+
+def msg_files(msg):
+    """The files of a whole mail, as bs_files gives them, with inline as the reader sees it (the text's cid: links)."""
+    secs = {}
+
+    def walk(p, sec):
+        if p.is_multipart() and p.get_content_type() != "message/rfc822":
+            for k, child in enumerate(p.get_payload(), 1):
+                walk(child, "%s.%d" % (sec, k) if sec else str(k))
+        else:
+            secs[id(p)] = sec or "1"
+    walk(msg, "")
+    refs = body_refs(msg)
+    out = []
+    for p in attachments(msg, inline=True):
+        name = fname(p) or "attachment"
+        try:
+            size = len(part_bytes(p))
+        except Exception:
+            size = 0
+        out.append({"part": secs.get(id(p), ""), "name": name, "type": p.get_content_type(), "size": size,
+                    "inline": is_inline(p, refs), "cid": (p.get("Content-ID") or "").strip().strip("<>").lower()})
+    return out
+
+
+def index_files(c, msg_id, files):
+    """The atts rows of one mail (replacing any). n numbers its files that are not pictures in the text,
+    as the reader lists them (the app's file_parts): the reader's i."""
+    c.execute("delete from atts where msg_id=?", (msg_id,))
+    n = 0
+    for f in files:
+        c.execute("insert into atts(msg_id, part, n, name, type, kind, size, inline, cid) values(?,?,?,?,?,?,?,?,?)",
+                  (msg_id, f["part"], -1 if f["inline"] else n, f["name"], f["type"], file_kind(f["name"], f["type"]),
+                   f["size"], int(bool(f["inline"])), f["cid"]))
+        if not f["inline"]:
+            n += 1
+    c.execute("update msgs set att_rows=1 where id=? and att_rows=0", (msg_id,))
+
+
+def shown_pictures(c, msg_id, html):
+    """The text is in: a picture it shows (its cid: link) is not a file, whatever the header said."""
+    refs = {r.lower() for r in cid_refs(html)}
+    if not refs:
+        return
+    rows = c.execute("select rowid, cid, kind, type, inline from atts where msg_id=? order by rowid", (msg_id,)).fetchall()
+    if not any(not r["inline"] and r["cid"] in refs and (r["kind"] == "image" or r["type"] == "application/octet-stream")
+               for r in rows):
+        return
+    n = 0
+    for r in rows:
+        inline = r["inline"] or (r["cid"] in refs and (r["kind"] == "image" or r["type"] == "application/octet-stream"))
+        c.execute("update atts set inline=?, n=? where rowid=?", (int(bool(inline)), -1 if inline else n, r["rowid"]))
+        if not inline:
+            n += 1
+
+
+def clean_name(n, addr):
+    """A display name worth keeping for a person: not an address, not garbled."""
+    n = one_line(n or "").strip().strip("'\"").strip()
+    if not n or "�" in n or "@" in n or n.lower() == addr:
+        return ""
+    return nfc(n)[:200]
+
+
+def index_people(c, msg_id, frm, to_, cc):
+    """The people of one mail: who it is from (f), who it went to (t)."""
+    for role, value in (("f", frm), ("t", to_), ("t", cc)):
+        for n, a in addrs(value):
+            a = a.strip()[:320]
+            c.execute("insert into people(addr, name) values(?, ?) on conflict(addr) do update set "
+                      "name=excluded.name where people.name='' and excluded.name!=''", (a, clean_name(n, a)))
+            c.execute("insert or ignore into pmsg(addr, msg_id, role) values(?,?,?)", (a, msg_id, role))
+
+
+def fill_people(c):
+    """Index version 3: the people of the mail already in the index (no server needed)."""
+    for r in c.execute("select id, frm, to_, cc from msgs").fetchall():
+        index_people(c, r["id"], r["frm"], r["to_"], r["cc"])
+
+
 def sync_headers(m, c, folder, full_flags=False, workers=1, held=None, deep=False):
     """New mail headers, flags and deletions for one folder. Returns new row count.
     held(folder, since) -> {uid: {"seen": 1, ...}}: flags the caller has changed that the server may
@@ -1880,6 +2101,8 @@ def sync_headers(m, c, folder, full_flags=False, workers=1, held=None, deep=Fals
                 if cur.rowcount:
                     c.execute("insert into fts(rowid,subject,frm,to_,atts,body) values(?,?,?,?,?,'')",
                               (cur.lastrowid, h["subject"], h["frm"], h["to_"] + " " + h["cc"], h["atts"]))
+                    index_files(c, cur.lastrowid, bs_files(seg_items(seg).get(b"BODYSTRUCTURE")))
+                    index_people(c, cur.lastrowid, h["frm"], h["to_"], h["cc"])
             c.commit()
             done += len(segs)
             print("  %s headers: %d/%d" % (folder, done, len(new)), file=sys.stderr)
@@ -2035,12 +2258,70 @@ def store_bodies(c, folder, got):
         if not r:
             continue
         try:
-            text = body_text(to_msg(raw))[:CFG.body_chars] if raw else ""
+            msg = to_msg(raw) if raw else None
+            text = body_text(msg)[:CFG.body_chars] if raw else ""
+            if raw:
+                shown_pictures(c, r["id"], bodies(msg)[1])
         except Exception:       # one odd mail must not stop every later search
             text = ""
         c.execute("update msgs set body=?, has_body=1 where id=?", (text, r["id"]))
         c.execute("update fts set body=? where rowid=?", (text, r["id"]))
     c.commit()
+
+
+ATTS_BATCH = 200    # mails per FETCH of their BODYSTRUCTURE alone: a kilobyte or two each
+
+
+def atts_todo(c, limit=2000):
+    """{folder: [(uid, uidv, id)]} of mail indexed before index version 3 whose files are not read yet, newest first."""
+    by = {}
+    for r in c.execute("select id, folder, uidv, uid from msgs where att_rows=0 order by ts desc limit ?", (limit,)):
+        by.setdefault(r["folder"], []).append((r["uid"], r["uidv"], r["id"]))
+    return by
+
+
+def fill_atts_on(m, c, folder, rows):
+    """The files of these mails (atts_todo's rows of one folder), from their BODYSTRUCTURE on the server, a
+    batch per FETCH. A mail the server no longer has, or a folder that is gone, is let be: the next sync
+    drops it. Returns how many mails were done."""
+    try:
+        uidv = use(m, folder)
+    except LookupError:
+        uidv = None
+    got = {}
+    want = [u for u, v, i in rows if v == uidv]
+    for k in range(0, len(want), ATTS_BATCH):
+        typ, data = m.uid("FETCH", ",".join(map(str, want[k:k + ATTS_BATCH])), "(UID BODYSTRUCTURE)")
+        for seg in segments(data):
+            uid = seg_uid(seg)
+            bs = seg_items(seg).get(b"BODYSTRUCTURE")
+            if uid is not None and isinstance(bs, list):
+                got[uid] = bs_files(bs)
+    for u, v, i in rows:
+        if u in got and v == uidv:
+            index_files(c, i, got[u])
+        else:
+            c.execute("update msgs set att_rows=1 where id=?", (i,))
+    c.commit()
+    return len(rows)
+
+
+def fill_atts(c, quiet=False):
+    """Every mail still without its rows in atts (an index from before version 3), on one connection.
+    Each batch is kept as it is done: a stop halfway goes on from there next time."""
+    done = 0
+    todo = atts_todo(c)
+    if not todo:
+        return 0
+    left = c.execute("select count(*) from msgs where att_rows=0").fetchone()[0]
+    with session() as m:
+        while todo:
+            for f, rows in todo.items():
+                done += fill_atts_on(m, c, f, rows)
+                if not quiet:
+                    print("  files of older mail: %d/%d" % (done, left), file=sys.stderr)
+            todo = atts_todo(c)
+    return done
 
 
 def sync_bodies(c, folders, limit=None, workers=1, quiet=False):
@@ -2118,7 +2399,7 @@ def bodies_later(c, folders):
     if "unittest" in sys.modules or getattr(sys, "frozen", False):
         return
     if not c.execute("select 1 from msgs where has_body=0 and folder in (%s) limit 1"
-                     % ",".join("?" * len(folders)), folders).fetchone():
+                     % ",".join("?" * len(folders)), folders).fetchone() and             not c.execute("select 1 from msgs where att_rows=0 limit 1").fetchone():
         return
     with file_lock("bodies", wait=False) as got:
         if not got:
@@ -2139,6 +2420,7 @@ def cmd_bodies(a):
     with file_lock("bodies", wait=False) as got:
         if not got:
             return
+        fill_atts(c, quiet=True)
         for _ in range(500):
             if not sync_bodies(c, list(CFG.sync_folders), limit=150, workers=a.workers, quiet=True):
                 break
@@ -2221,6 +2503,32 @@ def add_filters(a, where, params):
         where.append("m.flagged=1")
     if getattr(a, "att", False):
         where.append("m.atts!=''")
+    for v in getattr(a, "filename", None) or []:        # filename: a file's name has it
+        where.append("m.atts like ? escape '\\'")
+        params.append(like_arg(v))
+    kinds = getattr(a, "type", None) or []
+    if kinds:                                           # type: a file of that kind (any of them)
+        ors = []
+        for v in kinds:
+            sql, ps = kind_match(v, "a")
+            ors.append("m.id in (select a.msg_id from atts a where a.inline=0 and %s)" % sql)
+            params += ps
+            # mail whose files are not read yet (fill_atts): by the names it has
+            exts = FILE_KINDS[KIND_WORDS[v]].split() if v in KIND_WORDS else [v]
+            ors.append("(m.att_rows=0 and (%s))" % " or ".join(["m.atts like ? escape '\\'"] * 2 * len(exts)))
+            for x in exts:
+                params += [like_arg("." + x)[:-1], like_arg("." + x + " | ")]
+        where.append("(" + " or ".join(ors) + ")")
+    if getattr(a, "who", None):                         # the person view: mail from or to this address
+        where.append("m.id in (select msg_id from pmsg where addr=?)")
+        params.append(a.who.strip().lower())
+
+
+def kind_match(v, t):
+    """(sql, params): a file (atts alias t) is of kind v (pdf, image, sheet...) or has the extension v."""
+    if v in KIND_WORDS:
+        return "%s.kind=?" % t, [KIND_WORDS[v]]
+    return "%s.name like ? escape '\\'" % t, [like_arg("." + v)[:-1]]
 
 
 TERM_COLS = ("subject", "frm", "to_", "cc", "atts", "body")
@@ -2284,6 +2592,174 @@ def search_total(c, words, a):
     return c.execute("select count(*) from msgs m %s" % where, params).fetchone()[0]
 
 
+# the search box's words and operators, as the app reads them and `ragdoll people` / `ragdoll files` too:
+# from: to: in: (folder:), since: after: before: until: (#118), is:unread, has:attachment, type:, filename:,
+# -word, "a phrase". A month (2026-11) or a year (2026) is its first day; for until:, its last.
+SEARCH_DAYS = {"since": "since", "after": "since", "before": "before", "until": "until"}
+SEARCH_DAY_RE = re.compile(r"(\d{4})(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?")
+
+
+def search_day(v, end=False):
+    """'2026-11-16', '2026/11/16', '2026-11' or '2026' -> '2026-11-16' (ISO), or None when it is no date."""
+    mo = SEARCH_DAY_RE.fullmatch(v or "")
+    if not mo:
+        return None
+    y, m, d = int(mo[1]), mo[2], mo[3]
+    try:
+        if d:
+            day = dt.date(y, int(m), int(d))
+        elif m:
+            day = dt.date(y, int(m), 1)
+            if end:
+                day = (day.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
+        else:
+            day = dt.date(y, 12, 31) if end else dt.date(y, 1, 1)
+    except ValueError:
+        return None
+    return day.isoformat() if 1970 <= day.year <= 9998 else None
+
+
+def parse_query(text):
+    """(words, filters) of what was typed in the search box."""
+    ns = argparse.Namespace(limit=200, offset=0, folder=None, from_=None, to=None, since=None, until=None,
+                            before=None, unread=False, att=False, not_words=[], type=[], filename=[], who=None)
+    words = []
+    for w in re.findall(r'(-"[^"]*"|\w+:"[^"]*"|"[^"]*"|\S+)', (text or "")[:500]):
+        k, _, v = w.partition(":")
+        k = k.lower()
+        v = v.strip('"').replace("\x00", "")
+        day = search_day(v, end=k == "until") if k in SEARCH_DAYS else None
+        if v and k in ("from", "to", "in", "folder"):
+            setattr(ns, {"from": "from_", "to": "to", "in": "folder", "folder": "folder"}[k], v)
+        elif day:
+            setattr(ns, SEARCH_DAYS[k], day)
+        elif v.strip() and k == "type":
+            ns.type.append(v.strip().lower().lstrip("."))
+        elif v.strip() and k == "filename":
+            ns.filename.append(v)
+        elif w.lower() in ("is:unread", "has:attachment", "has:file"):
+            ns.unread = ns.unread or w.lower() == "is:unread"
+            ns.att = ns.att or w.lower() != "is:unread"
+        elif w.startswith("-"):     # -word: mail with this word is left out; a lone dash is nothing
+            w = w[1:].strip('"').replace("\x00", "")
+            if w.strip():
+                ns.not_words.append(w)
+        else:
+            w = w.strip('"').replace("\x00", "")
+            if w.strip():
+                words.append(w)
+    return words, ns
+
+
+def query_given(words, a):
+    """Whether there is anything to search for."""
+    return bool(words) or any(getattr(a, k, None) for k in (
+        "folder", "from_", "to", "since", "until", "before", "unread", "att", "not_words", "type", "filename", "who"))
+
+
+def word_match(t, cols):
+    """(sql, params): one of these columns has t; any case for letters."""
+    t = nfc(t.replace("\x00", ""))[:MAX_TERM]
+    if t.isascii():         # LIKE: case does not matter for ASCII letters
+        return "(" + " or ".join("%s like ? escape '\\'" % k for k in cols) + ")", [like_arg(t)] * len(cols)
+    forms = sorted({t, t.lower(), t.upper(), t[:1].upper() + t[1:].lower()})
+    return ("(" + " or ".join("instr(%s, ?) > 0" % k for k in cols for _ in forms) + ")",
+            [f for _ in cols for f in forms])
+
+
+def other_filters(a, drop):
+    """The filters of a, without the ones named in drop (they mean something else here)."""
+    return argparse.Namespace(**{k: (None if k in drop else v) for k, v in vars(a).items()})
+
+
+def search_people(c, words, a, limit=50, offset=0):
+    """The people whose name or address has any of the words (more of them first), then the ones you wrote to,
+    then the latest. from:x / to:x: a person matching x who sent you mail / you wrote to; then the words only
+    rank. The other filters (in:, dates, is:unread) pick the mail counted. Never you, nor no-reply senders."""
+    terms = [w for w in words[:MAX_TERMS] if w.strip()]
+    hits, params = [], []
+    for t in terms:
+        sql, ps = word_match(t, ("p.name", "p.addr"))
+        hits.append(sql)
+        params += ps
+    need, need_ps, having = [], [], []
+    for key, role in (("from_", "sends"), ("to", "gets")):
+        v = getattr(a, key, None)
+        if v:
+            sql, ps = word_match(v, ("p.name", "p.addr"))
+            need.append(sql)
+            need_ps += ps
+            having.append(role + ">0")
+    if not hits and not need:
+        return []
+    score = " + ".join(hits) if hits else "0"
+    where = list(need) + ([] if need else ["(" + " or ".join(hits) + ")"])
+    where_ps = need_ps + ([] if need else list(params))
+    for t in (getattr(a, "not_words", None) or [])[:MAX_TERMS]:
+        if t.strip():
+            sql, ps = word_match(t, ("p.name", "p.addr"))
+            where.append("not " + sql)
+            where_ps += ps
+    me = (CFG.user or "").strip().lower()
+    where += ["p.addr!=?"] + ["p.addr not like ?"] * 4
+    where_ps += [me, "%noreply%", "%no-reply%", "%mailer-daemon%", "%notification%"]
+    mail_where, mail_ps = [], []
+    add_filters(other_filters(a, ("from_", "to", "who")), mail_where, mail_ps)
+    sql = ("with hit as (select p.addr, p.name, %s score from people p where %s) "
+           "select h.addr, h.name, h.score, count(distinct m.id) n, max(m.ts) last, "
+           "count(distinct case when m.folder=? then m.id end) sent, max(x.role='f') sends, max(x.role='t') gets "
+           "from hit h join pmsg x on x.addr=h.addr join msgs m on m.id=x.msg_id %s group by h.addr %s "
+           "order by h.score desc, sent>0 desc, last desc, h.addr limit ? offset ?"
+           % (score, " and ".join(where), ("where " + " and ".join(mail_where)) if mail_where else "",
+              ("having " + " and ".join(having)) if having else ""))
+    return c.execute(sql, params + where_ps + [CFG.folders.get("sent") or ""] + mail_ps + [limit, max(0, offset)]).fetchall()
+
+
+def person_out(r):
+    return {"name": r["name"] or "", "addr": r["addr"], "mails": r["n"], "sent": r["sent"], "last": r["last"]}
+
+
+def search_files(c, words, a, limit=100, offset=0):
+    """One row per file (not the pictures a mail's text shows), newest mail first. Each word is in the file's
+    name or its sender, or is a kind of file (pdf, drawings...); filename: is in the name only; type: a kind or
+    an extension; the other filters as in mail search (junk only with in:junk)."""
+    where, params = ["a.inline=0"], []
+    for t in [w for w in words[:MAX_TERMS] if w.strip()]:
+        sql, ps = word_match(t, ("a.name", "m.frm"))
+        if t.lower() in KIND_WORDS:
+            sql, ps = "(%s or a.kind=?)" % sql, ps + [KIND_WORDS[t.lower()]]
+        where.append(sql)
+        params += ps
+    for t in (getattr(a, "filename", None) or [])[:MAX_TERMS]:
+        sql, ps = word_match(t, ("a.name",))
+        where.append(sql)
+        params += ps
+    for t in (getattr(a, "not_words", None) or [])[:MAX_TERMS]:
+        if t.strip():
+            sql, ps = word_match(t, ("a.name",))
+            where.append("not " + sql)
+            params += ps
+    kinds = getattr(a, "type", None) or []
+    if kinds:
+        ors = [kind_match(v, "a") for v in kinds]
+        where.append("(" + " or ".join(x[0] for x in ors) + ")")
+        params += [p for x in ors for p in x[1]]
+    add_filters(other_filters(a, ("type", "filename", "att")), where, params)
+    return c.execute("select a.msg_id, a.part, a.n, a.name, a.type, a.kind, a.size, m.folder, m.uid, m.ts, m.frm, "
+                     "m.subject, m.size msize, m.uidv from atts a join msgs m on m.id=a.msg_id where %s "
+                     "order by m.ts desc, m.id desc, a.n limit ? offset ?" % " and ".join(where),
+                     params + [limit, max(0, offset)]).fetchall()
+
+
+def file_out(r):
+    f = addrs(r["frm"])
+    n, ad = f[0] if f else ("", "")
+    return {"id": make_id(r["folder"], r["uid"]), "folder": CFG.short(r["folder"]), "i": r["n"], "part": r["part"],
+            "name": r["name"], "type": mimetypes.guess_type(r["name"])[0] or r["type"], "kind": r["kind"] or "",
+            "size": r["size"], "from": {"name": n, "addr": ad}, "ts": r["ts"], "subject": r["subject"] or "",
+            "program": is_program(r["name"])}
+
+
 # ------------------------------------------------------------------ read commands
 
 def cmd_status(a):
@@ -2323,6 +2799,9 @@ def cmd_sync(a):
                     print("  %s: connection dropped (%s), retrying" % (f, e), file=sys.stderr)
         c.execute("insert or replace into meta values('last_sync', ?)", (str(int(time.time())),))
         c.commit()
+    with file_lock("bodies", wait=False) as got:
+        if got:                 # else the app (or a background ragdoll) is at it
+            fill_atts(c)
     if a.bodies:
         with file_lock("bodies", wait=True):
             n = sync_bodies(c, folders, limit=None, workers=a.workers)
@@ -2342,6 +2821,101 @@ def cmd_search(a):
         if missing:
             print("(%d older mails are searchable by subject, people and attachment names only; "
                   "their bodies are still being indexed)" % missing, file=sys.stderr)
+
+
+def query_args(a):
+    """(words, filters) of `ragdoll people` / `ragdoll files`: the search box's operators in the words
+    (from:hoa type:pdf ...), and the flags `search` takes."""
+    words, ns = parse_query(" ".join('"%s"' % w if " " in w and '"' not in w else w for w in a.words))
+    for k in ("from_", "to", "since", "until", "folder"):
+        if getattr(a, k, None):
+            setattr(ns, k, getattr(a, k))
+    ns.unread = ns.unread or getattr(a, "unread", False)
+    if getattr(a, "type", None):
+        ns.type.append(a.type.strip().lower().lstrip("."))
+    return words, ns
+
+
+def files_note(c):
+    n = c.execute("select count(*) from msgs where att_rows=0").fetchone()[0]
+    if n:
+        print("(the files of %d older mails are still being read from the server)" % n, file=sys.stderr)
+
+
+def cmd_people(a):
+    words, ns = query_args(a)
+    if not words and not ns.from_ and not ns.to:
+        die("give a name or part of an address (and filters: from:, to:, in:, since:, before:)")
+    c = db() if a.no_sync else quick_sync(CFG.folder(ns.folder) if ns.folder else None)
+    rows = search_people(c, words, ns, limit=a.limit)
+    if a.json:
+        print(json.dumps([dict(person_out(r), last=local_time(r["last"])) for r in rows], ensure_ascii=False, indent=1))
+        return
+    for r in rows:
+        print("%-28s %-40s %5d mails  last %s" % ((r["name"] or "")[:28], r["addr"], r["n"], local_time(r["last"])))
+    if not rows:
+        print("(nobody found)")
+
+
+def mail_files(msg):
+    """A whole mail's files the way the reader lists them: not the pictures its text shows."""
+    refs = body_refs(msg)
+    return [p for p in attachments(msg, inline=True) if not is_inline(p, refs)]
+
+
+def file_part(r, m):
+    """The part of one search_files row: a big mail's part by itself, else from the whole mail (kept on disk)."""
+    want = lambda p: (fname(p) or "attachment") == r["name"]     # noqa: E731
+    if r["msize"] > LIGHT_MIN and SECTION_RE.fullmatch(r["part"] or ""):
+        with contextlib.suppress(Exception):
+            p = fetch_part(m(), r["folder"], r["uid"], r["part"])
+            if want(p):
+                return p
+    raw = cache_get(cache_path(r["folder"], r["uidv"], r["uid"])) if r["folder"] != CFG.folders.get("drafts") else None
+    files = mail_files(to_msg(raw or mail_raw(r["folder"], r["uid"], m())))
+    if 0 <= r["n"] < len(files) and want(files[r["n"]]):
+        return files[r["n"]]
+    return next((p for p in files if want(p)), None)
+
+
+def cmd_files(a):
+    words, ns = query_args(a)
+    if not query_given(words, ns):
+        die("give a word of the file name or a filter (from:, to:, in:, type:, filename:, since:, before:)")
+    c = db() if a.no_sync else quick_sync(CFG.folder(ns.folder) if ns.folder else None)
+    rows = search_files(c, words, ns, limit=a.limit)
+    out = [dict(file_out(r), date=local_time(r["ts"])) for r in rows]
+    if a.save and rows:
+        folder = os.path.expanduser(a.save)
+        os.makedirs(folder, exist_ok=True)
+        used = set()
+        with contextlib.ExitStack() as stack:
+            held = []
+            m = lambda: held[0] if held else held.append(stack.enter_context(session())) or held[0]    # noqa: E731
+            for r, d in zip(rows, out):
+                p = file_part(r, m)
+                if p is None:
+                    d["saved"] = None
+                    print("not found in the mail any more: %s (%s)" % (r["name"], d["id"]), file=sys.stderr)
+                    continue
+                path = unique_path(folder, safe_name(r["name"]), used)
+                with open(path, "wb") as f:
+                    f.write(part_bytes(p))
+                mark_downloaded(path)
+                d["saved"] = os.path.abspath(path)
+    if a.json:
+        print(json.dumps(out, ensure_ascii=False, indent=1))
+    else:
+        for r, d in zip(rows, out):
+            f = addrs(r["frm"])
+            who = (f[0][0] or f[0][1]) if f else ""
+            print("%-14s %s %-20s %s  (%s)  %s" % (d["id"], d["date"], who[:20], r["name"],
+                                                  "%d KB" % max(1, r["size"] // 1024) if r["size"] else "?", r["subject"] or ""))
+            if d.get("saved"):
+                print("  saved %s" % d["saved"])
+        if not rows:
+            print("(no file found)")
+    files_note(c)
 
 
 def cmd_list(a):
@@ -4364,6 +4938,24 @@ def parser():
         p.add_argument("--since")
         p.add_argument("--unread", action="store_true")
         p.add_argument("--limit", type=int, default=20)
+        p.add_argument("--json", action="store_true")
+        p.add_argument("--no-sync", action="store_true")
+        p.set_defaults(fn=fn)
+    for name, fn in (("people", cmd_people), ("files", cmd_files)):
+        p = sp.add_parser(name, help="find people you mail with" if name == "people" else
+                          "find files in mail (one row per file); --save DIR saves them")
+        p.add_argument("words", nargs="*", help="words, and from: to: in: since: before: until: is:unread"
+                       + (" type: filename:" if name == "files" else ""))
+        p.add_argument("--from", dest="from_", help="part of the sender's name or address")
+        p.add_argument("--to", help="part of a To or Cc name or address")
+        p.add_argument("--folder", help="a short name (inbox, sent, drafts, ...) or a folder name from `folders`")
+        p.add_argument("--since")
+        p.add_argument("--until", help="up to and including this day")
+        p.add_argument("--unread", action="store_true")
+        if name == "files":
+            p.add_argument("--type", help="pdf, image, doc, sheet, slides, drawing, archive, or an extension")
+            p.add_argument("--save", metavar="DIR", help="save the files found into DIR")
+        p.add_argument("--limit", type=int, default=20 if name == "people" else 50)
         p.add_argument("--json", action="store_true")
         p.add_argument("--no-sync", action="store_true")
         p.set_defaults(fn=fn)
