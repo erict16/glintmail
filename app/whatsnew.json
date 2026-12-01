@@ -1,67 +1,27 @@
 {
-  "version": "0.13.0",
+  "version": "0.13.1",
   "sections": [
     {
       "items": [
         {
-          "en": "Search now finds people and files too. Pick All, Mail, People or Files under the search box. Open and save a file straight from the list.",
-          "zh-Hans": "搜索现在也能找人和文件了。在搜索框下面选“全部”“邮件”“联系人”或“文件”。文件可以直接在列表里打开和保存。",
-          "zh-Hant": "搜尋現在也能找人和檔案了。在搜尋框下方選「全部」「郵件」「聯絡人」或「檔案」。檔案可以直接在清單裡開啟和儲存。",
-          "ja": "検索で人とファイルも見つかるようになりました。検索ボックスの下で「すべて」「メール」「連絡先」「ファイル」を選べます。ファイルは一覧から直接開いたり保存したりできます。",
-          "ko": "이제 검색으로 사람과 파일도 찾을 수 있습니다. 검색창 아래에서 '전체', '메일', '사람', '파일'을 고르세요. 파일은 목록에서 바로 열고 저장할 수 있습니다.",
-          "es": "La búsqueda ahora también encuentra personas y archivos. Elige Todo, Correo, Personas o Archivos bajo el cuadro de búsqueda. Abre y guarda un archivo directamente desde la lista.",
-          "fr": "La recherche trouve maintenant aussi les personnes et les fichiers. Choisissez Tout, E-mails, Personnes ou Fichiers sous le champ de recherche. Ouvrez et enregistrez un fichier directement depuis la liste.",
-          "de": "Die Suche findet jetzt auch Personen und Dateien. Wählen Sie unter dem Suchfeld Alle, E-Mails, Personen oder Dateien. Dateien lassen sich direkt aus der Liste öffnen und speichern."
+          "en": "New mail shows up with its first lines right away, instead of a few seconds later.",
+          "zh-Hans": "新邮件一到，列表里的预览文字就一起出现，不再晚几秒。",
+          "zh-Hant": "新郵件一到，清單裡的預覽文字就一起出現，不再晚幾秒。",
+          "ja": "新しいメールは、一覧のプレビューの文と一緒にすぐ表示されます。数秒待つことはなくなりました。",
+          "ko": "새 메일이 오면 목록의 미리보기 글도 바로 함께 보입니다. 몇 초씩 늦지 않습니다.",
+          "es": "El correo nuevo aparece con sus primeras líneas al instante, no unos segundos después.",
+          "fr": "Un nouvel e-mail s'affiche tout de suite avec ses premières lignes, et non plus quelques secondes après.",
+          "de": "Neue Mail erscheint sofort mit ihren ersten Zeilen, nicht erst ein paar Sekunden später."
         },
         {
-          "en": "Print a mail, or save it as a PDF: press Ctrl+P (⌘P on a Mac) or the printer button. You see a preview first, and only the mail is printed.",
-          "zh-Hans": "可以打印邮件，或存成 PDF：按 Ctrl+P（Mac 上是 ⌘P）或点打印按钮。先能看到预览，打出来的只有这封邮件。",
-          "zh-Hant": "可以列印郵件，或存成 PDF：按 Ctrl+P（Mac 上是 ⌘P）或點列印按鈕。會先看到預覽，印出來的只有這封郵件。",
-          "ja": "メールを印刷したり PDF に保存したりできます。Ctrl+P（Mac では ⌘P）か印刷ボタンを押してください。先にプレビューが表示され、印刷されるのはそのメールだけです。",
-          "ko": "메일을 인쇄하거나 PDF로 저장할 수 있습니다. Ctrl+P(Mac에서는 ⌘P)나 인쇄 버튼을 누르세요. 먼저 미리보기가 나오고, 그 메일만 인쇄됩니다.",
-          "es": "Imprime un correo o guárdalo como PDF: pulsa Ctrl+P (⌘P en Mac) o el botón de imprimir. Primero ves una vista previa, y solo se imprime el correo.",
-          "fr": "Imprimez un e-mail ou enregistrez-le en PDF : appuyez sur Ctrl+P (⌘P sur Mac) ou sur le bouton d'impression. Vous voyez d'abord un aperçu, et seul l'e-mail est imprimé.",
-          "de": "E-Mails drucken oder als PDF speichern: Strg+P (⌘P auf dem Mac) oder die Drucktaste. Sie sehen zuerst eine Vorschau, und gedruckt wird nur die E-Mail."
-        },
-        {
-          "en": "When you reply to or forward a mail, it is marked as read, also when your AI agent does it from the command line.",
-          "zh-Hans": "回复或转发一封邮件后，这封邮件会自动标为已读。AI 助手用命令行回复时也一样。",
-          "zh-Hant": "回覆或轉寄一封郵件後，這封郵件會自動標為已讀。AI 助理用命令列回覆時也一樣。",
-          "ja": "メールに返信または転送すると、そのメールは既読になります。AI エージェントがコマンドラインで返信した場合も同じです。",
-          "ko": "메일에 답장하거나 전달하면 그 메일이 읽음으로 표시됩니다. AI 에이전트가 명령줄로 답장할 때도 마찬가지입니다.",
-          "es": "Al responder o reenviar un correo, se marca como leído, también cuando lo hace tu agente de IA desde la línea de comandos.",
-          "fr": "Quand vous répondez à un e-mail ou le transférez, il est marqué comme lu, aussi quand votre agent IA le fait en ligne de commande.",
-          "de": "Wenn Sie auf eine E-Mail antworten oder sie weiterleiten, wird sie als gelesen markiert, auch wenn Ihr KI-Agent das über die Befehlszeile tut."
-        },
-        {
-          "en": "On Windows, the app no longer uses more and more memory as you open mails.",
-          "zh-Hans": "Windows 上，打开的邮件越多占用内存越大的问题修好了。",
-          "zh-Hant": "Windows 上，開啟的郵件越多佔用記憶體越大的問題修好了。",
-          "ja": "Windows で、メールを開くたびにメモリの使用量が増えていく問題を直しました。",
-          "ko": "Windows에서 메일을 열수록 메모리 사용량이 계속 늘어나던 문제를 고쳤습니다.",
-          "es": "En Windows, la app ya no usa cada vez más memoria a medida que abres correos.",
-          "fr": "Sous Windows, l'app n'utilise plus de plus en plus de mémoire à mesure que vous ouvrez des e-mails.",
-          "de": "Unter Windows braucht die App nicht mehr immer mehr Arbeitsspeicher, je mehr E-Mails Sie öffnen."
-        },
-        {
-          "en": "The ragdoll command now works without the app, on Mac, Windows and Linux: install it with one line, then sign in with ragdoll setup.",
-          "zh-Hans": "ragdoll 命令行现在不装 App 也能用，支持 Mac、Windows 和 Linux：一行命令装好，再用 ragdoll setup 登录。",
-          "zh-Hant": "ragdoll 命令列現在不裝 App 也能用，支援 Mac、Windows 和 Linux：一行指令裝好，再用 ragdoll setup 登入。",
-          "ja": "ragdoll コマンドがアプリなしで使えるようになりました（Mac、Windows、Linux）。1 行でインストールし、ragdoll setup でサインインします。",
-          "ko": "이제 ragdoll 명령은 앱 없이도 Mac, Windows, Linux에서 작동합니다. 한 줄로 설치하고 ragdoll setup으로 로그인하세요.",
-          "es": "El comando ragdoll ya funciona sin la app, en Mac, Windows y Linux: instálalo con una línea y luego inicia sesión con ragdoll setup.",
-          "fr": "La commande ragdoll fonctionne maintenant sans l'app, sur Mac, Windows et Linux : installez-la en une ligne, puis connectez-vous avec ragdoll setup.",
-          "de": "Der Befehl ragdoll funktioniert jetzt ohne die App, auf Mac, Windows und Linux: mit einer Zeile installieren, dann mit ragdoll setup anmelden."
-        },
-        {
-          "en": "The first start after this update takes a few extra seconds while search learns your people and files.",
-          "zh-Hans": "更新后第一次打开会多等几秒，搜索要先整理一遍联系人和文件。",
-          "zh-Hant": "更新後第一次開啟會多等幾秒，搜尋要先整理一遍聯絡人和檔案。",
-          "ja": "更新後の最初の起動は、検索が連絡先とファイルを整理するため数秒長くかかります。",
-          "ko": "업데이트 후 처음 시작할 때는 검색이 사람과 파일을 정리하느라 몇 초 더 걸립니다.",
-          "es": "El primer inicio tras esta actualización tarda unos segundos más mientras la búsqueda aprende tus personas y archivos.",
-          "fr": "Le premier démarrage après cette mise à jour prend quelques secondes de plus, le temps que la recherche apprenne vos personnes et fichiers.",
-          "de": "Der erste Start nach diesem Update dauert ein paar Sekunden länger, während die Suche Ihre Personen und Dateien erfasst."
+          "en": "After an update from inside the app, what's new is shown only once: before the update. Afterwards a short note says it worked.",
+          "zh-Hans": "在 App 里更新后，更新内容只显示一次：更新前。更新完只有一句话告诉你更新好了。",
+          "zh-Hant": "在 App 裡更新後，更新內容只顯示一次：更新前。更新完只有一句話告訴你更新好了。",
+          "ja": "アプリ内で更新したとき、新機能の説明は更新前に一度だけ表示されます。更新後は、うまくいったことを短く知らせるだけです。",
+          "ko": "앱 안에서 업데이트하면 새 기능 안내는 업데이트 전에 한 번만 보입니다. 업데이트 후에는 잘 됐다는 짧은 안내만 나옵니다.",
+          "es": "Al actualizar desde la app, las novedades se muestran una sola vez: antes de actualizar. Después, una nota breve confirma que funcionó.",
+          "fr": "Après une mise à jour depuis l'app, les nouveautés ne s'affichent qu'une fois : avant la mise à jour. Ensuite, une courte note confirme qu'elle a réussi.",
+          "de": "Bei einem Update in der App sieht man die Neuerungen nur einmal: vor dem Update. Danach sagt ein kurzer Hinweis, dass es geklappt hat."
         }
       ]
     }

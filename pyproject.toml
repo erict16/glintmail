@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ragdoll-mail"
-version = "0.13.0"
+version = "0.13.1"
 description = "Your IMAP mailbox from the terminal, for you and AI agents: local search, reply drafts, checks before sending"
 readme = "packaging/pypi.md"
 requires-python = ">=3.10"
