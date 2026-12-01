@@ -46,10 +46,10 @@ the `ragdoll` command.
 `packaging/windows/`: the Inno Setup script (`ragdoll-mail.iss`), its Chinese words (`zh-Hans.isl`), the
 pictures in the app's look (`make_installer_art.py`, made in the build) and the pinned Inno Setup version
 (`installer.json`, with its SHA-256). The build makes `ragdoll-mail-windows-x64-setup.exe` for each release;
-the app updates itself with it. The zip stays beside it for a release or two.
+the app updates itself with it.
 
-The setup is not signed yet, so Windows SmartScreen asks once ("More info", then "Run anyway"), as the zip
-does. Free signing for open source exists (SignPath Foundation, Azure Trusted Signing): a separate decision.
+The setup is not signed yet, so Windows SmartScreen asks once ("More info", then "Run anyway").
+Free signing for open source exists (SignPath Foundation, Azure Trusted Signing): a separate decision.
 
 ## PyPI (the command line only)
 

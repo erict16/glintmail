@@ -116,7 +116,7 @@ ragdoll sync
 
 `setup` asks for your address and password, finds the servers, tests them and saves everything. The password goes into the Mac Keychain, Windows Credential Manager or the Linux keyring. To update later, run the same install line again.
 
-Other ways: `pipx install ragdoll-mail`, `brew install erict16/tap/ragdoll`, or download `ragdoll.py` from the [latest release](https://github.com/erict16/ragdoll-mail/releases/latest) and run `python3 ragdoll.py`.
+Other ways: `pipx install ragdoll-mail`, or `brew install erict16/tap/ragdoll` on a Mac.
 
 ## How it compares
 

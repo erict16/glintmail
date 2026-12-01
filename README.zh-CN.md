@@ -186,7 +186,7 @@ ragdoll sync
 
 `setup` 会问你的邮箱地址和密码，自己找服务器、试登录，然后把设置存好。密码存进 Mac 钥匙串、Windows 凭据管理器或 Linux 的密钥环。以后要更新，再运行一遍同一行安装命令就行。
 
-其他装法：`pipx install ragdoll-mail`、`brew install erict16/tap/ragdoll`，或者从[最新版本](https://github.com/erict16/ragdoll-mail/releases/latest)下载 `ragdoll.py`，用 `python3 ragdoll.py` 运行。
+其他装法：`pipx install ragdoll-mail`，Mac 上也可以用 `brew install erict16/tap/ragdoll`。
 
 ## 反馈
 

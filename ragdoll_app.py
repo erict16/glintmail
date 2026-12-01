@@ -3027,6 +3027,11 @@ class Backend:
         if not ran and not configured():
             self.api_whatsnew_seen({})
             return None
+        note = self.update_note()
+        if note and note["ok"]:
+            # updated from inside the app: its update window showed this list already; a short note says it worked
+            self.api_whatsnew_seen({})
+            return None
         return own_notes()
 
     def api_whatsnew_seen(self, a):

@@ -236,6 +236,31 @@ class WhatsNew(unittest.TestCase):
         self.assertIsNone(again)
         self.assertEqual(p["ran_version"], A.__version__)
 
+    def note(self, home, to):
+        os.makedirs(os.path.join(home, "update"), exist_ok=True)
+        with open(os.path.join(home, "update", "note.json"), "w", encoding="utf-8") as f:
+            json.dump({"from": "0.0.1", "to": to, "at": int(__import__("time").time())}, f)
+
+    def run_after(self, to):
+        home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, home, True)
+        self.note(home, to)
+        with mock.patch.dict(A.R.CFG.d, {"data_dir": home}), mock.patch.object(A, "configured", lambda: True):
+            b = self.backend(home, {"ran_version": "0.0.1"})
+            return b.whatsnew(), b.update_note(), b.prefs()
+
+    def test_updated_in_the_app_the_list_is_not_shown_again(self):
+        # #143: the update window showed what's new before the restart; after it, only the short note
+        first, note, p = self.run_after(A.__version__)
+        self.assertIsNone(first)
+        self.assertTrue(note["ok"])
+        self.assertEqual(p["ran_version"], A.__version__)
+
+    def test_a_failed_update_in_the_app_changes_nothing(self):
+        first, note, _ = self.run_after("99.0.0")
+        self.assertFalse(note["ok"])
+        self.assertEqual(first, A.own_notes())
+
     def test_an_older_copy_without_the_note_counts_as_updated(self):
         first, _, _ = self.run_whatsnew({"theme": "dark"})
         self.assertEqual(first, A.own_notes())

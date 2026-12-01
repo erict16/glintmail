@@ -4699,7 +4699,7 @@ async function restartUpdate() {
     drawUpdate();
   } catch (e) { fail(e); }
 }
-// after a restart for an update: say once how it went (what's new says it when it worked)
+// after a restart for an update made in the app: say once how it went (its window showed what's new before, #143)
 function updateNote(n) {
   if (!n || S.updNote) return;
   S.updNote = true;
