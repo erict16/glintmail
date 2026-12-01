@@ -1,6 +1,8 @@
 """Offline tests: python -m unittest discover -s tests"""
 import base64, contextlib, email, io, json, os, re, shutil, sqlite3, subprocess, sys, tempfile, time, unittest
 from email import policy
+from email.message import EmailMessage
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import ragdoll  # noqa: E402
@@ -384,6 +386,22 @@ class ListMarkMove(unittest.TestCase):
 
     def row(self, folder, uid):
         return self.c.execute("select * from msgs where folder=? and uid=?", (folder, uid)).fetchone()
+
+    def test_reply_or_forward_marks_the_original_read(self):
+        reply = EmailMessage()
+        reply["Subject"], reply["In-Reply-To"] = "Re: Order 12", "<1@x>"
+        ragdoll.mark_original(self.fake, reply)
+        r = self.c.execute("select seen, answered from msgs where uid=1").fetchone()
+        self.assertEqual((r["seen"], r["answered"]), (1, 1))
+        self.assertIn(("uid", "STORE", "1", "+FLAGS", "(\\Answered \\Seen)"), self.fake.calls)
+        fw = EmailMessage()
+        fw["Subject"] = "Fw: You won"
+        fw.set_content("---------- Forwarded message ----------")
+        with mock.patch.object(ragdoll, "forward_source", lambda m: "<4@x>"):
+            ragdoll.mark_original(self.fake, fw)
+        r = self.c.execute("select seen, forwarded from msgs where uid=4").fetchone()
+        self.assertEqual((r["seen"], r["forwarded"]), (1, 1))
+        self.assertIn(("uid", "STORE", "4", "+FLAGS", "(\\Seen)"), self.fake.calls)
 
     def test_search_needs_a_word_or_a_filter(self):
         with self.assertRaises(SystemExit) as e:

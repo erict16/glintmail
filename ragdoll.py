@@ -3511,23 +3511,27 @@ def send_draft(folder, uid, wait=3):
 
 
 def mark_original(m, msg):
-    """After sending: mark the mail it answers (\\Answered, on the server too, so WeCom shows it)
-    or forwards (in the index only: Exmail keeps no forwarded flag)."""
-    c = db()
+    """After sending: the mail it answers gets \\Answered and \\Seen, a mail it forwards gets \\Seen,
+    on the server too, so WeCom and the phone show it read. Forwarded is kept in the index only
+    (Exmail keeps no forwarded flag)."""
     fwd = forward_source(msg)
-    irt = "" if fwd else hdr(msg, "In-Reply-To").strip()
-    if fwd:
-        c.execute("update msgs set forwarded=1 where msgid=?", (fwd,))
-    if irt:
-        c.execute("update msgs set answered=1 where msgid=?", (irt,))
-        r = c.execute("select folder, uid from msgs where msgid=? order by ts desc limit 1", (irt,)).fetchone()
-        if r:
-            try:
-                select(m, r["folder"], readonly=False)
-                m.uid("STORE", str(r["uid"]), "+FLAGS", "(\\Answered)")
-            except Exception:
-                pass
-    c.commit()
+    mid = fwd or hdr(msg, "In-Reply-To").strip()
+    if not mid:
+        return
+    c = db()
+    try:
+        c.execute("update msgs set %s=1, seen=1 where msgid=?" % ("forwarded" if fwd else "answered"), (mid,))
+        rows = c.execute("select folder, uid from msgs where msgid=? and folder!=?",
+                         (mid, CFG.folders["drafts"])).fetchall()
+        c.commit()
+    finally:
+        c.close()
+    for r in rows:
+        try:
+            select(m, r["folder"], readonly=False)
+            m.uid("STORE", str(r["uid"]), "+FLAGS", "(\\Seen)" if fwd else "(\\Answered \\Seen)")
+        except Exception:
+            pass
 
 
 def move_uids(m, folder, uids, dest):

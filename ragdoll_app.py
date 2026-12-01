@@ -4963,9 +4963,9 @@ class Backend:
             fwd = R.forward_source(msg)
             irt = R.hdr(msg, "In-Reply-To").strip()
             if fwd:
-                self.exec("update msgs set forwarded=1 where msgid=?", (fwd,))
+                self.exec("update msgs set forwarded=1, seen=1 where msgid=?", (fwd,))
             elif irt:
-                self.exec("update msgs set answered=1 where msgid=?", (irt,))
+                self.exec("update msgs set answered=1, seen=1 where msgid=?", (irt,))
             self.bump()
             return {"sent": True, "problems_after_sending": []}
         r = R.send_draft(folder, uid)
