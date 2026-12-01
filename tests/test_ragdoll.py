@@ -403,6 +403,26 @@ class ListMarkMove(unittest.TestCase):
         self.assertEqual((r["seen"], r["forwarded"]), (1, 1))
         self.assertIn(("uid", "STORE", "4", "+FLAGS", "(\\Seen)"), self.fake.calls)
 
+    def test_new_mail_gets_its_text_in_the_same_pass(self):
+        """#145: the newest mails a sync added get their text on the sync's connection, older ones wait."""
+        after = ragdoll.max_id(self.c, "INBOX")
+        for uid in (5, 6, 7):
+            self.add("INBOX", uid, "Linh <linh@cust.vn>", "New %d" % uid)
+        self.c.execute("update msgs set has_body=0 where uid in (1, 5, 6, 7)")
+        self.c.commit()
+        asked = []
+
+        def fetch(m, folder, uids):
+            asked.append(list(uids))
+            return {u: b"Subject: x\r\n\r\nHello number %d" % u for u in uids}
+
+        with mock.patch.object(ragdoll, "fetch_bodies_on", fetch):
+            self.assertEqual(ragdoll.fetch_new_bodies(self.fake, self.c, "INBOX", after, limit=2), 2)
+            self.assertEqual(ragdoll.fetch_new_bodies(self.fake, self.c, "INBOX", ragdoll.max_id(self.c, "INBOX")), 0)
+        self.assertEqual(asked, [[7, 6]])                       # newest first, only the new ones, one call
+        self.assertIn("Hello number 7", self.row("INBOX", 7)["body"])
+        self.assertEqual([self.row("INBOX", u)["has_body"] for u in (1, 5, 6, 7)], [0, 0, 1, 1])
+
     def test_search_needs_a_word_or_a_filter(self):
         with self.assertRaises(SystemExit) as e:
             self.run_cmd("search", "--no-sync")
