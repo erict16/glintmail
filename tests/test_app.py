@@ -390,7 +390,9 @@ class AppServer(unittest.TestCase):
     def test_a_mail_is_never_shrunk(self):
         # 0.8.1 zoomed a whole mail out when one picture or table was wider than the reader: 14px text became 10px
         js = open(os.path.join(os.path.dirname(A.__file__), "app", "app.js"), encoding="utf-8").read()
-        self.assertNotIn("style.zoom", js)
+        # only the copy made for paper (#119) shrinks a table or layout wider than the page; the reader never does
+        a, b = js.index("// ---- print pure: end"), js.index("// ---------------------------------------------------------------- compose")
+        self.assertNotIn("style.zoom", js[:a] + js[b:])
         self.assertIn("img{max-width:100%!important", js)
         self.assertIn("minText(d);", js)
 
