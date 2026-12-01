@@ -1,5 +1,5 @@
 PackageIdentifier: erict16.RagdollMail
-PackageVersion: 0.13.0
+PackageVersion: 0.13.1
 InstallerType: inno
 Scope: user
 InstallModes:
@@ -12,7 +12,7 @@ Commands:
   - ragdoll
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/erict16/ragdoll-mail/releases/download/v0.13.0/ragdoll-mail-windows-x64-setup.exe
-    InstallerSha256: 8689412AF1FA9C7020291D0B99276D9A9D468BF419FA5136BA7C85DDF245F4F7
+    InstallerUrl: https://github.com/erict16/ragdoll-mail/releases/download/v0.13.1/ragdoll-mail-windows-x64-setup.exe
+    InstallerSha256: 5E03C4676BA46ACF7E212F599503A9FBD5ED67EA9049361BED65B05344F902DA
 ManifestType: installer
 ManifestVersion: 1.6.0
