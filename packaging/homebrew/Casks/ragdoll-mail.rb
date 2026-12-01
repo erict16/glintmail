@@ -2,8 +2,8 @@
 #   brew install --cask erict16/tap/ragdoll-mail
 # packaging/bump.py fills in version and sha256 from a release.
 cask "ragdoll-mail" do
-  version "0.12.1"
-  sha256 "5ab3a0dff5a2aa6df4a968bde4938bec14e3dde74f0994187e368928405d1d10"
+  version "0.13.0"
+  sha256 "11c69b9c747eb6b488f541bffa5c807e631c1609b5b53a95b0606a0b00b07638"
 
   url "https://github.com/erict16/ragdoll-mail/releases/download/v#{version}/ragdoll-mail-mac.dmg"
   name "Ragdoll Mail"
