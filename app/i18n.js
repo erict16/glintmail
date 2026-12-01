@@ -1339,3 +1339,16 @@ const MORE_H_NOTES = {
   "de": { upd_avail: "Ragdoll Mail %s ist da", upd_after: "Auf %s aktualisiert", upd_later: "Später", upd_ok: "Verstanden", upd_all: "Alle Änderungen" },
 };
 for (const [k, v] of Object.entries(MORE_H_NOTES)) Object.assign(LANGS[k], v);
+
+// print a mail, or save it as a PDF from the system's print dialog (#119)
+const MORE_I_PRINT = {
+  "en": { print: "Print", pr_from: "From", pr_atts: "Attachments" },
+  "zh-Hans": { print: "打印", pr_from: "发件人", pr_atts: "附件" },
+  "zh-Hant": { print: "列印", pr_from: "寄件者", pr_atts: "附件" },
+  "ja": { print: "印刷", pr_from: "差出人", pr_atts: "添付ファイル" },
+  "ko": { print: "인쇄", pr_from: "보낸 사람", pr_atts: "첨부 파일" },
+  "es": { print: "Imprimir", pr_from: "De", pr_atts: "Adjuntos" },
+  "fr": { print: "Imprimer", pr_from: "De", pr_atts: "Pièces jointes" },
+  "de": { print: "Drucken", pr_from: "Von", pr_atts: "Anhänge" },
+};
+for (const [k, v] of Object.entries(MORE_I_PRINT)) Object.assign(LANGS[k], v);
