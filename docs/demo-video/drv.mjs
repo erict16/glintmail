@@ -6,6 +6,10 @@ const CH = process.env.CHROME || (process.platform === "win32"
   ? `${process.env.LOCALAPPDATA}/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-win64/chrome-headless-shell.exe`
   : `${process.env.HOME}/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell`);
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// a value written into page code as a JS literal: JSON, with the characters that could end a script or a line escaped
+const ESC = String.fromCharCode(92) + "u";
+const UNSAFE = new RegExp("[<>/" + String.fromCharCode(0x2028, 0x2029) + "]", "g");
+export const lit = (v) => JSON.stringify(v).replace(UNSAFE, (c) => ESC + c.charCodeAt(0).toString(16).padStart(4, "0"));
 export async function launch({ width = 1280, height = 800, dpr = 2, theme = "light", lang, transparent } = {}) {
   const port = 20000 + Math.floor(Math.random() * 20000);
   const args = ["--headless", `--remote-debugging-port=${port}`, "--hide-scrollbars", `--force-device-scale-factor=${dpr}`,
@@ -23,11 +27,11 @@ export async function launch({ width = 1280, height = 800, dpr = 2, theme = "lig
     } catch {}
   }
   await new Promise((r) => ws.addEventListener("open", r));
-  let id = 0; const waiting = new Map(); const handlers = {};
+  let id = 0; const waiting = new Map(); const handlers = new Map();
   ws.addEventListener("message", (m) => {
     const d = JSON.parse(m.data);
     if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); }
-    else if (d.method && handlers[d.method]) handlers[d.method](d.params);
+    else if (d.method && handlers.has(d.method)) handlers.get(d.method)(d.params);
   });
   const send = (method, params = {}) => new Promise((r) => { const n = ++id; waiting.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
   const js = async (expr) => {
@@ -52,7 +56,7 @@ export async function launch({ width = 1280, height = 800, dpr = 2, theme = "lig
     const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: !!clip, ...(clip ? { clip: { ...clip, scale: 1 } } : {}) });
     writeFileSync(out, Buffer.from(r.result.data, "base64"));
   };
-  D.box = async (sel) => js(`(() => { const n = document.querySelector(${JSON.stringify(sel)}); if (!n) return null; const b = n.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; })()`);
+  D.box = async (sel) => js(`(() => { const n = document.querySelector(${lit(sel)}); if (!n) return null; const b = n.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; })()`);
   // move the mouse smoothly (eased), logging positions for the drawn cursor
   D.move = async (x, y, ms = 600) => {
     const { x: x0, y: y0 } = D.mouse; const steps = Math.max(2, Math.round(ms / 16));
@@ -80,13 +84,13 @@ export async function launch({ width = 1280, height = 800, dpr = 2, theme = "lig
   // screencast: every frame saved with its time
   D.record = async (dir) => {
     mkdirSync(dir, { recursive: true }); D.frames = []; let n = 0;
-    handlers["Page.screencastFrame"] = async (p) => {
+    handlers.set("Page.screencastFrame", async (p) => {
       send("Page.screencastFrameAck", { sessionId: p.sessionId });
       if (D.t0 == null) return;
       const f = `${dir}/f${String(n++).padStart(5, "0")}.jpg`;
       writeFileSync(f, Buffer.from(p.data, "base64"));
       D.frames.push([D.now(), f]);
-    };
+    });
     D.t0 = performance.now();
     await send("Page.startScreencast", { format: "jpeg", quality: 96, maxWidth: width * dpr, maxHeight: height * dpr, everyNthFrame: 1 });
   };

@@ -1,6 +1,6 @@
 // The site's share cards (1200 x 630): node og.mjs  (from this folder; writes site/img/og.png and og-zh.png)
 // Uses docs/hero-light.png and docs/hero-zh.png (made by shots.mjs + frame.py) for the app on the right.
-import { launch, sleep } from "./drv.mjs";
+import { launch, lit, sleep } from "./drv.mjs";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
