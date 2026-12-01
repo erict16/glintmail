@@ -86,7 +86,7 @@ This installs only the command, on Homebrew's Python. It needs no Apple signatur
 
 ```
 ragdoll status
-ragdoll search PO-1234 报价 --since 2026-11-01 --att
+ragdoll search PO-1234 quotation --since 2026-11-01 --att
 ragdoll search --from jane --unread            # filters alone, no word needed
 ragdoll list --starred --limit 50
 ragdoll thread inbox:9255
@@ -116,7 +116,7 @@ ragdoll schedule --list
 
 `mark` (`--read` / `--unread`, `--star` / `--unstar`), `archive` and `move` change the server and the index together. `move --to` takes a short name (`inbox`, `archive`, `junk`) or a folder name from `ragdoll folders`. Nothing is deleted; move the mail back to undo. The trash stays behind `ragdoll trash <ids> --yes`.
 
-A reply or forward quotes the original under a header block. It is in English, Outlook style (`From:` / `Sent:` / `To:` / `Cc:` / `Subject:`), or in Chinese, Foxmail style (`发件人：` / `时间：` / `主题：` / `收件人：` / `抄送：`). `draft --lang en` or `--lang zh` picks it for one draft; `"lang": "en"` or `"zh"` in the config picks it for all. With neither, it follows the computer's language. The app uses the language set in its Settings.
+A reply or forward quotes the original under a header block. It is in English, Outlook style (`From:` / `Sent:` / `To:` / `Cc:` / `Subject:`), or in Chinese, Foxmail style. `draft --lang en` or `--lang zh` picks it for one draft; `"lang": "en"` or `"zh"` in the config picks it for all. With neither, it follows the computer's language. The app uses the language set in its Settings.
 
 `schedule` puts a draft on the app's send-later list. The app sends it at that time while it is open; if it is closed then, the mail goes out the next time it starts. `schedule <id> --cancel` keeps it as a draft.
 
@@ -129,7 +129,7 @@ When the draft is ready, the agent runs `ragdoll open drafts:12`. Ragdoll Mail c
 
 `draft` writes only the new text you give it, then adds the signature file, a quote header and the original mail (with its inline images), and saves the result in the server's Drafts folder, so it shows up in the normal mail apps. To change a draft, build it again with `--replace drafts:<old>`.
 
-`check` fails on a missing signature or quote, a lost image, an empty To or subject, the sender as a recipient, a missing required Cc (only when you set `require_cc` in the config), garbled characters (�) in names, subject, text or file names, placeholders left in the text (`[Name]`, `XXX`, `TBD`, `待定`; `--blanks-ok` to allow), text that mentions an attachment when none is attached (`--attach-ok` to allow), and email tables that will render badly.
+`check` fails on a missing signature or quote, a lost image, an empty To or subject, the sender as a recipient, a missing required Cc (only when you set `require_cc` in the config), garbled characters (�) in names, subject, text or file names, placeholders left in the text (`[Name]`, `XXX`, `TBD` and the same in Chinese; `--blanks-ok` to allow), text that mentions an attachment when none is attached (`--attach-ok` to allow), and email tables that will render badly.
 
 `send` sends a draft over SMTP with the current date, makes sure one copy is in Sent (Exmail files its own and rewrites the Message-ID as `<XXXX+id>`), deletes the draft and marks the original answered. Every sent Message-ID goes to `sent.log` in the data dir; sending the same draft again is refused, and if tidying up fails after the mail went out, the output says so instead of inviting a second send. `--replace`, `send` and `delete-draft` only touch the Drafts folder.
 
@@ -155,7 +155,7 @@ Off: `"update_check": false` in the config, or `RAGDOLL_NO_UPDATE_CHECK=1`. `RAG
 ## How search works
 
 - **One index, every part of a mail.** Subject, sender, recipients, attachment file names and the full body text, in a SQLite FTS5 trigram index.
-- **Chinese, Japanese and Korean too.** Trigrams need no word splitting, so `分接开关` or `見積` are found inside running text. Two-letter words such as `PO` or `报价` still work.
+- **Chinese, Japanese and Korean too.** Trigrams need no word splitting, so a Chinese or Japanese word is found inside running text. Two-letter words such as `PO` still work.
 - **All words must match,** with filters: `--from`, `--to`, `--since`, `--until`, `--folder`, `--unread`, `--att`. In the app: `from:jane in:sent is:unread has:attachment since:2026-11-01 before:2026-12 -newsletter`.
 - **Offline.** On a plane, on a bad hotel network, or when the server is down, search still answers from the index.
 - **The list never waits for the network.** Opening a folder takes about a millisecond; new mail comes in behind it.

@@ -433,7 +433,7 @@ LANGS.de = {
 // formatting, flags, several mails at once, keyboard shortcuts
 const MORE = {
   en: {
-    back: "Back", ok: "OK", close: "Close", font_sample: "The quick brown fox jumps over the lazy dog. 你好，世界。",
+    back: "Back", ok: "OK", close: "Close", font_sample: "The quick brown fox jumps over the lazy dog.",
     flagged: "Starred", flag: "Star", unflag: "Remove star", formatting: "Formatting", font: "Font", font_size: "Size",
     size_small: "Small", size_normal: "Normal", size_large: "Large", size_huge: "Huge",
     bold: "Bold", italic: "Italic", underline: "Underline", strike: "Strikethrough", bullets: "Bulleted list",
