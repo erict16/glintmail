@@ -562,6 +562,14 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 /* a segmented control: 2px padding + 1px border = 3px around the picked item, so its corners are 9 - 3 = 6px.
    The picked item is drawn by a thumb (app.js segmented) that slides to the next pick; until it is placed,
    the button itself carries the same look. The shadow is even all round, so the gap looks the same above and below. */
+/* the app icon picker (Settings, Appearance): four to pick from (#88) */
+.icon-pick { display: flex; flex-wrap: wrap; gap: 10px; }
+.icon-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 88px; padding: 10px 6px 8px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--raised); color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer;
+  transition: border-color .15s, box-shadow .15s, color .15s; }
+.icon-opt img { width: 56px; height: 56px; border-radius: 13px; -webkit-user-drag: none; }
+.icon-opt:hover { color: var(--text); }
+.icon-opt.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--text); font-weight: 600; }
 .seg { position: relative; display: inline-flex; padding: 2px; border-radius: 9px; background: var(--sunk); border: 1px solid var(--line); width: fit-content; }
 .seg button { position: relative; z-index: 1; height: 28px; padding: 0 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); transition: background-color .18s, color .18s, box-shadow .18s; }
 .seg button:not(.on):hover { color: var(--text); }

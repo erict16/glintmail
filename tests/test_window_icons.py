@@ -1,5 +1,6 @@
 """Offline tests for the app icon and the Windows window without a title bar."""
-import os, re, shutil, struct, sys, unittest
+import os, re, shutil, struct, sys, tempfile, threading, unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import ragdoll as R  # noqa: E402
@@ -18,11 +19,15 @@ def read(*p):
 
 
 class Icons(unittest.TestCase):
-    def test_one_icon_and_its_files(self):
-        for f in A.APP_ICON:
-            self.assertTrue(os.path.exists(os.path.join(A.STATIC, f)), f)
+    def test_each_icon_has_its_files(self):
+        for name, files in A.APP_ICONS.items():
+            for f in files:
+                self.assertTrue(os.path.exists(os.path.join(A.STATIC, f)), f)
         want = {"darwin": "logo-mac.png", "win32": "logo.ico"}.get(sys.platform, "logo.png")
-        self.assertEqual(os.path.basename(A.app_icon_file()), want)
+        self.assertEqual(os.path.basename(A.app_icon_file("classic")), want)
+        want = {"darwin": "logo-painted-mac.png", "win32": "logo-painted.ico"}.get(sys.platform, "logo-painted.png")
+        self.assertEqual(os.path.basename(A.app_icon_file("painted")), want)
+        self.assertEqual(A.app_icon_file("nonsense"), A.app_icon_file("classic"))
 
     @unittest.skipUnless(PIL, "needs Pillow")
     def test_mac_icon_on_apples_grid(self):
@@ -54,25 +59,44 @@ class Icons(unittest.TestCase):
         """app/logo.ico is what packaging/make_icons.py makes from assets/icon.png (within a step of rounding)."""
         sys.path.insert(0, os.path.join(ROOT, "packaging"))
         import make_icons
-        big = make_icons.master("assets/icon.png")
-        for n in make_icons.SIZES:
-            with PIL.open(os.path.join(A.STATIC, "logo.ico")) as im:
-                im.size = (n, n)
-                got = im.convert("RGBA").tobytes()
-            want = make_icons.sized(big, n).tobytes()
-            self.assertLessEqual(max(abs(a - b) for a, b in zip(got, want)), 3, "run python packaging/make_icons.py (%d px)" % n)
+        for src, (_win, ico) in make_icons.ICONS.items():
+            big = make_icons.master(src)
+            for n in make_icons.SIZES:
+                with PIL.open(os.path.join(ROOT, ico)) as im:
+                    im.size = (n, n)
+                    got = im.convert("RGBA").tobytes()
+                want = make_icons.sized(big, n).tobytes()
+                self.assertLessEqual(max(abs(a - b) for a, b in zip(got, want)), 3,
+                                     "run python packaging/make_icons.py (%s, %d px)" % (ico, n))
 
-    def test_no_icon_picker(self):
+    def test_the_picker_offers_every_icon(self):
+        """Settings > Appearance > App icon: the page offers the icons the app has, and its logos follow the pick."""
         js, css = read("app", "app.js"), read("app", "style.css")
-        for gone in ("icon-pick", "APP_ICONS", "logoSrc", "painted"):
-            self.assertNotIn(gone, js + css)
-        self.assertNotIn("icon", A.Backend.change_prefs.__code__.co_consts)
+        for name, (page, _mac, _ico) in A.APP_ICONS.items():
+            self.assertIn('["%s", "%s", "icon_%s"]' % (name, page, name), js)
+        self.assertIn(".icon-pick", css)
+        self.assertNotIn('src="logo.png"', js)          # every logo follows the pick (logoSrc)
+        self.assertNotIn('src: "logo.png"', js)
+
+    def test_the_pick_is_kept_and_checked(self):
+        """The pick goes into the prefs and shows at once; anything that is not an icon the app has is left out."""
+        home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, home, True)
+        b = A.Backend.__new__(A.Backend)
+        b.demo, b.preflock = False, threading.Lock()
+        shown = []
+        with mock.patch.dict(A.R.CFG.d, {"data_dir": home}), mock.patch.object(A, "set_app_icon", shown.append):
+            self.assertEqual(b.api_prefs({"icon": "painted"}).get("icon"), "painted")
+            self.assertEqual(b.api_prefs({"icon": "../evil"}).get("icon"), "painted")
+            self.assertEqual(b.api_prefs({"icon": 5}).get("icon"), "painted")
+            self.assertEqual(b.api_prefs({"icon": "classic"}).get("icon"), "classic")
+        self.assertEqual(shown, ["painted", "classic"])
 
     def test_icon_images_are_plain_bitmaps(self):
         """System.Drawing.Icon — what pywebview uses on Windows — refuses an .ico whose images are
         PNG-compressed ("Argument 'picture' must be a picture that can be used as a Icon"), and the
         app then died before its window opened. Every image in a Windows .ico is a plain bitmap."""
-        for kind, ico in (("classic", A.APP_ICON[2]),):
+        for kind, (_page, _mac, ico) in A.APP_ICONS.items():
             with open(os.path.join(A.STATIC, ico), "rb") as f:
                 data = f.read()
             count = struct.unpack_from("<H", data, 4)[0]

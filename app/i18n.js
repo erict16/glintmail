@@ -1305,6 +1305,18 @@ const MORE_H_FILTER = {
   "de": { f_to_me: "An mich", f_mentions: "Erwähnt mich", f_invite: "Besprechungseinladungen" },
 };
 for (const [k, v] of Object.entries(MORE_H_FILTER)) Object.assign(LANGS[k], v);
+// the app icon picker (Settings, Appearance)
+const MORE_I_ICON = {
+  "en": { app_icon: "App icon", icon_classic: "Classic", icon_painted: "Painted", icon_ginger: "Ginger", icon_grey: "Grey" },
+  "zh-Hans": { app_icon: "应用图标", icon_classic: "经典", icon_painted: "手绘", icon_ginger: "橘猫", icon_grey: "灰猫" },
+  "zh-Hant": { app_icon: "應用程式圖示", icon_classic: "經典", icon_painted: "手繪", icon_ginger: "橘貓", icon_grey: "灰貓" },
+  "ja": { app_icon: "アプリのアイコン", icon_classic: "クラシック", icon_painted: "手描き", icon_ginger: "茶トラ", icon_grey: "グレー" },
+  "ko": { app_icon: "앱 아이콘", icon_classic: "클래식", icon_painted: "손그림", icon_ginger: "치즈", icon_grey: "회색" },
+  "es": { app_icon: "Icono de la app", icon_classic: "Clásico", icon_painted: "Pintado", icon_ginger: "Naranja", icon_grey: "Gris" },
+  "fr": { app_icon: "Icône de l’app", icon_classic: "Classique", icon_painted: "Peint", icon_ginger: "Roux", icon_grey: "Gris" },
+  "de": { app_icon: "App-Symbol", icon_classic: "Klassisch", icon_painted: "Gemalt", icon_ginger: "Rot", icon_grey: "Grau" },
+};
+for (const [k, v] of Object.entries(MORE_I_ICON)) Object.assign(LANGS[k], v);
 
 // the app updates itself on Windows, with the release's setup.exe (#76)
 const MORE_H_INSTALL = {

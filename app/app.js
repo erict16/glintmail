@@ -2040,7 +2040,7 @@ function goBack() {
 function showEmpty() {
   S.thread = null; S.focus = null; S.sched = null; S.multi.clear();
   threadSeq++; schedSeq++;            // a mail or a scheduled one still on its way stays out of the empty pane
-  $("#pane").innerHTML = `<div class="pane-empty"><img src="logo.png" alt=""></div>`;
+  $("#pane").innerHTML = `<div class="pane-empty"><img src="${logoSrc()}" alt=""></div>`;
   renderToolbar();
 }
 
@@ -4175,8 +4175,17 @@ async function openSettings(opts) {
       const seg = segmented([["system", t("system"), "monitor"], ["light", t("light"), "sun"], ["dark", t("dark"), "moon"]], v.theme,
         (k) => { v.theme = k; applyTheme(k); api("prefs", { theme: k }).catch(() => {}); });
       const ts = segmented([13, 14, 16, 18].map((n) => [n, String(n)]), textSize(), (n) => setTextSize(n));
+      const icons = el("div", { class: "icon-pick", role: "radiogroup" });
+      const drawIcons = () => icons.replaceChildren(...APP_ICONS.map(([k, src, lab]) => {
+        const on = (PREFS.icon || "classic") === k;
+        return el("button", { class: "icon-opt" + (on ? " on" : ""), role: "radio", "aria-checked": on ? "true" : "false",
+          onclick: () => { PREFS.icon = k; showAppIcon(); drawIcons(); api("prefs", { icon: k }).catch(fail); } },
+        el("img", { src, alt: "" }), el("span", {}, t(lab)));
+      }));
+      drawIcons();
       body.append(el("h2", {}, t("appearance")), el("div", { class: "form" }, seg,
-        el("div", { class: "stack" }, el("span", { class: "lab" }, t("text_size")), ts)));
+        el("div", { class: "stack" }, el("span", { class: "lab" }, t("text_size")), ts),
+        el("div", { class: "stack" }, el("span", { class: "lab" }, t("app_icon")), icons)));
     }
   };
   async function save() {
@@ -4224,6 +4233,15 @@ const UNDO_CHOICES = [0, 5, 10, 20, 30];
 
 // a segmented control: [value, label, icon?] items; the picked one sits on a thumb that slides to the next pick
 // (the control is changed in place, never drawn again, so the slide can be seen)
+// the app icon the person picked (Settings, Appearance): the Dock or taskbar, the page's logos and its tab icon follow it
+const APP_ICONS = [["classic", "logo.png", "icon_classic"], ["painted", "logo-painted.png", "icon_painted"],
+  ["ginger", "logo-ginger.png", "icon_ginger"], ["grey", "logo-grey.png", "icon_grey"]];
+function logoSrc() { return (APP_ICONS.find(([k]) => k === PREFS.icon) || APP_ICONS[0])[1]; }
+function showAppIcon() {
+  const src = logoSrc(), fav = document.querySelector('link[rel="icon"]');
+  if (fav) fav.href = src;
+  for (const img of document.querySelectorAll(".pane-empty img, img.logo, img.upd-logo")) img.src = src;
+}
 function segmented(items, value, pick) {
   const thumb = el("span", { class: "seg-thumb", "aria-hidden": "true" });
   const seg = el("div", { class: "seg", role: "radiogroup" }, thumb);
@@ -4340,7 +4358,7 @@ function showSetup(boot = {}) {
     lang.classList.add("setup-lang");
     lang.prepend(el("span", { class: "select-lead", html: icon("languages", "small") }));
     box.replaceChildren(el("div", { class: "setup-drag pywebview-drag-region" }), lang,
-      el("div", { class: "setup-card" }, el("img", { class: "logo", src: "logo.png", alt: "" }), el("h1", {}, t("setup_title")), f));
+      el("div", { class: "setup-card" }, el("img", { class: "logo", src: logoSrc(), alt: "" }), el("h1", {}, t("setup_title")), f));
   };
   async function signIn() {
     if (busy) return;
@@ -4698,7 +4716,7 @@ function notesBox(n) {
   return box;
 }
 // the top of both windows: the app's icon and one line
-const updHead = (title) => el("div", { class: "upd-head" }, el("img", { class: "upd-logo", src: "logo.png", alt: "" }), el("h2", {}, title));
+const updHead = (title) => el("div", { class: "upd-head" }, el("img", { class: "upd-logo", src: logoSrc(), alt: "" }), el("h2", {}, title));
 const allChanges = (url) => el("button", { class: "link-btn upd-all", onclick: () => api("open_url", { url }).catch(fail) }, t("upd_all"));
 // The update window: the new version, what it brings, and one button. Homebrew, winget and a clone update from a
 // terminal (Copy); the app updates itself (Update downloads and checks the release's setup or .dmg, Restart puts it
@@ -4910,6 +4928,7 @@ function warmTyping() {
   applyTheme(b.theme);
   PREFS = b.prefs || {};
   if (!b.prefs) try { PREFS = await api("prefs", {}); } catch { /* defaults */ }
+  showAppIcon();
   setLocale(PREFS);
   if (PREFS.list_width) $("#app").style.setProperty("--list-w", PREFS.list_width + "px");
   if (PREFS.side_width) $("#app").style.setProperty("--side-pick", PREFS.side_width + "px");
