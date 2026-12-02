@@ -3165,6 +3165,8 @@ class Backend:
         # one change at a time, each on top of the one before: two at once lost the language (#61)
         with self.preflock:
             p = self.change_prefs(a)
+        if a.get("icon") in APP_ICONS:
+            set_app_icon(a["icon"])
         return p
 
     def change_prefs(self, a):
@@ -3185,6 +3187,8 @@ class Backend:
             p["undo"] = a["undo"]
         if a.get("font") in FONTS:
             p["font"] = a["font"]
+        if a.get("icon") in APP_ICONS:
+            p["icon"] = a["icon"]
         if a.get("font_size") in FONT_SIZES:
             p["font_size"] = a["font_size"]
         if a.get("text_size") in TEXT_SIZES:
@@ -5875,7 +5879,7 @@ def win_app_id():
     the app: a one-file .exe unpacks into a new temporary folder each time it starts."""
     import winreg
     icon = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "ragdoll-mail", "notice-icon.png")
-    src = os.path.join(STATIC, "logo.png")
+    src = os.path.join(STATIC, APP_ICONS[picked_icon()][0])     # the icon they picked
     with contextlib.suppress(OSError):
         if os.path.exists(src) and (not os.path.exists(icon) or os.path.getsize(icon) != os.path.getsize(src)):
             os.makedirs(os.path.dirname(icon), exist_ok=True)
@@ -6360,20 +6364,32 @@ def win_do(what):
     return {"max": bool(u32.IsZoomed(hwnd)), "frameless": WINDOW.frameless}
 
 
-# the app icon for the page, the Mac and Windows (packaging/make_icons.py makes the Windows one)
-APP_ICON = ("logo.png", "logo-mac.png", "logo.ico")
+# the app icons people pick from (Settings, Appearance, #88): the file for the page, the Mac and Windows
+# (packaging/make_icons.py makes the Windows ones). Classic is the one the app file itself is built with.
+APP_ICONS = {"classic": ("logo.png", "logo-mac.png", "logo.ico"),
+             "painted": ("logo-painted.png", "logo-painted-mac.png", "logo-painted.ico"),
+             "ginger": ("logo-ginger.png", "logo-ginger-mac.png", "logo-ginger.ico"),
+             "grey": ("logo-grey.png", "logo-grey-mac.png", "logo-grey.ico")}
+APP_ICON = APP_ICONS["classic"]
 
 
-def app_icon_file():
+def picked_icon():
+    """The app icon the person picked, "classic" until they pick another."""
+    p = WINDOW.backend.prefs().get("icon") if WINDOW.backend else None
+    return p if p in APP_ICONS else "classic"
+
+
+def app_icon_file(name=None):
     """The icon file this system shows for the window, the taskbar or the Dock."""
-    page, mac, ico = APP_ICON
+    page, mac, ico = APP_ICONS.get(name or picked_icon()) or APP_ICON
     f = os.path.join(STATIC, mac if sys.platform == "darwin" else ico if sys.platform == "win32" else page)
     return f if os.path.exists(f) else None
 
 
-def set_app_icon():
-    """The icon of the window and its taskbar button on Windows (the Dock on a Mac, when run from source)."""
-    f = app_icon_file()
+def set_app_icon(name=None):
+    """Show the picked icon now: the Dock on a Mac, the window and its taskbar button on Windows. The icon of the
+    app file itself (Finder, a pinned taskbar shortcut) stays the one it was built with."""
+    f = app_icon_file(name)
     if not f or WINDOW.w is None:
         return
     try:

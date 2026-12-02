@@ -16,7 +16,11 @@ from PIL import Image, ImageChops, ImageFilter
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SIZES = (16, 20, 24, 30, 32, 36, 40, 48, 64, 96, 256)
 # artwork -> (Windows master, .ico the app and the exe use)
-ICONS = {"assets/icon.png": ("assets/icon-win.png", "app/logo.ico")}
+# the app icons people pick from (Settings, Appearance): Classic, Painted and the two cats (#88)
+ICONS = {"assets/icon.png": ("assets/icon-win.png", "app/logo.ico"),
+         "assets/icon-painted.png": ("assets/icon-painted-win.png", "app/logo-painted.ico"),
+         "assets/icon-ginger.png": ("assets/icon-ginger-win.png", "app/logo-ginger.ico"),
+         "assets/icon-grey.png": ("assets/icon-grey-win.png", "app/logo-grey.ico")}
 
 
 def master(src):
