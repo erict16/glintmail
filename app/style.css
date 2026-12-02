@@ -271,6 +271,10 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 /* the line box centre sits a little above the middle of the capitals (and of a Chinese character): the dot and the
    arrows come down 0.5px, onto that middle. 3px put them on the middle of the small letters, low beside a name */
 .row .dot, .row .mk { margin-top: 1px; }
+/* The Mac's fonts (SF, PingFang) sit the text about 1px higher in its line than Windows' (Segoe UI, YaHei) do, so
+   there the dot, the arrows, the paperclip and the time go up by 1px too (#159; measured in the app's own window) */
+.mac .row .dot, .mac .row .mk { margin-top: -1px; }
+.mac .row .meta > .i, .mac .row .meta > .when { position: relative; top: -1px; }
 .row.unread .mk-a, .row.has-a .mk-f { grid-row: 2; }
 .row.unread.has-a .mk-f { grid-row: 3; }
 .icon-btn.on { color: var(--text); }
