@@ -1,27 +1,67 @@
 {
-  "version": "0.13.1",
+  "version": "0.13.2",
   "sections": [
     {
       "items": [
         {
-          "en": "New mail shows up with its first lines right away, instead of a few seconds later.",
-          "zh-Hans": "新邮件一到，列表里的预览文字就一起出现，不再晚几秒。",
-          "zh-Hant": "新郵件一到，清單裡的預覽文字就一起出現，不再晚幾秒。",
-          "ja": "新しいメールは、一覧のプレビューの文と一緒にすぐ表示されます。数秒待つことはなくなりました。",
-          "ko": "새 메일이 오면 목록의 미리보기 글도 바로 함께 보입니다. 몇 초씩 늦지 않습니다.",
-          "es": "El correo nuevo aparece con sus primeras líneas al instante, no unos segundos después.",
-          "fr": "Un nouvel e-mail s'affiche tout de suite avec ses premières lignes, et non plus quelques secondes après.",
-          "de": "Neue Mail erscheint sofort mit ihren ersten Zeilen, nicht erst ein paar Sekunden später."
+          "en": "Drafts with attachments open faster. Drafts are fetched ahead in full, their files are kept once, and a reply's quoted mail fills in after the text is ready.",
+          "zh-Hans": "带附件的草稿打开更快：草稿会提前整封下载，附件只存一次，回复里引用的原邮件在正文出来后再补上。",
+          "zh-Hant": "帶附件的草稿打開更快：草稿會提前整封下載，附件只存一次，回覆裡引用的原郵件在內文出來後再補上。",
+          "ja": "添付ファイル付きの下書きが速く開くようになりました。下書きは前もって丸ごと取り込み、ファイルは一度だけ保存し、返信の引用は本文が開いたあとに表示されます。",
+          "ko": "첨부 파일이 있는 임시 보관 메일이 더 빨리 열립니다. 미리 통째로 받아 두고, 파일은 한 번만 저장하며, 답장의 인용은 본문이 열린 뒤에 채워집니다.",
+          "es": "Los borradores con adjuntos se abren más rápido: se descargan completos de antemano, sus archivos se guardan una sola vez y la cita de una respuesta aparece después del texto.",
+          "fr": "Les brouillons avec pièces jointes s'ouvrent plus vite : ils sont récupérés en entier à l'avance, leurs fichiers sont gardés une seule fois, et la citation d'une réponse s'affiche après le texte.",
+          "de": "Entwürfe mit Anhängen öffnen schneller: Sie werden vorab vollständig geladen, ihre Dateien nur einmal gespeichert, und das Zitat einer Antwort erscheint nach dem Text."
         },
         {
-          "en": "After an update from inside the app, what's new is shown only once: before the update. Afterwards a short note says it worked.",
-          "zh-Hans": "在 App 里更新后，更新内容只显示一次：更新前。更新完只有一句话告诉你更新好了。",
-          "zh-Hant": "在 App 裡更新後，更新內容只顯示一次：更新前。更新完只有一句話告訴你更新好了。",
-          "ja": "アプリ内で更新したとき、新機能の説明は更新前に一度だけ表示されます。更新後は、うまくいったことを短く知らせるだけです。",
-          "ko": "앱 안에서 업데이트하면 새 기능 안내는 업데이트 전에 한 번만 보입니다. 업데이트 후에는 잘 됐다는 짧은 안내만 나옵니다.",
-          "es": "Al actualizar desde la app, las novedades se muestran una sola vez: antes de actualizar. Después, una nota breve confirma que funcionó.",
-          "fr": "Après une mise à jour depuis l'app, les nouveautés ne s'affichent qu'une fois : avant la mise à jour. Ensuite, une courte note confirme qu'elle a réussi.",
-          "de": "Bei einem Update in der App sieht man die Neuerungen nur einmal: vor dem Update. Danach sagt ein kurzer Hinweis, dass es geklappt hat."
+          "en": "A mail with more than 6 attachments shows the first 4, so its text stays in sight. “Show all” opens the rest; “Save all to Downloads” still saves every file.",
+          "zh-Hans": "附件超过 6 个的邮件先只显示 4 个，正文不再被挤到下面。点“显示全部”看其余的；“全部存到‘下载’”照样保存所有文件。",
+          "zh-Hant": "附件超過 6 個的郵件先只顯示 4 個，內文不再被擠到下面。點「顯示全部」看其餘的；「全部儲存到『下載項目』」照樣儲存所有檔案。",
+          "ja": "添付ファイルが 6 件を超えるメールは最初の 4 件だけを表示し、本文が見えるままになります。「すべて表示」で残りを開き、「すべてダウンロードに保存」は引き続き全ファイルを保存します。",
+          "ko": "첨부 파일이 6개를 넘는 메일은 처음 4개만 보여 본문이 가려지지 않습니다. ‘모두 보기’로 나머지를 열고, ‘모두 다운로드에 저장’은 여전히 모든 파일을 저장합니다.",
+          "es": "Un correo con más de 6 adjuntos muestra los 4 primeros, para que el texto quede a la vista. «Ver todos» abre el resto; «Guardar todo en Descargas» sigue guardando todos los archivos.",
+          "fr": "Un e-mail avec plus de 6 pièces jointes n'en montre que 4, pour garder le texte en vue. « Afficher tout » ouvre le reste ; « Tout enregistrer » enregistre toujours tous les fichiers.",
+          "de": "Eine Mail mit mehr als 6 Anhängen zeigt zuerst 4, damit der Text sichtbar bleibt. „Alle anzeigen“ öffnet den Rest; „Alle in Downloads sichern“ sichert weiterhin alle Dateien."
+        },
+        {
+          "en": "While writing, a wide table scrolls sideways on its own. To, Cc, the subject and the format bar stay where they are.",
+          "zh-Hans": "写邮件时，很宽的表格自己左右滚动，收件人、抄送、主题和格式栏都不再跟着跑。",
+          "zh-Hant": "寫郵件時，很寬的表格自己左右捲動，收件人、副本、主旨和格式列都不再跟著跑。",
+          "ja": "作成中、幅の広い表はその場で横にスクロールします。宛先、CC、件名、書式バーは動きません。",
+          "ko": "메일을 쓸 때 넓은 표는 그 자리에서 옆으로 스크롤됩니다. 받는 사람, 참조, 제목, 서식 막대는 그대로 있습니다.",
+          "es": "Al escribir, una tabla ancha se desplaza de lado por sí sola. Para, Cc, el asunto y la barra de formato no se mueven.",
+          "fr": "Pendant la rédaction, un tableau large défile horizontalement tout seul. À, Cc, l'objet et la barre de mise en forme restent en place.",
+          "de": "Beim Schreiben scrollt eine breite Tabelle für sich seitlich. An, Cc, Betreff und Formatleiste bleiben, wo sie sind."
+        },
+        {
+          "en": "The To line no longer shows an empty second line after the recipients.",
+          "zh-Hans": "收件人那一行不再在名字下面多出一行空白。",
+          "zh-Hant": "收件人那一行不再在名字下面多出一行空白。",
+          "ja": "宛先の行で、宛先の下に空の行が出なくなりました。",
+          "ko": "받는 사람 줄 아래에 빈 줄이 더 생기지 않습니다.",
+          "es": "La línea Para ya no muestra una segunda línea vacía bajo los destinatarios.",
+          "fr": "La ligne À n'affiche plus une deuxième ligne vide sous les destinataires.",
+          "de": "Die Zeile An zeigt unter den Empfängern keine leere zweite Zeile mehr."
+        },
+        {
+          "en": "When writing, the trash button sits with the other buttons instead of alone at the far edge, and the replied arrows in the mail list are a touch lighter.",
+          "zh-Hans": "写邮件时，删除按钮挪到其他按钮旁边，不再孤零零待在最右边；邮件列表里“已回复”的小箭头也淡了一点。",
+          "zh-Hant": "寫郵件時，刪除按鈕挪到其他按鈕旁邊，不再孤零零待在最右邊；郵件清單裡「已回覆」的小箭頭也淡了一點。",
+          "ja": "作成中のゴミ箱ボタンは、右端にぽつんとではなく他のボタンの隣に並びます。メール一覧の返信済みの矢印も少し淡くなりました。",
+          "ko": "메일을 쓸 때 휴지통 버튼이 맨 오른쪽에 홀로 있지 않고 다른 버튼 옆에 놓입니다. 메일 목록의 답장 화살표도 조금 옅어졌습니다.",
+          "es": "Al escribir, el botón de la papelera está junto a los demás botones, no solo en el extremo; y las flechas de respondido en la lista son un poco más claras.",
+          "fr": "Pendant la rédaction, le bouton corbeille est à côté des autres boutons, et non plus seul tout à droite ; les flèches « répondu » de la liste sont un peu plus claires.",
+          "de": "Beim Schreiben steht der Papierkorb bei den anderen Knöpfen statt allein am rechten Rand, und die Antwort-Pfeile in der Liste sind etwas heller."
+        },
+        {
+          "en": "Mac: dragging an attachment out of a mail no longer opens a new mail with it, and the next click on it opens it at once.",
+          "zh-Hans": "Mac：把附件从邮件里拖出去，不会再顺带新建一封带这个附件的邮件；拖完再点一下就能直接打开。",
+          "zh-Hant": "Mac：把附件從郵件裡拖出去，不會再順帶新增一封帶這個附件的郵件；拖完再點一下就能直接打開。",
+          "ja": "Mac：添付ファイルをメールからドラッグして出しても、そのファイル付きの新規メールが開かなくなりました。そのあと 1 回のクリックで開けます。",
+          "ko": "Mac: 첨부 파일을 메일 밖으로 끌어내도 그 파일이 든 새 메일이 열리지 않으며, 그 뒤 한 번만 눌러도 바로 열립니다.",
+          "es": "Mac: arrastrar un adjunto fuera de un correo ya no abre un correo nuevo con él, y el siguiente clic lo abre a la primera.",
+          "fr": "Mac : glisser une pièce jointe hors d'un e-mail n'ouvre plus un nouvel e-mail avec elle, et le clic suivant l'ouvre du premier coup.",
+          "de": "Mac: Einen Anhang aus einer Mail zu ziehen öffnet keine neue Mail mehr damit, und der nächste Klick öffnet ihn sofort."
         }
       ]
     }
