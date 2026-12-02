@@ -55,7 +55,7 @@ class Offer(unittest.TestCase):
         b = A.Backend.__new__(A.Backend)
         b.update, b.update_at, b.update_setup = None, 0, None
         answer = FakeAnswer(json.dumps(release or self.RELEASE).encode())
-        exe = exe or os.path.join(self.app, "Contents", "MacOS", "ragdoll-mail")
+        exe = exe or (self.app + "/Contents/MacOS/ragdoll-mail").replace("\\", "/")     # a Mac path, on any system
         with mock.patch.object(A, "FROZEN", True), mock.patch.object(A.sys, "platform", "darwin"), \
                 mock.patch.object(A.R, "FROZEN", True, create=True), mock.patch.object(A.sys, "executable", exe), \
                 mock.patch.object(A.urllib.request, "urlopen", lambda *x, **k: answer), \
