@@ -633,10 +633,11 @@ class DraftSavedOnce(DemoBackend):
 
     def test_drafts_list_is_fetched_ahead(self):
         got = []
-        self.patch(self.b, "prefetch", lambda rows: got.extend(rows))
+        self.patch(self.b, "prefetch", lambda rows, whole=False: got.extend((r, whole) for r in rows))
         self.b.save(compose(self.b))
         self.b.api_list({"folder": "drafts"})
         self.assertTrue(got)
+        self.assertTrue(all(w for _, w in got))             # whole: opening a draft needs its files (#152)
 
     def test_draft_is_found_by_its_message_id(self):
         class M:

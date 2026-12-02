@@ -146,7 +146,7 @@ async function api(name, args = {}) {
 const S = {
   boot: null, folder: "inbox", rows: [], more: false, query: "", loadingMore: false,
   sel: null, thread: null, focus: null, compose: null, rev: 0, update: null, error: null,
-  theme: "system", showImages: new Set(), syncing: false, sched: null, multi: new Set(), anchor: null,
+  theme: "system", showImages: new Set(), attsOpen: new Set(), syncing: false, sched: null, multi: new Set(), anchor: null,
   filter: {}, newsN: 0,
   scope: "all", person: null, personFiles: false, finds: null,     // search: which kind, a person's view (#139)
 };
@@ -1997,6 +1997,7 @@ async function saveFile(f) {
 }
 // the mail the file came with, opened with the file in view
 let attWant = null;
+const ATT_FOLD = 6, ATT_SHOWN = 4;     // more files than ATT_FOLD: show ATT_SHOWN until asked (#150)
 function showFile(f) {
   attWant = { id: f.id, name: f.name };
   if (S.rows.some((x) => x.id === f.id)) selectRow(f.id, { keepFocus: true });
@@ -2274,10 +2275,24 @@ function renderBody(body, m) {
     const atts = el("div", { class: "atts" });
     for (const a of files) atts.append(attNode(a, m.id));
     body.append(atts);
+    // many files: the first ATT_SHOWN show, the rest behind a toggle beside "Save all", so the text stays in sight (#150)
+    const fold = files.length > ATT_FOLD;
+    let more = null;
+    const setFolded = (on) => {
+      atts.classList.toggle("folded", on);
+      more.textContent = on ? t("atts_more", files.length) : t("atts_less");
+      more.setAttribute("aria-expanded", String(!on));
+    };
+    if (fold) more = el("button", { class: "link-btn atts-more", onclick: () => setFolded(!atts.classList.contains("folded")) });
     if (attWant?.id === m.id) {
-      const n = [...atts.children].find((x) => x.title === attWant.name);
+      const k = [...atts.children].findIndex((x) => x.title === attWant.name), n = atts.children[k];
       attWant = null;
+      if (fold && k >= ATT_SHOWN) S.attsOpen.add(m.id);     // the file looked for is in the folded part: open it
       if (n) requestAnimationFrame(() => { n.scrollIntoView({ block: "center" }); n.classList.add("found"); n.focus({ preventScroll: true }); });
+    }
+    if (fold) {
+      setFolded(!S.attsOpen.has(m.id));
+      more.addEventListener("click", () => { if (atts.classList.contains("folded")) S.attsOpen.delete(m.id); else S.attsOpen.add(m.id); });
     }
     if (files.length > 1) {
       const all = el("button", { class: "link-btn atts-all", html: icon("download", "small") + `<span>${esc(t("save_all"))}</span>`, onclick: async () => {
@@ -2287,7 +2302,7 @@ function renderBody(body, m) {
           toast(t("saved_n", r.count), { action: { label: t("show"), run: () => api("reveal", { path: r.path }).catch(fail) }, ms: 5000 });
         } catch (e) { fail(e); } finally { all.disabled = false; }
       } });
-      body.append(all);
+      body.append(fold ? el("div", { class: "atts-foot" }, more, all) : all);
     }
   }
   // images from the web load unless Settings > Privacy says no (then a sender can be trusted for good);
@@ -2642,14 +2657,21 @@ function attNode(a, id) {
     node.addEventListener("mousedown", (e) => {
       if (e.button !== 0 || e.target.closest(".att-acts")) return;
       e.preventDefault();                 // no text selection, no drag of the card's picture
+      dragged = false;                    // a drag that ended outside the window fired no click: this press is new (#151)
       const x0 = e.clientX, y0 = e.clientY;
       const move = (ev) => {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
         stop();
         dragged = true;
+        dragOut = true;                   // the reader is not a place to drop it (#151)
         node.classList.add("busy");
         api("attachment", { id, i: a.i, name: a.name, action: "drag" })
-          .then((r) => { if (!r.dragging) dragged = false; }, fail)
+          .then((r) => {
+            if (r.dragging) return;
+            dragged = false; dragOut = false;
+            // the file came from the server after the button was let go: it is ready now
+            toast(t("drag_again", r.name));
+          }, (err) => { dragged = false; dragOut = false; fail(err); })
           .finally(() => node.classList.toggle("busy", false));
       };
       const stop = () => { removeEventListener("mousemove", move); removeEventListener("mouseup", stop); };
@@ -3255,8 +3277,16 @@ function renderCompose() {
   const ed = el("div", { class: "editor", contenteditable: "true", "data-ph": t("write"), spellcheck: "true",
     style: `font-family:${mailFont()};font-size:${mailSize()}px;--p-gap:${K.paraGap(mailSize())}px` });
   ed.innerHTML = cleanHTML(c.html || "");
-  ed.addEventListener("input", () => { c.html = ed.innerHTML; touched(); fmtSync(); });
+  ed.addEventListener("input", () => { c.html = ed.innerHTML; touched(); fmtSync(); fitWide(); });
   ed.addEventListener("paste", onPaste);
+  // a table wider than the column scrolls sideways inside the editor, its scrollbar shown, so the fields, the
+  // subject and the format bar never move; the table's HTML stays as written (#153)
+  let wideRaf = 0;
+  const fitWide = () => {
+    cancelAnimationFrame(wideRaf);
+    wideRaf = requestAnimationFrame(() => ed.classList.toggle("wide-x", ed.scrollWidth > ed.clientWidth + 1));
+  };
+  new ResizeObserver(fitWide).observe(ed);
   // Return starts a paragraph (<p>, a small gap below the one before), Shift+Return a line inside it (<br>)
   ed.addEventListener("focus", () => document.execCommand("defaultParagraphSeparator", false, "p"));
   ed.addEventListener("keydown", (e) => {
@@ -3277,16 +3307,29 @@ function renderCompose() {
   });
   box.append(subj, fmtBar(), ed);
   if (c.signature && c.use_signature) box.append(sigBox(c));
-  if (c.quote) {
+  const quoteSlot = el("div");
+  const showQuote = () => {
+    if (!c.quote) return;
     const qbox = el("div", { hidden: true });
     const tog = el("button", { class: "quote-toggle", "data-tip": t("show_quote"), "aria-label": t("show_quote") }, "•••");
     tog.addEventListener("click", () => {
       qbox.hidden = !qbox.hidden;
       if (!qbox.firstChild) qbox.append(mailFrame(c.quote, {}).node);
     });
-    box.append(el("div", { style: "margin-top:12px" }, tog), qbox);
+    quoteSlot.replaceChildren(el("div", { style: "margin-top:12px" }, tog), qbox);
+  };
+  showQuote();
+  // a draft whose original is on the server only opened without its quote: it fills in now (#152)
+  if (c.quote_later) {
+    c.quote_later = false;
+    api("compose_quote", { replace: c.replace, orig: c.orig, orig_mid: c.orig_mid, mode: c.mode }).then((r) => {
+      if (S.compose !== c || !r.quote) return;
+      c.quote = r.quote;
+      if (r.orig) c.orig = r.orig;
+      showQuote();
+    }, () => {});
   }
-  box.append(el("div", { class: "atts", id: "compose-atts" }));
+  box.append(quoteSlot, el("div", { class: "atts", id: "compose-atts" }));
   $("#pane").replaceChildren(box);
   $("#pane").scrollTop = 0;
   renderAtts();
@@ -3904,8 +3947,15 @@ function pickTimeSheet() {
 }
 
 // drop files on the reader: attach (opens a new mail when none is open)
-let dropZone = null, dragDepth = 0;
-const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+let dropZone = null, dragDepth = 0, dragOut = false;
+const filesIn = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+// an attachment being dragged out of the app (Mac) is never a drop here: no drop zone, no new mail (#151)
+const hasFiles = (e) => !dragOut && filesIn(e);
+const dropClear = () => { dragDepth = 0; dropZone?.remove(); dropZone = null; };
+window.rdDragEnd = () => { dragOut = false; dropClear(); };
+// the drag ended where the page could not hear it: the next move with no button held says so
+addEventListener("mousemove", (e) => { if (dragOut && !e.buttons) window.rdDragEnd(); });
+addEventListener("mousedown", () => { if (dragOut) window.rdDragEnd(); }, true);
 $("#reader").addEventListener("dragenter", (e) => {
   if (!hasFiles(e)) return;
   e.preventDefault(); dragDepth++;
@@ -3920,8 +3970,9 @@ $("#reader").addEventListener("drop", (e) => {
   if (!files.length) return;
   if (S.compose) uploadFiles(files); else openCompose({ mode: "new", files });
 });
-window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
-window.addEventListener("drop", (e) => { if (hasFiles(e)) e.preventDefault(); });
+// a file let go anywhere else never replaces the page with itself
+window.addEventListener("dragover", (e) => { if (filesIn(e)) e.preventDefault(); });
+window.addEventListener("drop", (e) => { if (filesIn(e)) e.preventDefault(); });
 
 // ---------------------------------------------------------------- settings
 

@@ -2031,7 +2031,7 @@ class Backend:
         self.editing = {}                       # draft id -> when a compose last opened or saved it
         self.data_v = None                      # the index as last seen: changes when the sync or the CLI writes
         self.counts = None                      # (what they were counted from, the folder counts)
-        self.pre = collections.deque()          # mail to bring in before it is opened: (folder, uidv, uid, size)
+        self.pre = collections.deque()          # mail to bring in before it is opened: (folder, uidv, uid, size, whole)
         self.pre_wake = threading.Event()
         self.pre_thread = None
         self.pre_now = None         # the mail the head start is fetching right now
@@ -2276,13 +2276,16 @@ class Backend:
     PRE_MAX = 3 * 1024 * 1024       # a bigger mail is fetched when it is opened
     BUILT_BYTES = 16 * 1024 * 1024  # opened mail kept ready to show again (the newest one always stays)
 
-    def prefetch(self, rows):
+    DRAFT_MAX = 25 * 1024 * 1024    # a draft up to this is brought in whole: opening it needs its files (#152)
+
+    def prefetch(self, rows, whole=False):
         if self.demo or not rows:
             return
         for r in reversed(rows):                # the first of them ends up first in line
             k = (r["folder"], r["uidv"], r["uid"])
-            item = k + (r["size"] or 0,)            # a big one is brought in light (R.fetch_light)
-            if item not in self.pre and not os.path.exists(R.cache_path(*k)) and not os.path.exists(R.light_path(*k)):
+            size = r["size"] or 0
+            item = k + (size, whole and size <= self.DRAFT_MAX)   # else a big one is brought in light (R.fetch_light)
+            if item not in self.pre and not os.path.exists(R.cache_path(*k)) and (item[4] or not os.path.exists(R.light_path(*k))):
                 self.pre.appendleft(item)
         while len(self.pre) > 150:
             self.pre.pop()
@@ -2302,9 +2305,9 @@ class Backend:
                     m, self.pre_m = self.pre_m, None
                     R.quit_imap(m, quick=True)
                 continue
-            k, size = k[:3], k[3]
+            k, size, whole = k[:3], k[3], k[4]
             path = R.cache_path(*k)
-            if os.path.exists(path) or os.path.exists(R.light_path(*k)):
+            if os.path.exists(path) or (not whole and os.path.exists(R.light_path(*k))):
                 continue
             while self.fg > 0 and not self.stopping.is_set():   # a mail is being opened: stay out of its way
                 time.sleep(0.1)
@@ -2318,10 +2321,10 @@ class Backend:
                         self.pre_m.sock.settimeout(60)
                 m = self.pre_m
                 self.pre_now = k
-                raw = R.fetch_light(m, k[0], k[2]) if size > R.LIGHT_MIN else None
+                raw = R.fetch_light(m, k[0], k[2]) if size > R.LIGHT_MIN and not whole else None
                 if raw:
                     R.cache_put(R.light_path(*k), raw)
-                elif size <= self.PRE_MAX:
+                elif whole or size <= self.PRE_MAX:
                     R.cache_put(path, R.fetch_raw(m, k[0], k[2]))
                 self.pre_used = time.time()
             except SystemExit:
@@ -3259,7 +3262,11 @@ class Backend:
         rows = self.q("select %s from msgs where folder=?%s order by ts desc, uid desc limit ? offset ?" % (self.LIST, more),
                       (folder, *params, limit, offset))
         if not offset:
-            self.prefetch(rows[:20])            # drafts too: one the agent or the phone saved opens at once
+            # drafts too, whole and more of them: one the agent or the phone saved opens at once (#152)
+            if key == "drafts":
+                self.prefetch(rows[:50], whole=True)
+            else:
+                self.prefetch(rows[:20])
         out = [self.row_json(r) for r in rows]
         if key == "drafts":
             sched = {x["id"]: x for x in self.sched_list()}
@@ -4590,18 +4597,15 @@ class Backend:
                 out["replace"] = a["id"]
                 out["sig_id"], out["signature"] = self.sig_for(state.get("mode"), state.get("sig_id"))
                 if state.get("orig"):
-                    with contextlib.suppress(ApiError, SystemExit, Exception):
-                        orig, i = self.find_orig(dict(state, replace=a["id"]))
-                        if orig is not None:
-                            out["orig"] = i
-                            out["quote"] = page_html(R.quote_block(orig, self.quote_lang()), cid_map(orig))
-                        else:       # the original is gone: the quote the draft already has
-                            out["quote"] = page_html(R.quote_of(R.bodies(msg)[1]), cid_map(msg))
+                    if self.on_disk(state["orig"]):
+                        out.update(self.draft_quote(state, a["id"], msg))
+                    else:       # the original is on the server only: the editor shows now, the quote after (#152)
+                        out["quote_later"] = True
                 want_atts = state.get("atts") or []
                 present = [x for x in want_atts if isinstance(x, dict) and isinstance(x.get("path"), str) and os.path.isfile(x["path"])]
                 if len(present) < len(want_atts):
                     # local uploads/ files were cleaned or draft was moved from another computer: recover from IMAP draft
-                    out["atts"] = [self.keep_file(R.fname(p) or "attachment", R.part_bytes(p)) for p in file_parts(msg)]
+                    out["atts"] = self.draft_files(a["id"], msg)
                 else:
                     out["atts"] = present
                 return out
@@ -4612,9 +4616,62 @@ class Backend:
                         else R.text_to_html(plain),
                         "use_signature": False, "irt": R.hdr(msg, "In-Reply-To").strip(),
                         "refs": R.hdr(msg, "References").strip(), "fwd": R.hdr(msg, R.FWD_HEADER).strip(),
-                        "atts": [self.keep_file(R.fname(p) or "attachment", R.part_bytes(p))
-                                 for p in file_parts(msg)]})
+                        "atts": self.draft_files(a["id"], msg)})
             return out
+        return out
+
+    def draft_quote(self, state, i, msg=None):
+        """The quote a reply or forward draft shows: of the mail it answers, wherever that is now; when that
+        is gone, the quote the draft already has."""
+        out = {}
+        with contextlib.suppress(ApiError, SystemExit, Exception):
+            orig, j = self.find_orig(dict(state, replace=i))
+            if orig is not None:
+                out["orig"] = j
+                out["quote"] = page_html(R.quote_block(orig, self.quote_lang()), cid_map(orig))
+            else:
+                msg = msg if msg is not None else R.to_msg(self.raw(i))
+                out["quote"] = page_html(R.quote_of(R.bodies(msg)[1]), cid_map(msg))
+        return out
+
+    def api_compose_quote(self, a):
+        """The quote of a draft that opened before it (quote_later): fetched while the editor is in use."""
+        state = {k: a[k] for k in ("orig", "orig_mid", "mode") if isinstance(a.get(k), str)}
+        i = a.get("replace") if isinstance(a.get("replace"), str) else None
+        if not state.get("orig") or not i:
+            return {}
+        return self.draft_quote(state, i)
+
+    def on_disk(self, i):
+        """Whether the whole mail i is on this computer, so reading it waits on no server."""
+        if self.demo:
+            return True
+        try:
+            folder, uid = R.parse_id(i)
+        except (SystemExit, Exception):
+            return False
+        r = self.q("select folder, uidv, uid from msgs where folder=? and uid=?", (folder, uid))
+        return bool(r) and os.path.exists(self.cache_path(r[0]))
+
+    def draft_files(self, i, msg):
+        """The files of a saved draft, kept for its compose. Written once for each saved version of the draft
+        and used again while it is unchanged: opening a draft does not write all its files each time (#152)."""
+        key = hashlib.sha1(("%s|%s" % (i, R.hdr(msg, "Message-ID").strip())).encode()).hexdigest()[:16]
+        out = []
+        for n, p in enumerate(file_parts(msg)):
+            name = mail_name(R.fname(p) or "attachment")
+            data = R.part_bytes(p)
+            d = os.path.join(R.CFG.home, "uploads", "d%s-%d" % (key, n))
+            path = os.path.join(d, R.safe_name(name))
+            try:
+                if os.path.getsize(path) != len(data):
+                    raise OSError
+                os.utime(d)                     # in use again: the daily tidy-up keeps it
+            except OSError:
+                os.makedirs(d, exist_ok=True)
+                with open(path, "wb") as f:
+                    f.write(data)
+            out.append({"path": path, "name": name, "size": len(data)})
         return out
 
     def state_path(self, mid):
@@ -6033,6 +6090,27 @@ def bring_front():
 _DRAG = SimpleNamespace(source=None)
 
 
+def drag_mask(context):
+    """What an attachment dragged out of the app may do where it is let go: a copy, outside the app only
+    (NSDraggingContextOutsideApplication, 0). Inside it (1) nothing, so the app never takes its own drag
+    for files dropped on it and opens a new mail with them (#151)."""
+    return 1 if context == 0 else 0                     # NSDragOperationCopy / NSDragOperationNone
+
+
+def drag_ended():
+    """Tell the page the drag of an attachment is over (dropped, or let go anywhere). Off the main thread:
+    AppKit calls this on it, and the page's answer comes through it too."""
+    w = WINDOW.w
+    if w is None:
+        return
+
+    def tell():
+        with contextlib.suppress(Exception):
+            run = getattr(w, "run_js", None) or w.evaluate_js
+            run("window.rdDragEnd && window.rdDragEnd()")
+    threading.Thread(target=tell, daemon=True).start()
+
+
 def drag_out(path):
     """Start a Finder drag of this file from where the mouse is: the page asks while the button is held on an
     attachment, and a drop on the desktop or a folder copies the file there. macOS only; False when no drag
@@ -6048,7 +6126,10 @@ def drag_out(path):
     if _DRAG.source is None:
         class RagdollDragSource(NSObject, protocols=[objc.protocolNamed("NSDraggingSource")]):
             def draggingSession_sourceOperationMaskForDraggingContext_(self, session, context):
-                return 1                                # NSDragOperationCopy: the file stays in the mail
+                return drag_mask(context)
+
+            def draggingSession_endedAtPoint_operation_(self, session, point, operation):
+                drag_ended()
         _DRAG.source = RagdollDragSource.alloc().init()
     done, ok = threading.Event(), []
 

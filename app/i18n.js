@@ -1373,3 +1373,16 @@ const MORE_I_PRINT = {
   "de": { print: "Drucken", pr_from: "Von", pr_atts: "Anhänge" },
 };
 for (const [k, v] of Object.entries(MORE_I_PRINT)) Object.assign(LANGS[k], v);
+
+// a mail with many files shows the first few, and a way to see the rest (#150); a drag that started too late (#151)
+const MORE_J_ATTS = {
+  "en": { atts_more: "Show all %s attachments", atts_less: "Show fewer", drag_again: "%s is ready. Drag it again." },
+  "zh-Hans": { atts_more: "显示全部 %s 个附件", atts_less: "收起", drag_again: "%s 已下载好，请再拖一次。" },
+  "zh-Hant": { atts_more: "顯示全部 %s 個附件", atts_less: "收合", drag_again: "%s 已下載好，請再拖一次。" },
+  "ja": { atts_more: "添付ファイルをすべて表示（%s 件）", atts_less: "折りたたむ", drag_again: "%s の準備ができました。もう一度ドラッグしてください。" },
+  "ko": { atts_more: "첨부 파일 %s개 모두 보기", atts_less: "접기", drag_again: "%s 파일이 준비되었습니다. 다시 끌어 놓으세요." },
+  "es": { atts_more: "Ver los %s adjuntos", atts_less: "Ver menos", drag_again: "%s ya está listo. Arrástralo otra vez." },
+  "fr": { atts_more: "Afficher les %s pièces jointes", atts_less: "Afficher moins", drag_again: "%s est prêt. Faites-le glisser à nouveau." },
+  "de": { atts_more: "Alle %s Anhänge anzeigen", atts_less: "Weniger anzeigen", drag_again: "%s ist bereit. Zieh die Datei noch einmal." },
+};
+for (const [k, v] of Object.entries(MORE_J_ATTS)) Object.assign(LANGS[k], v);
