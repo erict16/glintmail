@@ -452,14 +452,17 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .invite.cancelled .inv-text b { text-decoration: line-through; color: var(--text-2); }
 .invite.past { opacity: .72; }
 /* under the files, at the right edge */
-.atts-all { display: flex; width: fit-content; align-items: center; gap: 6px; margin: -6px 0 16px auto; font-size: 12.5px; font-weight: 500; text-decoration: none; color: var(--text-2); }
+/* a little lighter than the second gray: a quiet line under the files */
+.atts-all { display: flex; width: fit-content; align-items: center; gap: 6px; margin: -6px 0 16px auto; font-size: 12.5px; font-weight: 500; text-decoration: none; color: color-mix(in srgb, var(--text-2) 70%, var(--text-3)); }
 .atts-all:hover { color: var(--text); }
 .atts-all:disabled { opacity: .5; }
 /* many files: the first 4 (ATT_SHOWN in app.js), the toggle on the left of the "Save all" line (#150) */
 .atts.folded > .att:nth-child(n+5) { display: none; }
 .atts-foot { display: flex; align-items: center; gap: 12px; margin: -6px 0 16px; }
 .atts-foot .atts-all { margin: 0 0 0 auto; }
-.atts-more { font-size: 12.5px; font-weight: 500; text-decoration: none; color: var(--text-2); }
+.atts-more { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; text-decoration: none; color: color-mix(in srgb, var(--text-2) 70%, var(--text-3)); }
+.atts-more .i { transition: transform .26s var(--ease); }
+.atts-more.open .i { transform: rotate(180deg); }
 .atts-more:hover { color: var(--text); }
 .drop-zone { position: absolute; inset: 8px; border: 2px dashed var(--accent); border-radius: 14px; background: color-mix(in srgb, var(--bg) 88%, transparent); display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--accent-ink); font-weight: 500; z-index: 30; pointer-events: none; animation: fade .15s ease-out; }
 .suggest { position: absolute; top: 100%; left: 0; margin-top: 4px; min-width: 300px; max-width: 420px; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 4px; z-index: 40; transform-origin: top left; animation: menu-in .16s var(--ease); }

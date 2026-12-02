@@ -146,6 +146,10 @@ class PageLook(unittest.TestCase):
         self.assertIn("const ATT_FOLD = 6, ATT_SHOWN = 4;", js)
         self.assertIn(".atts.folded > .att:nth-child(n+5) { display: none; }", css)   # n+5 = ATT_SHOWN + 1
         self.assertIn('more.setAttribute("aria-expanded"', js)
+        self.assertIn('icon("chevrons-down", "small")', js)                     # two chevrons, turned up when open
+        self.assertIn(".atts-more.open .i { transform: rotate(180deg); }", css)
+        self.assertIn('"chevrons-down": "<path d=\\"m7 6 5 5 5-5\\" /><path d=\\"m7 13 5 5 5-5\\" />"', read("icons.js"))
+        self.assertIn('matchMedia("(prefers-reduced-motion: reduce)")', js)
 
     def test_new_words_in_every_language(self):
         src = read("i18n.js")

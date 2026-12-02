@@ -2277,23 +2277,43 @@ function renderBody(body, m) {
     body.append(atts);
     // many files: the first ATT_SHOWN show, the rest behind a toggle beside "Save all", so the text stays in sight (#150)
     const fold = files.length > ATT_FOLD;
-    let more = null;
-    const setFolded = (on) => {
-      atts.classList.toggle("folded", on);
-      more.textContent = on ? t("atts_more", files.length) : t("atts_less");
+    let more = null, folded = false, anim = [];
+    const word = el("span");
+    // folded: the first ATT_SHOWN; the two chevrons turn up when all show. A click slides the list open or shut
+    const setFolded = (on, smooth = false) => {
+      const from = atts.offsetHeight;
+      folded = on;
+      word.textContent = on ? t("atts_more", files.length) : t("atts_less");
+      more.classList.toggle("open", !on);
       more.setAttribute("aria-expanded", String(!on));
+      if (on) S.attsOpen.delete(m.id); else S.attsOpen.add(m.id);
+      anim.forEach((a) => a.cancel()); anim = [];
+      atts.classList.toggle("folded", on);
+      if (!smooth || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const to = atts.offsetHeight, rest = [...atts.children].slice(ATT_SHOWN);
+      const ease = "cubic-bezier(.2, .8, .2, 1)";
+      if (on) atts.classList.remove("folded");       // the rest stay in sight while the list closes over them
+      atts.style.overflow = "hidden";
+      const h = atts.animate([{ height: from + "px" }, { height: to + "px" }], { duration: on ? 220 : 280, easing: ease });
+      anim.push(h);
+      rest.forEach((n, k) => anim.push(on
+        ? n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" })
+        : n.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }],
+          { duration: 240, delay: Math.min(k, 8) * 22, easing: ease, fill: "backwards" })));
+      h.onfinish = h.oncancel = () => {
+        atts.style.overflow = "";
+        if (folded) atts.classList.add("folded");
+        if (on) rest.forEach((n) => n.getAnimations().forEach((a) => a.cancel()));
+      };
     };
-    if (fold) more = el("button", { class: "link-btn atts-more", onclick: () => setFolded(!atts.classList.contains("folded")) });
+    if (fold) more = el("button", { class: "link-btn atts-more", html: icon("chevrons-down", "small"), onclick: () => setFolded(!folded, true) }, word);
     if (attWant?.id === m.id) {
       const k = [...atts.children].findIndex((x) => x.title === attWant.name), n = atts.children[k];
       attWant = null;
       if (fold && k >= ATT_SHOWN) S.attsOpen.add(m.id);     // the file looked for is in the folded part: open it
       if (n) requestAnimationFrame(() => { n.scrollIntoView({ block: "center" }); n.classList.add("found"); n.focus({ preventScroll: true }); });
     }
-    if (fold) {
-      setFolded(!S.attsOpen.has(m.id));
-      more.addEventListener("click", () => { if (atts.classList.contains("folded")) S.attsOpen.delete(m.id); else S.attsOpen.add(m.id); });
-    }
+    if (fold) setFolded(!S.attsOpen.has(m.id));
     if (files.length > 1) {
       const all = el("button", { class: "link-btn atts-all", html: icon("download", "small") + `<span>${esc(t("save_all"))}</span>`, onclick: async () => {
         all.disabled = true;
