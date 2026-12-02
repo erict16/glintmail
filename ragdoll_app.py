@@ -4656,7 +4656,7 @@ class Backend:
     def draft_files(self, i, msg):
         """The files of a saved draft, kept for its compose. Written once for each saved version of the draft
         and used again while it is unchanged: opening a draft does not write all its files each time (#152)."""
-        key = hashlib.sha1(("%s|%s" % (i, R.hdr(msg, "Message-ID").strip())).encode()).hexdigest()[:16]
+        key = hashlib.sha256(("%s|%s" % (i, R.hdr(msg, "Message-ID").strip())).encode()).hexdigest()[:16]
         out = []
         for n, p in enumerate(file_parts(msg)):
             name = mail_name(R.fname(p) or "attachment")
