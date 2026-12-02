@@ -73,10 +73,15 @@ def brew_cask():
                for root in ("/opt/homebrew", "/usr/local"))
 
 
-# ---- Windows: the app updates itself with the release's setup.exe (#76, #128). It downloads it, checks its
+# ---- The app updates itself (#76). Windows: with the release's setup.exe (#128). It downloads it, checks its
 # size and SHA-256 against the release, and runs it silently; Setup waits for the app to quit, installs over it
-# and opens the new version. A broken download never runs.
+# and opens the new version. Mac: with the release's .dmg. It downloads and checks it the same way, copies the app
+# out of it and checks that too (same app, the release's version, a sound signature); on Restart a small helper
+# waits for the app to quit, swaps the new app in where the old one was and opens it. A broken download never runs,
+# and any step that fails leaves the app as it was.
 SETUP_ASSET = "ragdoll-mail-windows-x64-setup.exe"
+MAC_ASSET = "ragdoll-mail-mac.dmg"
+BUNDLE_ID = "io.github.erict16.ragdoll-mail"
 SETUP_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{ACF4B70E-6C44-4492-8827-7EE1429EEEEA}_is1"
 WINGET_UPGRADE = "winget upgrade erict16.RagdollMail"
 INSTALL_FAIL_MSG = "Can't download the update. Check your connection and try again."
@@ -93,8 +98,24 @@ def winget_portable():
 
 
 def self_updating():
-    """This copy updates itself from inside the app: the built Windows app, not one winget keeps."""
+    """This copy updates itself from inside the app: the built Windows app, not one winget keeps; the Mac app
+    where it can replace itself (mac_app_place)."""
+    if FROZEN and sys.platform == "darwin":
+        return bool(mac_app_place())
     return FROZEN and sys.platform == "win32" and not winget_portable()
+
+
+def mac_app_place():
+    """The .app this Mac copy runs from, when it can be swapped for a new one: not Homebrew's (brew updates it),
+    not on the disk image or a copy macOS moved aside to open it (App Translocation), and in a folder this user may
+    write. Else None: the update window then offers the download page."""
+    if not (FROZEN and sys.platform == "darwin") or brew_cask():
+        return None
+    b = R.mac_bundle()
+    if not b or b.startswith("/Volumes/") or "/AppTranslocation/" in b:
+        return None
+    b = os.path.realpath(b)
+    return b if os.access(os.path.dirname(b), os.W_OK) and os.access(b, os.W_OK) else None
 
 
 def setup_installed():
@@ -112,9 +133,10 @@ def setup_installed():
 
 
 def release_setup(release):
-    """The release's setup.exe: {url, size, digest}, or None."""
+    """The release's file this system updates from (the setup.exe, the Mac .dmg): {url, size, digest}, or None."""
+    want = MAC_ASSET if sys.platform == "darwin" else SETUP_ASSET
     for x in release.get("assets") or []:
-        if x.get("name") == SETUP_ASSET and x.get("browser_download_url"):
+        if x.get("name") == want and x.get("browser_download_url"):
             return {"url": x["browser_download_url"], "size": int(x.get("size") or 0), "digest": x.get("digest") or ""}
     return None
 
@@ -151,7 +173,11 @@ def download_setup(asset, dest, progress=None):
         if h.hexdigest() != want.split(":", 1)[1].lower():
             fail(INSTALL_BAD_MSG, "SHA-256 %s, the release says %s" % (h.hexdigest(), want))
         with open(tmp, "rb") as f:
-            if f.read(2) != b"MZ":
+            if dest.endswith(".dmg"):           # a disk image ends with its 512-byte "koly" trailer
+                f.seek(max(0, got - 512))
+                if f.read(4) != b"koly":
+                    fail(INSTALL_BAD_MSG, "the download is not a disk image")
+            elif f.read(2) != b"MZ":
                 fail(INSTALL_BAD_MSG, "the setup is not a program")
         R.atomic_replace(tmp, dest)
     except BaseException:
@@ -213,6 +239,94 @@ def run_setup(path, pid):
     flags = 0x00000008 | 0x00000200       # DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP
     subprocess.Popen([path, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/waitpid=%d" % pid, "/relaunch=1"],
                      creationflags=flags, close_fds=True, env=dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1"))
+
+
+def mac_stage(dmg, version, folder):
+    """Copy the app out of the checked .dmg into folder and check it: this app (bundle id), the version the release
+    says, and a signature that holds (ad-hoc is fine: it still seals every file). Returns the new .app; raises
+    ApiError and leaves nothing behind when it does not check out."""
+    import plistlib
+    new = os.path.join(folder, APP_NAME + ".app")
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    mnt = tempfile.mkdtemp(prefix="ragdoll-update-")
+    try:
+        try:
+            subprocess.run(["hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen", "-noverify",
+                            "-mountpoint", mnt, dmg], check=True, capture_output=True, timeout=120)
+        except (OSError, subprocess.SubprocessError) as e:
+            fail(INSTALL_BAD_MSG, "the disk image does not open: %s" % e)
+        try:
+            src = os.path.join(mnt, APP_NAME + ".app")
+            if not os.path.isdir(src):
+                fail(INSTALL_BAD_MSG, "no %s.app in the disk image" % APP_NAME)
+            try:
+                subprocess.run(["ditto", src, new], check=True, capture_output=True, timeout=300)
+            except (OSError, subprocess.SubprocessError) as e:
+                fail(INSTALL_FAIL_MSG, "copying the new app: %s" % e)
+        finally:
+            subprocess.run(["hdiutil", "detach", mnt, "-force"], capture_output=True, timeout=60)
+        try:
+            with open(os.path.join(new, "Contents", "Info.plist"), "rb") as f:
+                info = plistlib.load(f)
+        except (OSError, ValueError) as e:
+            fail(INSTALL_BAD_MSG, "the new app has no Info.plist: %s" % e)
+        if info.get("CFBundleIdentifier") != BUNDLE_ID or info.get("CFBundleShortVersionString") != version:
+            fail(INSTALL_BAD_MSG, "the disk image holds %s %s, not %s %s" % (
+                info.get("CFBundleIdentifier"), info.get("CFBundleShortVersionString"), BUNDLE_ID, version))
+        chk = subprocess.run(["codesign", "--verify", "--deep", "--strict", new], capture_output=True, timeout=180)
+        if chk.returncode != 0:
+            fail(INSTALL_BAD_MSG, "the new app's signature does not hold: %s" % chk.stderr.decode(errors="replace"))
+        # nothing here came through a browser, but a copy that did must not stop at Gatekeeper's first-open question
+        subprocess.run(["xattr", "-dr", "com.apple.quarantine", new], capture_output=True, timeout=60)
+        return new
+    except BaseException:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
+    finally:
+        with contextlib.suppress(OSError):
+            os.rmdir(mnt)
+
+
+# Ragdoll Mail's update helper on the Mac (#76). It waits for the app to quit, puts the new app where the old one
+# was and opens it. The old app stays until the new one is in place; any step that fails puts it back and opens it.
+MAC_SWAP = r"""#!/bin/sh
+pid="$1"; new="$2"; app="$3"
+echo "$(date) update: $new -> $app"
+i=0
+while kill -0 "$pid" 2>/dev/null; do
+  i=$((i+1))
+  if [ "$i" -gt 1800 ]; then echo "the app did not quit; nothing changed"; exit 1; fi
+  sleep 0.1
+done
+old="$app.old-$$"
+if mv "$app" "$old"; then
+  if mv "$new" "$app" 2>/dev/null || ditto "$new" "$app"; then
+    rm -rf "$old" "$new"
+    echo "updated"
+  else
+    echo "the new app could not be put in place; the old one goes back"
+    rm -rf "$app"; mv "$old" "$app"
+  fi
+else
+  echo "the old app could not be moved; nothing changed"
+fi
+open "$app"
+"""
+
+
+def run_mac_swap(new, pid):
+    """Start the helper apart from the app (its own session, so it outlives it): it swaps new in once pid has quit."""
+    app = mac_app_place()
+    if not app:
+        raise OSError("this copy can't replace itself")
+    folder = os.path.dirname(os.path.dirname(new))
+    script = os.path.join(folder, "swap.sh")
+    with open(script, "w", encoding="utf-8") as f:
+        f.write(MAC_SWAP)
+    with open(os.path.join(folder, "swap.log"), "ab") as log:
+        subprocess.Popen(["/bin/sh", script, str(pid), new, app], stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                         start_new_session=True, close_fds=True)
 
 
 FOLDER_KEYS = ("inbox", "drafts", "sent", "archive", "trash", "junk")
@@ -2005,8 +2119,8 @@ class Backend:
         self.contacts = (0, {})
         self.update = None
         self.update_at = 0.0
-        self.update_setup = None                # Windows: the release's setup.exe {url, size, digest} (#76)
-        self.update_file = None                 # ... downloaded and checked, ready to run
+        self.update_setup = None                # the release's setup.exe or Mac .dmg {url, size, digest} (#76)
+        self.update_file = None                 # ... downloaded and checked, ready: the setup, or the new Mac .app
         self.update_lock = threading.Lock()
         self.server_folders = None
         self.found = list(self.demo_set["folders"]) if demo else []     # [(folder on the server, its flags)]
@@ -2894,7 +3008,7 @@ class Backend:
                     elif winget_portable():
                         up["command"] = WINGET_UPGRADE
                     elif self_updating() and release_setup(d):
-                        up["install"] = True            # Windows: Update downloads the setup and runs it (#76)
+                        up["install"] = True            # Update downloads the setup or .dmg, Restart puts it in (#76)
                         self.update_setup = release_setup(d)
                     old = self.update or {}
                     if old.get("version") == v and old.get("step"):
@@ -2951,16 +3065,18 @@ class Backend:
         return os.path.join(R.CFG.home, "update")
 
     def api_install_update(self, a):
-        """Update (Windows, #76): download the new setup and check it. The sidebar button shows how far it
-        got (step, done, total in self.update); Restart (api_restart_update) runs it."""
+        """Update (#76): download the new setup (Windows) or .dmg (Mac) and check it; on the Mac also copy the new
+        app out of it and check that. The sidebar button shows how far it got (step, done, total in self.update);
+        Restart (api_restart_update) puts it in."""
         up = self.update
         if self.demo or not up or not up.get("install") or not self.update_setup:
             fail(INSTALL_START_MSG)
         if not self.update_lock.acquire(blocking=False):
             fail(INSTALL_DLING_MSG)
         try:
-            name = "ragdoll-mail-%s-setup.exe" % re.sub(r"[^0-9A-Za-z.-]", "", up["version"])
-            dest = os.path.join(self.update_dir(), name)
+            v = re.sub(r"[^0-9A-Za-z.-]", "", up["version"])
+            mac = sys.platform == "darwin"
+            dest = os.path.join(self.update_dir(), "ragdoll-mail-%s%s" % (v, ".dmg" if mac else "-setup.exe"))
             up.update(step="downloading", done=0, total=self.update_setup["size"])
             self.bump()
             shown = [0.0]
@@ -2971,6 +3087,12 @@ class Backend:
                     shown[0] = time.time()
                     self.bump()
             download_setup(self.update_setup, dest, progress)
+            if mac:
+                try:
+                    dest = mac_stage(dest, up["version"], os.path.join(self.update_dir(), "ragdoll-mail-%s" % v))
+                finally:
+                    with contextlib.suppress(OSError):
+                        os.remove(os.path.join(self.update_dir(), "ragdoll-mail-%s.dmg" % v))
             self.update_file = dest
             up["step"] = "ready"
             return {"update": up}
@@ -2983,15 +3105,16 @@ class Backend:
             self.bump()
 
     def api_restart_update(self, a):
-        """Restart (Windows, #76): run the checked setup and quit. Never while a mail is on its way."""
+        """Restart (#76): run the checked setup (Windows) or the helper that swaps the new app in (Mac), and quit.
+        Never while a mail is on its way."""
         up, f = self.update, self.update_file
-        if not up or not f or not os.path.isfile(f):
+        if not up or not f or not os.path.exists(f):
             fail(INSTALL_NOT_READY_MSG)
         held, active = self.send_state()
         if held or active:
             fail(INSTALL_BUSY_MSG)
         try:
-            run_setup(f, os.getpid())
+            (run_mac_swap if f.endswith(".app") else run_setup)(f, os.getpid())
         except OSError as e:
             fail(INSTALL_START_MSG, str(e))
         with contextlib.suppress(OSError):
@@ -3045,13 +3168,16 @@ class Backend:
         return {}
 
     def api_update_note_seen(self, a):
-        """The page has said how the update went: the note and the setups go."""
+        """The page has said how the update went: the note and the setups (Mac: the .dmg and what came out of it) go."""
         d = self.update_dir()
         with contextlib.suppress(OSError):
             for n in os.listdir(d):
-                if n == "note.json" or (n.endswith(".exe") and n.startswith("ragdoll-mail-")):
+                p = os.path.join(d, n)
+                if n.startswith("ragdoll-mail-") and os.path.isdir(p) and not os.path.islink(p):
+                    shutil.rmtree(p, ignore_errors=True)
+                elif n == "note.json" or (n.startswith("ragdoll-mail-") and n.endswith((".exe", ".dmg"))):
                     with contextlib.suppress(OSError):
-                        os.remove(os.path.join(d, n))
+                        os.remove(p)
         return {}
 
     # ---- api: app state
