@@ -4,8 +4,8 @@
 class Ragdoll < Formula
   desc "Search, read and draft IMAP mail from the terminal, for you and AI agents"
   homepage "https://erict16.github.io/ragdoll-mail/"
-  url "https://github.com/erict16/ragdoll-mail/archive/refs/tags/v0.13.1.tar.gz"
-  sha256 "0f04e9c28737170cb9cd936fc9bdc1d7a2cf086b19e9d638cd6c2eb773ff88ad"
+  url "https://github.com/erict16/ragdoll-mail/archive/refs/tags/v0.13.2.tar.gz"
+  sha256 "6732a5a18e3e2be47520c50ded66dc0f88f9241374e1a45349dcdd743e322292"
   license "MIT"
 
   livecheck do
