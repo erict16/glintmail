@@ -31,12 +31,14 @@ jobs:
       - if: runner.os == 'Windows'
         run: pip install tzdata && python -m unittest discover -s tests
 
-  # the one-line installers for the command alone (site/install.sh and install.ps1), as people run them
+  # the one-line installers for the command alone (site/install.sh and install.ps1), as people run them.
+  # Linux and Windows here; the Mac runs install.sh at the end of the mac job, on the machine it already has,
+  # so a wait for a second Mac machine can't cancel the check (v0.14.0: no Mac free for 15 minutes).
   cli-install:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -93,6 +95,12 @@ jobs:
           name: mac
           path: ragdoll-mail-mac.dmg
           retention-days: 1
+      # the one-line installer on the Mac (cli-install does Linux and Windows), after the .dmg is safely uploaded
+      - name: The one-line installer
+        run: |
+          sh site/install.sh
+          ~/.local/bin/ragdoll --version
+          ~/.local/bin/ragdoll status --help >/dev/null
 
   windows:
     needs: [test, release]
