@@ -1,67 +1,37 @@
 {
-  "version": "0.13.2",
+  "version": "0.14.0",
   "sections": [
     {
       "items": [
         {
-          "en": "Drafts with attachments open faster. Drafts are fetched ahead in full, their files are kept once, and a reply's quoted mail fills in after the text is ready.",
-          "zh-Hans": "带附件的草稿打开更快：草稿会提前整封下载，附件只存一次，回复里引用的原邮件在正文出来后再补上。",
-          "zh-Hant": "帶附件的草稿打開更快：草稿會提前整封下載，附件只存一次，回覆裡引用的原郵件在內文出來後再補上。",
-          "ja": "添付ファイル付きの下書きが速く開くようになりました。下書きは前もって丸ごと取り込み、ファイルは一度だけ保存し、返信の引用は本文が開いたあとに表示されます。",
-          "ko": "첨부 파일이 있는 임시 보관 메일이 더 빨리 열립니다. 미리 통째로 받아 두고, 파일은 한 번만 저장하며, 답장의 인용은 본문이 열린 뒤에 채워집니다.",
-          "es": "Los borradores con adjuntos se abren más rápido: se descargan completos de antemano, sus archivos se guardan una sola vez y la cita de una respuesta aparece después del texto.",
-          "fr": "Les brouillons avec pièces jointes s'ouvrent plus vite : ils sont récupérés en entier à l'avance, leurs fichiers sont gardés une seule fois, et la citation d'une réponse s'affiche après le texte.",
-          "de": "Entwürfe mit Anhängen öffnen schneller: Sie werden vorab vollständig geladen, ihre Dateien nur einmal gespeichert, und das Zitat einer Antwort erscheint nach dem Text."
+          "en": "Mac: the app now updates itself. When a new version is out, “Update” downloads it, checks its signature and puts it in place when the app restarts. A copy installed with Homebrew still updates through Homebrew.",
+          "zh-Hans": "Mac：应用现在可以自己更新了。有新版本时点“更新”，它会下载、核对签名，重启时换上新版本。用 Homebrew 装的照旧用 Homebrew 更新。",
+          "zh-Hant": "Mac：應用程式現在可以自己更新了。有新版本時點「更新」，它會下載、核對簽章，重新啟動時換上新版本。用 Homebrew 安裝的照舊用 Homebrew 更新。",
+          "ja": "Mac：アプリが自分で更新できるようになりました。新しいバージョンが出たら「アップデート」で、ダウンロードと署名の確認を行い、再起動時に入れ替えます。Homebrew で入れた場合は引き続き Homebrew で更新します。",
+          "ko": "Mac: 이제 앱이 스스로 업데이트합니다. 새 버전이 나오면 ‘업데이트’로 내려받고 서명을 확인한 뒤, 다시 시작할 때 새 버전으로 바꿉니다. Homebrew로 설치한 경우는 계속 Homebrew로 업데이트합니다.",
+          "es": "Mac: la app ahora se actualiza sola. Cuando hay una versión nueva, «Actualizar» la descarga, comprueba su firma y la pone en su sitio al reiniciar. Una copia instalada con Homebrew se sigue actualizando con Homebrew.",
+          "fr": "Mac : l'app se met désormais à jour toute seule. Quand une nouvelle version sort, « Mettre à jour » la télécharge, vérifie sa signature et l'installe au redémarrage. Une copie installée avec Homebrew se met toujours à jour par Homebrew.",
+          "de": "Mac: Die App aktualisiert sich jetzt selbst. Gibt es eine neue Version, lädt „Aktualisieren“ sie, prüft ihre Signatur und setzt sie beim Neustart ein. Eine mit Homebrew installierte Kopie wird weiter über Homebrew aktualisiert."
         },
         {
-          "en": "A mail with more than 6 attachments shows the first 4, so its text stays in sight. “Show all” opens the rest; “Save all to Downloads” still saves every file.",
-          "zh-Hans": "附件超过 6 个的邮件先只显示 4 个，正文不再被挤到下面。点“显示全部”看其余的；“全部存到‘下载’”照样保存所有文件。",
-          "zh-Hant": "附件超過 6 個的郵件先只顯示 4 個，內文不再被擠到下面。點「顯示全部」看其餘的；「全部儲存到『下載項目』」照樣儲存所有檔案。",
-          "ja": "添付ファイルが 6 件を超えるメールは最初の 4 件だけを表示し、本文が見えるままになります。「すべて表示」で残りを開き、「すべてダウンロードに保存」は引き続き全ファイルを保存します。",
-          "ko": "첨부 파일이 6개를 넘는 메일은 처음 4개만 보여 본문이 가려지지 않습니다. ‘모두 보기’로 나머지를 열고, ‘모두 다운로드에 저장’은 여전히 모든 파일을 저장합니다.",
-          "es": "Un correo con más de 6 adjuntos muestra los 4 primeros, para que el texto quede a la vista. «Ver todos» abre el resto; «Guardar todo en Descargas» sigue guardando todos los archivos.",
-          "fr": "Un e-mail avec plus de 6 pièces jointes n'en montre que 4, pour garder le texte en vue. « Afficher tout » ouvre le reste ; « Tout enregistrer » enregistre toujours tous les fichiers.",
-          "de": "Eine Mail mit mehr als 6 Anhängen zeigt zuerst 4, damit der Text sichtbar bleibt. „Alle anzeigen“ öffnet den Rest; „Alle in Downloads sichern“ sichert weiterhin alle Dateien."
+          "en": "Settings › Appearance: pick the app icon again: Classic, Painted, Ginger or Grey. The Dock on a Mac, or the window and taskbar on Windows, change at once.",
+          "zh-Hans": "设置 › 外观：又可以换应用图标了，有经典、手绘、橘猫、灰猫四种。Mac 的程序坞、Windows 的窗口和任务栏马上跟着变。",
+          "zh-Hant": "設定 › 外觀：又可以換應用程式圖示了，有經典、手繪、橘貓、灰貓四種。Mac 的 Dock、Windows 的視窗和工作列馬上跟著變。",
+          "ja": "設定 › 外観：アプリのアイコンをまた選べるようになりました。クラシック、手描き、茶トラ、グレーの 4 種類です。Mac の Dock、Windows のウインドウとタスクバーがすぐに変わります。",
+          "ko": "설정 › 화면 스타일: 앱 아이콘을 다시 고를 수 있습니다. 클래식, 손그림, 치즈, 회색 네 가지이며, Mac의 Dock과 Windows의 창과 작업 표시줄이 바로 바뀝니다.",
+          "es": "Ajustes › Apariencia: vuelve a elegir el icono de la app: Clásico, Pintado, Naranja o Gris. El Dock en Mac, o la ventana y la barra de tareas en Windows, cambian al momento.",
+          "fr": "Réglages › Apparence : choisissez de nouveau l'icône de l'app : Classique, Peint, Roux ou Gris. Le Dock sur Mac, ou la fenêtre et la barre des tâches sur Windows, changent aussitôt.",
+          "de": "Einstellungen › Erscheinungsbild: Das App-Symbol ist wieder wählbar: Klassisch, Gemalt, Rot oder Grau. Das Dock am Mac bzw. Fenster und Taskleiste unter Windows ändern sich sofort."
         },
         {
-          "en": "While writing, a wide table scrolls sideways on its own. To, Cc, the subject and the format bar stay where they are.",
-          "zh-Hans": "写邮件时，很宽的表格自己左右滚动，收件人、抄送、主题和格式栏都不再跟着跑。",
-          "zh-Hant": "寫郵件時，很寬的表格自己左右捲動，收件人、副本、主旨和格式列都不再跟著跑。",
-          "ja": "作成中、幅の広い表はその場で横にスクロールします。宛先、CC、件名、書式バーは動きません。",
-          "ko": "메일을 쓸 때 넓은 표는 그 자리에서 옆으로 스크롤됩니다. 받는 사람, 참조, 제목, 서식 막대는 그대로 있습니다.",
-          "es": "Al escribir, una tabla ancha se desplaza de lado por sí sola. Para, Cc, el asunto y la barra de formato no se mueven.",
-          "fr": "Pendant la rédaction, un tableau large défile horizontalement tout seul. À, Cc, l'objet et la barre de mise en forme restent en place.",
-          "de": "Beim Schreiben scrollt eine breite Tabelle für sich seitlich. An, Cc, Betreff und Formatleiste bleiben, wo sie sind."
-        },
-        {
-          "en": "The To line no longer shows an empty second line after the recipients.",
-          "zh-Hans": "收件人那一行不再在名字下面多出一行空白。",
-          "zh-Hant": "收件人那一行不再在名字下面多出一行空白。",
-          "ja": "宛先の行で、宛先の下に空の行が出なくなりました。",
-          "ko": "받는 사람 줄 아래에 빈 줄이 더 생기지 않습니다.",
-          "es": "La línea Para ya no muestra una segunda línea vacía bajo los destinatarios.",
-          "fr": "La ligne À n'affiche plus une deuxième ligne vide sous les destinataires.",
-          "de": "Die Zeile An zeigt unter den Empfängern keine leere zweite Zeile mehr."
-        },
-        {
-          "en": "When writing, the trash button sits with the other buttons instead of alone at the far edge, and the replied arrows in the mail list are a touch lighter.",
-          "zh-Hans": "写邮件时，删除按钮挪到其他按钮旁边，不再孤零零待在最右边；邮件列表里“已回复”的小箭头也淡了一点。",
-          "zh-Hant": "寫郵件時，刪除按鈕挪到其他按鈕旁邊，不再孤零零待在最右邊；郵件清單裡「已回覆」的小箭頭也淡了一點。",
-          "ja": "作成中のゴミ箱ボタンは、右端にぽつんとではなく他のボタンの隣に並びます。メール一覧の返信済みの矢印も少し淡くなりました。",
-          "ko": "메일을 쓸 때 휴지통 버튼이 맨 오른쪽에 홀로 있지 않고 다른 버튼 옆에 놓입니다. 메일 목록의 답장 화살표도 조금 옅어졌습니다.",
-          "es": "Al escribir, el botón de la papelera está junto a los demás botones, no solo en el extremo; y las flechas de respondido en la lista son un poco más claras.",
-          "fr": "Pendant la rédaction, le bouton corbeille est à côté des autres boutons, et non plus seul tout à droite ; les flèches « répondu » de la liste sont un peu plus claires.",
-          "de": "Beim Schreiben steht der Papierkorb bei den anderen Knöpfen statt allein am rechten Rand, und die Antwort-Pfeile in der Liste sind etwas heller."
-        },
-        {
-          "en": "Mac: dragging an attachment out of a mail no longer opens a new mail with it, and the next click on it opens it at once.",
-          "zh-Hans": "Mac：把附件从邮件里拖出去，不会再顺带新建一封带这个附件的邮件；拖完再点一下就能直接打开。",
-          "zh-Hant": "Mac：把附件從郵件裡拖出去，不會再順帶新增一封帶這個附件的郵件；拖完再點一下就能直接打開。",
-          "ja": "Mac：添付ファイルをメールからドラッグして出しても、そのファイル付きの新規メールが開かなくなりました。そのあと 1 回のクリックで開けます。",
-          "ko": "Mac: 첨부 파일을 메일 밖으로 끌어내도 그 파일이 든 새 메일이 열리지 않으며, 그 뒤 한 번만 눌러도 바로 열립니다.",
-          "es": "Mac: arrastrar un adjunto fuera de un correo ya no abre un correo nuevo con él, y el siguiente clic lo abre a la primera.",
-          "fr": "Mac : glisser une pièce jointe hors d'un e-mail n'ouvre plus un nouvel e-mail avec elle, et le clic suivant l'ouvre du premier coup.",
-          "de": "Mac: Einen Anhang aus einer Mail zu ziehen öffnet keine neue Mail mehr damit, und der nächste Klick öffnet ihn sofort."
+          "en": "Mac: the highlight of the switches in Settings sits exactly on the chosen option, and in the mail list the time, the paperclip and the unread dot line up with the name, as on Windows.",
+          "zh-Hans": "Mac：设置里各个切换按钮的高亮正好落在选中的那一项上；邮件列表里的时间、回形针和未读圆点也和名字对齐了，跟 Windows 上一样。",
+          "zh-Hant": "Mac：設定裡各個切換按鈕的醒目提示正好落在選中的那一項上；郵件清單裡的時間、迴紋針和未讀圓點也和名字對齊了，跟 Windows 上一樣。",
+          "ja": "Mac：設定の切り替えボタンのハイライトが選んだ項目にぴったり重なり、メール一覧の時刻、クリップ、未読の点も名前と揃いました（Windows と同じです）。",
+          "ko": "Mac: 설정의 전환 버튼 강조가 고른 항목에 정확히 놓이고, 메일 목록의 시간, 클립, 읽지 않음 점도 이름과 나란히 맞춰졌습니다. Windows와 같습니다.",
+          "es": "Mac: el resaltado de los selectores en Ajustes queda justo sobre la opción elegida, y en la lista la hora, el clip y el punto de no leído se alinean con el nombre, como en Windows.",
+          "fr": "Mac : la surbrillance des sélecteurs des Réglages tombe pile sur l'option choisie, et dans la liste l'heure, le trombone et le point non lu s'alignent sur le nom, comme sous Windows.",
+          "de": "Mac: Die Hervorhebung der Umschalter in den Einstellungen sitzt genau auf der gewählten Option, und in der Liste stehen Uhrzeit, Büroklammer und Ungelesen-Punkt auf einer Linie mit dem Namen, wie unter Windows."
         }
       ]
     }
