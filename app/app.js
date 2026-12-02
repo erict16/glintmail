@@ -2059,9 +2059,11 @@ function renderToolbar() {
       el("span", { class: "sep" }),
       iconBtn("paperclip", t("attach"), () => pickFiles()),
       iconBtn("baseline", t("formatting"), toggleFmtBar, { cls: fmtBarOn() ? "on" : "" }),
+      // discard sits with the other tools, not alone at the far edge
+      el("span", { class: "sep" }),
+      iconBtn("trash-2", t("discard"), () => discardCompose(), { disabled: !!S.compose.busy }),
     );
-    end.append(el("span", { class: "compose-status", id: "compose-status" }, S.compose.status || ""),
-      iconBtn("trash-2", t("discard"), () => discardCompose(), { disabled: !!S.compose.busy }));
+    end.append(el("span", { class: "compose-status", id: "compose-status" }, S.compose.status || ""));
     return;
   }
   if (S.sched) {

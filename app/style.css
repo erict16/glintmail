@@ -12,7 +12,7 @@
   --text: #1d1d1f;
   --text-2: #6e6e73;
   --text-3: #a1a1a6;
-  --mark: #b0b0b5;          /* the list's replied / forwarded arrows and star: a shade softer than the text */
+  --mark: #bcbcc1;          /* the list's replied / forwarded arrows: a shade softer than the text */
   --star: #7e7e83;
   --star-on: #3d3d40;       /* on a selected row */
   --dot: #3f8784;
@@ -47,7 +47,7 @@
   --text: #ececec;
   --text-2: #a3a3a3;
   --text-3: #6f6f6f;
-  --mark: #646464;
+  --mark: #5a5a5a;
   --star: #969696;
   --star-on: #c8c8c8;
   --dot: #62aca8;

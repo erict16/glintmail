@@ -44,6 +44,16 @@
           "de": "Die Zeile An zeigt unter den Empfängern keine leere zweite Zeile mehr."
         },
         {
+          "en": "When writing, the trash button sits with the other buttons instead of alone at the far edge, and the replied arrows in the mail list are a touch lighter.",
+          "zh-Hans": "写邮件时，删除按钮挪到其他按钮旁边，不再孤零零待在最右边；邮件列表里“已回复”的小箭头也淡了一点。",
+          "zh-Hant": "寫郵件時，刪除按鈕挪到其他按鈕旁邊，不再孤零零待在最右邊；郵件清單裡「已回覆」的小箭頭也淡了一點。",
+          "ja": "作成中のゴミ箱ボタンは、右端にぽつんとではなく他のボタンの隣に並びます。メール一覧の返信済みの矢印も少し淡くなりました。",
+          "ko": "메일을 쓸 때 휴지통 버튼이 맨 오른쪽에 홀로 있지 않고 다른 버튼 옆에 놓입니다. 메일 목록의 답장 화살표도 조금 옅어졌습니다.",
+          "es": "Al escribir, el botón de la papelera está junto a los demás botones, no solo en el extremo; y las flechas de respondido en la lista son un poco más claras.",
+          "fr": "Pendant la rédaction, le bouton corbeille est à côté des autres boutons, et non plus seul tout à droite ; les flèches « répondu » de la liste sont un peu plus claires.",
+          "de": "Beim Schreiben steht der Papierkorb bei den anderen Knöpfen statt allein am rechten Rand, und die Antwort-Pfeile in der Liste sind etwas heller."
+        },
+        {
           "en": "Mac: dragging an attachment out of a mail no longer opens a new mail with it, and the next click on it opens it at once.",
           "zh-Hans": "Mac：把附件从邮件里拖出去，不会再顺带新建一封带这个附件的邮件；拖完再点一下就能直接打开。",
           "zh-Hant": "Mac：把附件從郵件裡拖出去，不會再順帶新增一封帶這個附件的郵件；拖完再點一下就能直接打開。",
