@@ -14,11 +14,12 @@ permissions:
 
 jobs:
   test:
-    # all three systems: ragdoll update keeps a new version only when its tests pass on that system
+    # Linux and Windows here; the Mac runs the same tests in the mac job below, on the machine that builds the .dmg.
+    # GitHub's Mac machines can sit in a queue for half an hour, so a pull request never waits for one.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -75,6 +76,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      # the Mac's tests, before anything is installed (as the test job runs them)
+      - run: python -m unittest discover -s tests
       - run: pip install pywebview pyinstaller pillow pyobjc-framework-UserNotifications
       - run: pyinstaller --noconfirm ragdoll-mail.spec
       - name: Make the .dmg
