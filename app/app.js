@@ -460,7 +460,7 @@ function renderNav() {
   const who_ = S.boot.demo ? t("demo") : S.boot.user, acct = $("#account");
   acct.dataset.tip = who_; acct.setAttribute("aria-label", who_);
 }
-// the sidebar's update button: Update to v…, then (Windows) the download's progress, then Restart (#76)
+// the sidebar's update button: Update to v…, then the download's progress, then Restart (#76)
 function drawUpdate() {
   const up = $("#update"), u = S.update;
   up.hidden = !u;
@@ -4701,8 +4701,9 @@ function notesBox(n) {
 const updHead = (title) => el("div", { class: "upd-head" }, el("img", { class: "upd-logo", src: "logo.png", alt: "" }), el("h2", {}, title));
 const allChanges = (url) => el("button", { class: "link-btn upd-all", onclick: () => api("open_url", { url }).catch(fail) }, t("upd_all"));
 // The update window: the new version, what it brings, and one button. Homebrew, winget and a clone update from a
-// terminal (Copy); the Windows app updates itself (Update downloads and checks the release's setup, Restart runs it:
-// it installs over the app and opens the new version); the Mac app from the download page (#76)
+// terminal (Copy); the app updates itself (Update downloads and checks the release's setup or .dmg, Restart puts it
+// in and opens the new version); a Mac copy that can't replace itself (on the disk image, in a folder it may not
+// write) from the download page (#76)
 let updSheet = null;
 function updateSheet() {
   const u = S.update;
