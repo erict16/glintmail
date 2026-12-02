@@ -1016,7 +1016,7 @@ function rowTemplate(r) {
     name = names.length ? t("to_x", names.slice(0, 3).join(", ") + (names.length > 3 ? " " + t("recipients_more", names.length - 3) : "")) : (r.folder === "drafts" ? t("draft") : "");
   } else name = who(r.from);
   const clip = r.atts.length ? icon("paperclip", "small") : "";
-  const when = r.sched ? (r.sched_error ? `<span class="sched err">${icon("triangle-alert", "small")}${esc(laterTime(r.sched))}</span>` : `<span class="sched">${icon("clock", "small")}${esc(laterTime(r.sched))}</span>`) : esc(shortTime(r.ts));
+  const when = r.sched ? (r.sched_error ? `<span class="sched err">${icon("triangle-alert", "small")}${esc(laterTime(r.sched))}</span>` : `<span class="sched">${icon("clock", "small")}${esc(laterTime(r.sched))}</span>`) : `<span class="when">${esc(shortTime(r.ts))}</span>`;
   const tag = (S.query || S.folder === "flagged") && r.folder !== "inbox" ? `<span class="tag">${esc(folderName(r.folder))}</span>` : "";
   const flag = r.flagged ? `<span class="flag-ic">${icon("star", "small")}</span>` : "";
   const done = (r.answered ? `<span class="mk mk-a">${icon("reply", "small")}</span>` : "") +
@@ -4249,9 +4249,13 @@ function segmented(items, value, pick) {
     const on = $("button.on", seg);
     if (!on || !on.offsetWidth) return;
     seg.classList.toggle("seg-slide", slide && !REDUCED.matches);
-    const a = seg.getBoundingClientRect(), b = on.getBoundingClientRect();     // exact, not rounded like offsetLeft
-    seg.style.setProperty("--seg-x", b.left - a.left - seg.clientLeft + "px");
-    seg.style.setProperty("--seg-w", b.width + "px");
+    // exact, not rounded like offsetLeft; divided by the scale an opening window may still have (its zoom-in
+    // animation), and put on whole device pixels: WebKit draws the moved thumb on its own layer and would round a
+    // fraction differently from the buttons beside it (#159)
+    const a = seg.getBoundingClientRect(), b = on.getBoundingClientRect();
+    const k = a.width / seg.offsetWidth || 1, px = (v) => Math.round(v * devicePixelRatio) / devicePixelRatio;
+    seg.style.setProperty("--seg-x", px((b.left - a.left) / k - seg.clientLeft) + "px");
+    seg.style.setProperty("--seg-w", px(b.width / k) + "px");
     seg.classList.add("seg-ready");
   };
   for (const [v, label, ic] of items) {
