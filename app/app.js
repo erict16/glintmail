@@ -2801,7 +2801,8 @@ function frameCss({ plain, dark }) {
 .rd-root{max-width:44em}.rd-root.rd-wide{max-width:none}p,li{text-wrap:pretty}
 img{max-width:100%!important;height:auto}table{max-width:100%}pre{white-space:pre-wrap}a{color:${dark ? "#8fb8ff" : "#1a5fb4"}}
 blockquote{margin:0 0 0 4px;padding-left:10px;border-left:2px solid ${dark ? "#444" : "#ddd"}}
-.rd-plain{white-space:pre-wrap;font-size:${textSize()}px}.rd-quote{color:${dark ? "#9a9a9a" : "#6e6e73"};margin-top:14px;padding-left:10px;border-left:2px solid ${dark ? "#444" : "#ddd"}}`;
+.rd-plain{white-space:pre-wrap;font-size:${textSize()}px}.rd-quote{color:${dark ? "#9a9a9a" : "#6e6e73"};margin-top:14px;padding-left:10px;border-left:2px solid ${dark ? "#444" : "#ddd"}}
+${frameBarCss(dark)}`;
   if (dark && !plain) {
     // #191919 is the reader's dark background and what #e6e6e6 turns into, so the space beside the capped column matches
     css += `html{background:#191919!important}body{background:transparent!important}.rd-root{background:#e6e6e6;color:#1d1d1f;filter:invert(1) hue-rotate(180deg);padding:1px 0}
@@ -2809,6 +2810,16 @@ blockquote{margin:0 0 0 4px;padding-left:10px;border-left:2px solid ${dark ? "#4
   }
   return css + hitCss(dark, plain);
 }
+
+// A mail wider than the reader scrolls sideways. The app's own scrollbar look (style.css) does not reach into the
+// frame, so Windows drew its thick grey bar with arrows there. This is the same thin bar as the rest of the app:
+// --line-2, darker (--text-3) under the pointer, no arrows; it stays shown, so a wide mail is seen to go on (#153).
+// Under it and the text above it 8px of room (html.rd-x, set by mailFrame's fit).
+const frameBarCss = (dark) => `::-webkit-scrollbar{width:10px;height:10px;background:transparent}` +
+  `::-webkit-scrollbar-button{display:none;width:0;height:0}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}` +
+  `::-webkit-scrollbar-thumb{background-color:${dark ? "#333333" : "#e2e2e0"};border-radius:10px;border:2px solid transparent;background-clip:padding-box}` +
+  `::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background-color:${dark ? "#6f6f6f" : "#a1a1a6"}}` +
+  `html.rd-x body{padding-bottom:8px}`;
 
 // a searched word in a mail: a soft amber behind the text. A dark HTML mail is shown inverted (.rd-root's filter),
 // so there the light amber is given and the filter turns it into the dark one.
@@ -2874,6 +2885,10 @@ function mailFrame(html, { plain = false, remote = false, quote = false, sig = f
     if (!d.body) return;
     // the body's own height: the document's grows with the frame and would never shrink
     const root = d.querySelector(".rd-root") || d.body, view = d.defaultView;
+    // a mail wider than the reader: its sideways bar keeps a little room from the text above and the ••• below
+    const wide = d.documentElement.scrollWidth > d.documentElement.clientWidth + 1;
+    if (d.documentElement.classList.contains("rd-x") !== wide) d.documentElement.classList.toggle("rd-x", wide);
+    if (frame.classList.contains("wide-x") !== wide) frame.classList.toggle("wide-x", wide);
     // a wide mail scrolls sideways: its scrollbar (shown always on Windows, and on a Mac with a mouse) takes room
     // at the bottom, so the frame is that much taller and the last line is not under it
     const bar = view ? Math.max(0, view.innerHeight - d.documentElement.clientHeight, d.body.offsetHeight - d.body.clientHeight) : 0;
