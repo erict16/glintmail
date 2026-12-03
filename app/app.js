@@ -4212,7 +4212,7 @@ async function openSettings(opts) {
       const ts = segmented([13, 14, 16, 18].map((n) => [n, String(n)]), textSize(), (n) => setTextSize(n));
       const icons = el("div", { class: "icon-pick", role: "radiogroup" });
       const drawIcons = () => icons.replaceChildren(...APP_ICONS.map(([k, src, lab]) => {
-        const on = (PREFS.icon || "classic") === k;
+        const on = appIcon()[0] === k;
         return el("button", { class: "icon-opt" + (on ? " on" : ""), role: "radio", "aria-checked": on ? "true" : "false",
           onclick: () => { PREFS.icon = k; showAppIcon(); drawIcons(); api("prefs", { icon: k }).catch(fail); } },
         el("img", { src, alt: "" }), el("span", {}, t(lab)));
@@ -4273,8 +4273,10 @@ const mailSound = () => (PREFS.sound === "off" || SOUNDS.includes(PREFS.sound) ?
 // (the control is changed in place, never drawn again, so the slide can be seen)
 // the app icon the person picked (Settings, Appearance): the Dock or taskbar, the page's logos and its tab icon follow it
 const APP_ICONS = [["classic", "logo.png", "icon_classic"], ["painted", "logo-painted.png", "icon_painted"],
-  ["ginger", "logo-ginger.png", "icon_ginger"], ["grey", "logo-grey.png", "icon_grey"]];
-function logoSrc() { return (APP_ICONS.find(([k]) => k === PREFS.icon) || APP_ICONS[0])[1]; }
+  ["ginger", "logo-ginger.png", "icon_ginger"]];
+// an icon the app no longer has (Grey, until 0.14.0) shows as Classic
+function appIcon() { return APP_ICONS.find(([k]) => k === PREFS.icon) || APP_ICONS[0]; }
+function logoSrc() { return appIcon()[1]; }
 function showAppIcon() {
   const src = logoSrc(), fav = document.querySelector('link[rel="icon"]');
   if (fav) fav.href = src;
