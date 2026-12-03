@@ -9,6 +9,7 @@ The page (app/) talks to a small HTTP server on 127.0.0.1. The server answers on
 that carry this run's random token, and only for the 127.0.0.1 host name (no DNS rebinding).
 """
 import argparse
+import array
 import atexit
 import base64
 import contextlib
@@ -18,9 +19,11 @@ import hashlib
 import html as htmlmod
 import html.parser as htmlparser
 import imaplib
+import io
 import ipaddress
 import json
 import collections
+import math
 import queue
 import mimetypes
 import os
@@ -39,6 +42,7 @@ import time
 import traceback
 import urllib.parse
 import urllib.request
+import wave
 import webbrowser
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
@@ -2627,6 +2631,8 @@ class Backend:
             fresh.append({"n": self.news_n, "at": int(now), "id": j["id"], "from": j["from"], "subject": j["subject"]})
         self.news = (self.news + fresh)[-20:]
         self.bump()
+        if not self.demo and self.prefs().get("notify", True):
+            self.mail_sound()
         if (not self.demo and self.prefs().get("notify", True) and now - self.focus_at > 12
                 and now - self.web_notice_at > 150):        # an open page shows its own notice
             who = []
@@ -3323,6 +3329,8 @@ class Backend:
             p["fmt_bar"] = a["fmt_bar"]
         if isinstance(a.get("notify"), bool):
             p["notify"] = a["notify"]
+        if a.get("sound") in SOUNDS or a.get("sound") == "off":
+            p["sound"] = a["sound"]
         # the version the app last ran as (what's new shows once after an update), the update whose window has shown
         for k in ("ran_version", "update_shown"):
             if isinstance(a.get(k), str) and re.fullmatch(VERSION_RE, a[k]):
@@ -3760,6 +3768,21 @@ class Backend:
             return {"ok": False}
         threading.Thread(target=system_notice, args=(APP_NAME, text_in(a, "body")[:200]), daemon=True).start()
         return {"ok": True}
+
+    def mail_sound(self):
+        """New mail came in: the sound picked in Settings plays, in front or not (the notices are silent),
+        unless Windows is keeping its notices back."""
+        name = self.prefs().get("sound", SOUND_DEFAULT)
+        if name in SOUNDS and not windows_quiet():
+            play_sound(name)
+
+    def api_sound(self, a):
+        """Settings: play one of the new-mail sounds, so it can be heard before it is picked."""
+        name = a.get("sound")
+        if name not in SOUNDS:
+            fail("bad request")
+        play_sound(name)
+        return {}
 
     def api_notice_state(self, a):
         """Whether macOS lets the app show notices, for the line in Settings."""
@@ -5965,6 +5988,114 @@ def mac_notice_delegate(UN):
     return RagdollNotices.alloc().init()
 
 
+# ---- new-mail sounds: Ragdoll Mail's own, made here from a few sine waves (no sound files, nothing from outside).
+# A note is (start s, Hz, loudness, timbre[, glide]); a timbre is its partials, (times the note's pitch, share,
+# how fast it fades, per second). A glide (from, seconds) starts the note at that share of its pitch and slides up.
+FELT = ((1, 1.0, 5.5), (2, 0.22, 9), (3, 0.06, 14))                        # a soft mallet on a wooden bar
+TINE = ((1, 1.0, 4.2), (2, 0.06, 8), (5.9, 0.16, 32))                      # a kalimba: its high ring dies at once
+BELL = ((1, 1.0, 9), (2.0, 0.4, 14), (2.76, 0.35, 18), (5.4, 0.18, 26))    # a small collar bell
+GLASS = ((1, 1.0, 2.6), (1.002, 0.6, 2.6), (2.32, 0.18, 5), (4.25, 0.06, 9))  # two near pitches shimmer, like glass
+DROP = ((1, 1.0, 20), (2, 0.05, 30))
+SOUNDS = {      # name: (notes, length s, attack s, peak); the order is Settings' order
+    "ragdoll": (((0, 880.0, 0.8, FELT), (0.13, 1318.5, 1.0, FELT)), 1.0, 0.004, 0.5),
+    "bell": (((0, 1568.0, 1.0, BELL), (0.085, 1615.0, 0.7, BELL)), 0.7, 0.0015, 0.4),
+    "drop": (((0, 1250.0, 1.0, DROP, (0.45, 0.05)), (0.14, 1650.0, 0.8, DROP, (0.45, 0.05))), 0.45, 0.003, 0.5),
+    "kalimba": (((0, 587.33, 0.8, TINE), (0.1, 739.99, 0.85, TINE), (0.2, 880.0, 1.0, TINE)), 1.1, 0.003, 0.5),
+    "glass": (((0, 1318.5, 1.0, GLASS),), 1.5, 0.003, 0.38),
+}
+SOUND_DEFAULT = "ragdoll"
+SOUND_RATE = 44100
+_SOUND_WAV = {}
+
+
+def sound_samples(name):
+    """The sound as numbers from -1 to 1. Each note fades in over the attack (no click), the whole sound fades
+    out over its last 30 ms, and it is scaled so its loudest point is the sound's peak."""
+    notes, length, attack, peak = SOUNDS[name]
+    n = int(length * SOUND_RATE)
+    out = [0.0] * n
+    for note in notes:
+        start, hz, loud, timbre = note[:4]
+        glide = note[4] if len(note) > 4 else None
+        i0 = int(start * SOUND_RATE)
+        for ratio, share, fade in timbre:
+            phase, amp = 0.0, loud * share
+            for i in range(i0, n):
+                t = (i - i0) / SOUND_RATE
+                f = hz * ratio
+                if glide and t < glide[1]:
+                    f *= glide[0] ** (1 - t / glide[1])     # slides up to the pitch, evenly in octaves
+                phase += 2 * math.pi * f / SOUND_RATE
+                env = math.exp(-fade * t)
+                if env < 1e-5:
+                    break
+                if t < attack:
+                    env *= 0.5 - 0.5 * math.cos(math.pi * t / attack)
+                out[i] += amp * env * math.sin(phase)
+    tail = int(0.03 * SOUND_RATE)
+    for k in range(tail):
+        out[n - 1 - k] *= k / tail
+    top = max(abs(x) for x in out) or 1
+    return [x * peak / top for x in out]
+
+
+def sound_wav(name):
+    """The sound as a WAV file (16-bit mono), made once."""
+    if name not in _SOUND_WAV:
+        pcm = array.array("h", (int(round(x * 32767)) for x in sound_samples(name)))
+        if sys.byteorder != "little":
+            pcm.byteswap()
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(SOUND_RATE)
+            w.writeframes(pcm.tobytes())
+        _SOUND_WAV[name] = buf.getvalue()
+    return _SOUND_WAV[name]
+
+
+def windows_quiet():
+    """Windows says now is not the time: Do not disturb, a presentation, a full-screen game, a locked screen.
+    Its notices wait then, and so does the sound."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        state = ctypes.c_int(0)
+        if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) != 0:
+            return False
+        return state.value != 5         # QUNS_ACCEPTS_NOTIFICATIONS
+    except Exception:       # noqa: BLE001 - not known: the sound plays
+        return False
+
+
+def play_sound(name):
+    """Play one of the sounds, in the background. Never raises. Windows plays it from memory; macOS and Linux
+    from a copy in the temporary folder, with afplay, or the first of paplay, pw-play and aplay that is there."""
+    if name not in SOUNDS:
+        return
+    try:
+        data = sound_wav(name)
+        if sys.platform == "win32":
+            import winsound
+            threading.Thread(target=winsound.PlaySound, args=(data, winsound.SND_MEMORY | winsound.SND_NODEFAULT),
+                             daemon=True).start()
+            return
+        player = ["afplay"] if sys.platform == "darwin" else next(
+            ([p] for p in ("paplay", "pw-play", "aplay") if shutil.which(p)), None)
+        if not player:
+            return
+        path = os.path.join(tempfile.gettempdir(), "ragdoll-mail-%s.wav" % name)
+        if not os.path.exists(path) or os.path.getsize(path) != len(data):
+            with open(path + ".part", "wb") as f:
+                f.write(data)
+            os.replace(path + ".part", path)
+        subprocess.Popen(player + [path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:       # noqa: BLE001 - a sound that can't be played is not an error
+        pass
+
+
 def osa_notice(title, body):
     subprocess.run(["osascript", "-e", "on run argv",
                     "-e", "display notification (item 2 of argv) with title (item 1 of argv)",
@@ -5980,8 +6111,8 @@ def system_notice(title, body):
         elif sys.platform == "win32":
             win_notice(title, body)     # a Windows banner; the taskbar button is left alone (#131)
         elif shutil.which("notify-send"):
-            subprocess.run(["notify-send", "-a", APP_NAME, title or APP_NAME, body], timeout=10,
-                           capture_output=True)
+            subprocess.run(["notify-send", "-a", APP_NAME, "-h", "boolean:suppress-sound:true", title or APP_NAME, body],
+                           timeout=10, capture_output=True)
     except Exception:       # noqa: BLE001 - a notice that can't be shown is not an error
         pass
 
@@ -5996,7 +6127,7 @@ def toast_xml(title, body):
     def clean(x):
         return htmlmod.escape("".join(ch for ch in x or "" if ord(ch) >= 32 or ord(ch) in (9, 10, 13)), quote=True)
     return ('<toast><visual><binding template="ToastGeneric"><text>%s</text><text>%s</text></binding></visual>'
-            '<audio src="ms-winsoundevent:Notification.Mail"/></toast>' % (clean(title or APP_NAME), clean(body)))
+            '<audio silent="true"/></toast>' % (clean(title or APP_NAME), clean(body)))
 
 
 def win_app_id():

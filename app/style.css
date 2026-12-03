@@ -586,6 +586,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
   background: var(--seg-on); box-shadow: var(--seg-shadow); opacity: 0; pointer-events: none; }
 .seg.seg-ready .seg-thumb { opacity: 1; }
 .seg.seg-ready button.on { background: transparent; box-shadow: none; }
+.sound-pick .seg button { padding: 0 10px; }      /* six choices fit the sheet in every language */
 .seg.seg-slide .seg-thumb { transition: transform .24s var(--ease), width .24s var(--ease); }
 .settings-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .settings { display: grid; grid-template-columns: 188px 1fr; flex: 1; min-height: 0; }
