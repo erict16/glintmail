@@ -6584,7 +6584,8 @@ def win_shortcut_icons(icon, exe=None, folders=None):
     changes: the id Setup gave them and all the rest stay. Gives back the shortcuts it changed."""
     import ctypes
     from ctypes import wintypes
-    exe = os.path.normcase(os.path.abspath(exe or sys.executable))
+    same = lambda p: os.path.normcase(os.path.realpath(p))      # realpath: a short 8.3 name (RUNNER~1) becomes the long one
+    exe = same(exe or sys.executable)
     ole32 = ctypes.windll.ole32
     ole32.CoInitialize(None)        # this thread's COM; nothing happens when it already has it
     void, wstr = ctypes.c_void_p, ctypes.c_wchar_p
@@ -6600,7 +6601,7 @@ def win_shortcut_icons(icon, exe=None, folders=None):
                 if (win_com(link, 0, [void, void], win_guid("{0000010B-0000-0000-C000-000000000046}"), ctypes.byref(store)) < 0
                         or win_com(store, 5, [wstr, wintypes.DWORD], lnk, 2) < 0                 # Load, read and write
                         or win_com(link, 3, [wstr, ctypes.c_int, void, wintypes.DWORD], buf, 1024, None, 0) != 0  # GetPath
-                        or os.path.normcase(os.path.abspath(buf.value)) != exe
+                        or same(buf.value) != exe
                         or win_com(link, 16, [wstr, ctypes.c_int, void], buf, 1024, ctypes.byref(idx)) < 0    # GetIconLocation
                         or os.path.normcase(buf.value) == os.path.normcase(icon)):
                     continue
