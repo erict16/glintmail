@@ -6002,17 +6002,29 @@ def toast_xml(title, body):
 def win_app_id():
     """Windows shows a notice under the name and icon of the id it is sent with. An app not installed from
     the Store gives them in the registry, under the current user (no admin needed). The icon is copied out of
-    the app: a one-file .exe unpacks into a new temporary folder each time it starts."""
+    the app: a one-file .exe unpacks into a new temporary folder each time it starts. Windows keeps the picture
+    it once read from a path, so each picture gets a name of its own (from its bytes): a new pick, or a new
+    picture of the same pick, is a new path; the old copies go."""
     import winreg
-    icon = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "ragdoll-mail", "notice-icon.png")
-    src = os.path.join(STATIC, APP_ICONS[picked_icon()][0])     # the icon they picked
+    folder = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "ragdoll-mail")
+    src = os.path.join(STATIC, APP_ICONS.get(picked_icon(), APP_ICON)[0])     # the icon they picked
+    icon = None
     with contextlib.suppress(OSError):
-        if os.path.exists(src) and (not os.path.exists(icon) or os.path.getsize(icon) != os.path.getsize(src)):
-            os.makedirs(os.path.dirname(icon), exist_ok=True)
-            shutil.copyfile(src, icon)
+        with open(src, "rb") as f:
+            data = f.read()
+        icon = os.path.join(folder, "notice-icon-%s.png" % hashlib.sha1(data).hexdigest()[:10])
+        if not os.path.exists(icon):
+            os.makedirs(folder, exist_ok=True)
+            with open(icon + ".tmp", "wb") as f:
+                f.write(data)
+            os.replace(icon + ".tmp", icon)
+        for old in glob.glob(os.path.join(folder, "notice-icon*.png")):
+            if os.path.normcase(old) != os.path.normcase(icon):
+                with contextlib.suppress(OSError):
+                    os.remove(old)
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "/".join(("Software", "Classes", "AppUserModelId", WIN_APP_ID)).replace("/", os.sep)) as k:
         winreg.SetValueEx(k, "DisplayName", 0, winreg.REG_SZ, APP_NAME)
-        if os.path.exists(icon):
+        if icon and os.path.exists(icon):
             winreg.SetValueEx(k, "IconUri", 0, winreg.REG_SZ, icon)
 
 
@@ -6494,9 +6506,8 @@ def win_do(what):
 # (packaging/make_icons.py makes the Windows ones). Classic is the one the app file itself is built with.
 APP_ICONS = {"classic": ("logo.png", "logo-mac.png", "logo.ico"),
              "painted": ("logo-painted.png", "logo-painted-mac.png", "logo-painted.ico"),
-             "ginger": ("logo-ginger.png", "logo-ginger-mac.png", "logo-ginger.ico"),
-             "grey": ("logo-grey.png", "logo-grey-mac.png", "logo-grey.ico")}
-APP_ICON = APP_ICONS["classic"]
+             "ginger": ("logo-ginger.png", "logo-ginger-mac.png", "logo-ginger.ico")}
+APP_ICON = APP_ICONS["classic"]     # also for a pick the app no longer has (Grey, until 0.14.0)
 
 
 def picked_icon():
@@ -6514,7 +6525,8 @@ def app_icon_file(name=None):
 
 def set_app_icon(name=None):
     """Show the picked icon now: the Dock on a Mac, the window and its taskbar button on Windows. The icon of the
-    app file itself (Finder, a pinned taskbar shortcut) stays the one it was built with."""
+    app file itself (Finder, Explorer) stays the one it was built with."""
+    name = name if name in APP_ICONS else picked_icon()
     f = app_icon_file(name)
     if not f or WINDOW.w is None:
         return
@@ -6535,8 +6547,102 @@ def set_app_icon(name=None):
                 h = u32.LoadImageW(None, f, 1, size, size, 0x0010)      # IMAGE_ICON, LR_LOADFROMFILE
                 if h:
                     u32.SendMessageW(WINDOW.hwnd, 0x0080, which, h)    # WM_SETICON
+            # The copy Setup installed carries the id of its Start menu shortcut (run_window). Its taskbar button
+            # shows that shortcut's icon, not the window's: the shortcuts take the picked icon too ("" is the
+            # app file's own, as Setup made them), and the taskbar is made to look again.
+            if setup_installed() and win_shortcut_icons("" if name == "classic" else f):
+                win_taskbar_refresh(WINDOW.hwnd)
     except Exception:       # noqa: BLE001 - the icon stays as it was
         traceback.print_exc(file=sys.stderr)
+
+
+def win_guid(s):
+    import ctypes, uuid
+    return (ctypes.c_ubyte * 16).from_buffer_copy(uuid.UUID(s).bytes_le)
+
+
+def win_com(obj, i, argtypes, *args):
+    """Call method i (its place in the vtable) of a COM object; gives back its HRESULT, below 0 when it failed."""
+    import ctypes
+    vt = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+    return ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, *argtypes)(vt[i])(obj, *args)
+
+
+def win_shortcut_folders():
+    """Where Setup puts the app's shortcuts (Start menu, desktop) and where Windows keeps the ones pinned to the taskbar."""
+    import ctypes
+    appdata = os.environ.get("APPDATA") or ""
+    buf = ctypes.create_unicode_buffer(1024)
+    desktop = buf.value if ctypes.windll.shell32.SHGetFolderPathW(None, 0x0010, None, 0, buf) == 0 else ""   # CSIDL_DESKTOPDIRECTORY
+    return [p for p in (os.path.join(appdata, "Microsoft", "Windows", "Start Menu", "Programs"), desktop,
+                        os.path.join(appdata, "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar"))
+            if p and os.path.isdir(p)]
+
+
+def win_shortcut_icons(icon, exe=None, folders=None):
+    """Give the shortcuts that open this app (exe) the icon `icon` ("" = the app file's own icon). Only the icon
+    changes: the id Setup gave them and all the rest stay. Gives back the shortcuts it changed."""
+    import ctypes
+    from ctypes import wintypes
+    exe = os.path.normcase(os.path.abspath(exe or sys.executable))
+    ole32 = ctypes.windll.ole32
+    ole32.CoInitialize(None)        # this thread's COM; nothing happens when it already has it
+    void, wstr = ctypes.c_void_p, ctypes.c_wchar_p
+    changed = []
+    for folder in (win_shortcut_folders() if folders is None else folders):
+        for lnk in sorted(glob.glob(os.path.join(folder, "*.lnk"))):
+            link, store = void(), void()
+            if ole32.CoCreateInstance(win_guid("{00021401-0000-0000-C000-000000000046}"), None, 1,         # ShellLink
+                                      win_guid("{000214F9-0000-0000-C000-000000000046}"), ctypes.byref(link)) < 0:
+                return changed
+            try:
+                buf, idx = ctypes.create_unicode_buffer(1024), ctypes.c_int()
+                if (win_com(link, 0, [void, void], win_guid("{0000010B-0000-0000-C000-000000000046}"), ctypes.byref(store)) < 0
+                        or win_com(store, 5, [wstr, wintypes.DWORD], lnk, 2) < 0                 # Load, read and write
+                        or win_com(link, 3, [wstr, ctypes.c_int, void, wintypes.DWORD], buf, 1024, None, 0) != 0  # GetPath
+                        or os.path.normcase(os.path.abspath(buf.value)) != exe
+                        or win_com(link, 16, [wstr, ctypes.c_int, void], buf, 1024, ctypes.byref(idx)) < 0    # GetIconLocation
+                        or os.path.normcase(buf.value) == os.path.normcase(icon)):
+                    continue
+                if (win_com(link, 17, [wstr, ctypes.c_int], icon, 0) >= 0                          # SetIconLocation
+                        and win_com(store, 6, [wstr, wintypes.BOOL], None, True) >= 0):           # Save
+                    ctypes.windll.shell32.SHChangeNotify(0x00002000, 0x0005, wstr(lnk), None)  # SHCNE_UPDATEITEM, SHCNF_PATHW
+                    changed.append(lnk)
+            finally:
+                for o in (store, link):
+                    if o.value:
+                        win_com(o, 2, [])       # Release
+    return changed
+
+
+def win_window_app_id(hwnd, app_id):
+    """Give the window its own app id (System.AppUserModel.ID): the taskbar groups and draws it by that id."""
+    import ctypes
+
+    class PROPVARIANT(ctypes.Structure):
+        _fields_ = [("vt", ctypes.c_ushort), ("reserved", ctypes.c_ushort * 3), ("p", ctypes.c_void_p), ("p2", ctypes.c_void_p)]
+    key = win_guid("{9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}")
+    pkey = (ctypes.c_ubyte * 20)(*key, 5, 0, 0, 0)                  # PKEY_AppUserModel_ID: the format id, then 5
+    text = ctypes.create_unicode_buffer(app_id)
+    pv = PROPVARIANT(vt=31, p=ctypes.cast(text, ctypes.c_void_p))   # VT_LPWSTR
+    store = ctypes.c_void_p()
+    ctypes.windll.ole32.CoInitialize(None)
+    if ctypes.windll.shell32.SHGetPropertyStoreForWindow(ctypes.c_void_p(hwnd), win_guid("{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}"),
+                                                         ctypes.byref(store)) < 0:
+        return False
+    try:
+        return (win_com(store, 6, [ctypes.c_void_p, ctypes.c_void_p], pkey, ctypes.byref(pv)) >= 0     # SetValue
+                and win_com(store, 7, []) >= 0)                                                         # Commit
+    finally:
+        win_com(store, 2, [])
+
+
+def win_taskbar_refresh(hwnd):
+    """The taskbar reads the shortcut's icon when the window's id first meets it, and keeps it: the window takes
+    another id for a moment and then its own again, so the taskbar looks again and finds the new icon."""
+    win_window_app_id(hwnd, WIN_APP_ID + ".icon")
+    time.sleep(0.3)
+    win_window_app_id(hwnd, WIN_APP_ID)
 
 
 def hex_ref(c):
