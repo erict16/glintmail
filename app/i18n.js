@@ -1317,6 +1317,18 @@ const MORE_I_ICON = {
   "de": { app_icon: "App-Symbol", icon_classic: "Klassisch", icon_painted: "Gemalt", icon_ginger: "Rot", icon_grey: "Grau" },
 };
 for (const [k, v] of Object.entries(MORE_I_ICON)) Object.assign(LANGS[k], v);
+// the new-mail sound (Settings, Notifications)
+const MORE_J_SOUND = {
+  "en": { sound: "Sound", snd_ragdoll: "Ragdoll", snd_bell: "Bell", snd_drop: "Drop", snd_kalimba: "Kalimba", snd_glass: "Glass", snd_off: "Off" },
+  "zh-Hans": { sound: "提示音", snd_ragdoll: "布偶", snd_bell: "铃铛", snd_drop: "水滴", snd_kalimba: "拇指琴", snd_glass: "玻璃", snd_off: "关闭" },
+  "zh-Hant": { sound: "提示音", snd_ragdoll: "布偶", snd_bell: "鈴鐺", snd_drop: "水滴", snd_kalimba: "拇指琴", snd_glass: "玻璃", snd_off: "關閉" },
+  "ja": { sound: "サウンド", snd_ragdoll: "ラグドール", snd_bell: "ベル", snd_drop: "しずく", snd_kalimba: "カリンバ", snd_glass: "グラス", snd_off: "オフ" },
+  "ko": { sound: "소리", snd_ragdoll: "랙돌", snd_bell: "방울", snd_drop: "물방울", snd_kalimba: "칼림바", snd_glass: "유리", snd_off: "끔" },
+  "es": { sound: "Sonido", snd_ragdoll: "Ragdoll", snd_bell: "Campanilla", snd_drop: "Gota", snd_kalimba: "Kalimba", snd_glass: "Cristal", snd_off: "No" },
+  "fr": { sound: "Son", snd_ragdoll: "Ragdoll", snd_bell: "Clochette", snd_drop: "Goutte", snd_kalimba: "Kalimba", snd_glass: "Cristal", snd_off: "Aucun" },
+  "de": { sound: "Ton", snd_ragdoll: "Ragdoll", snd_bell: "Glöckchen", snd_drop: "Tropfen", snd_kalimba: "Kalimba", snd_glass: "Glas", snd_off: "Aus" },
+};
+for (const [k, v] of Object.entries(MORE_J_SOUND)) Object.assign(LANGS[k], v);
 
 // the app updates itself on Windows, with the release's setup.exe (#76)
 const MORE_H_INSTALL = {

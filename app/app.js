@@ -4101,6 +4101,7 @@ async function openSettings(opts) {
     } else if (tab === "notify") {
       const seg = segmented([[true, t("on")], [false, t("undo_off")]], PREFS.notify !== false, (on) => {
         setPref({ notify: on });
+        sound.hidden = !on;
         if (!on) { $(".notice-off", form)?.remove(); return; }
         askNotice();
         if (window.pywebview) { noticeAsked = true; api("notice_on", { body: t("notifications") + ": " + t("on") }).catch(() => {}); }
@@ -4108,6 +4109,13 @@ async function openSettings(opts) {
         noticeAsked = false;
       });
       const form = el("div", { class: "form" }, el("div", { class: "stack" }, el("span", { class: "lab" }, t("new_mail")), seg));
+      // the new-mail sound: a pick plays it, and a click on the picked one plays it again
+      const hear = (k) => { if (k !== "off") api("sound", { sound: k }).catch(() => {}); };
+      const sound = el("div", { class: "stack sound-pick" }, el("span", { class: "lab" }, t("sound")),
+        segmented([...SOUNDS.map((k) => [k, t("snd_" + k)]), ["off", t("snd_off")]], mailSound(),
+          (k) => { setPref({ sound: k }); hear(k); }, hear));
+      sound.hidden = PREFS.notify === false;
+      form.append(sound);
       body.append(el("h2", {}, t("notifications")), form);
       // macOS keeps its own switch for the app; when it is off, say so and lead to it
       const check = async () => {
@@ -4230,6 +4238,9 @@ function storageLine() {
 }
 
 const UNDO_CHOICES = [0, 5, 10, 20, 30];
+// Ragdoll Mail's own new-mail sounds (the app makes them, ragdoll_app.SOUNDS), in Settings' order; the first is the default
+const SOUNDS = ["ragdoll", "bell", "drop", "kalimba", "glass"];
+const mailSound = () => (PREFS.sound === "off" || SOUNDS.includes(PREFS.sound) ? PREFS.sound : SOUNDS[0]);
 
 // a segmented control: [value, label, icon?] items; the picked one sits on a thumb that slides to the next pick
 // (the control is changed in place, never drawn again, so the slide can be seen)
@@ -4242,7 +4253,7 @@ function showAppIcon() {
   if (fav) fav.href = src;
   for (const img of document.querySelectorAll(".pane-empty img, img.logo, img.upd-logo")) img.src = src;
 }
-function segmented(items, value, pick) {
+function segmented(items, value, pick, again) {
   const thumb = el("span", { class: "seg-thumb", "aria-hidden": "true" });
   const seg = el("div", { class: "seg", role: "radiogroup" }, thumb);
   const place = (slide) => {
@@ -4261,7 +4272,7 @@ function segmented(items, value, pick) {
   for (const [v, label, ic] of items) {
     const b = el("button", { class: v === value ? "on" : "", role: "radio", "aria-checked": String(v === value),
       html: (ic ? icon(ic, "small") : "") + esc(label), onclick: () => {
-        if (b.classList.contains("on")) return;
+        if (b.classList.contains("on")) { again?.(v); return; }
         for (const x of $$("button", seg)) { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); }
         place(true);
         pick(v);
