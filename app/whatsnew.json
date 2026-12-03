@@ -1,37 +1,47 @@
 {
-  "version": "0.14.0",
+  "version": "0.15.0",
   "sections": [
     {
       "items": [
         {
-          "en": "Mac: the app now updates itself. When a new version is out, “Update” downloads it, checks its signature and puts it in place when the app restarts. A copy installed with Homebrew still updates through Homebrew.",
-          "zh-Hans": "Mac：应用现在可以自己更新了。有新版本时点“更新”，它会下载、核对签名，重启时换上新版本。用 Homebrew 装的照旧用 Homebrew 更新。",
-          "zh-Hant": "Mac：應用程式現在可以自己更新了。有新版本時點「更新」，它會下載、核對簽章，重新啟動時換上新版本。用 Homebrew 安裝的照舊用 Homebrew 更新。",
-          "ja": "Mac：アプリが自分で更新できるようになりました。新しいバージョンが出たら「アップデート」で、ダウンロードと署名の確認を行い、再起動時に入れ替えます。Homebrew で入れた場合は引き続き Homebrew で更新します。",
-          "ko": "Mac: 이제 앱이 스스로 업데이트합니다. 새 버전이 나오면 ‘업데이트’로 내려받고 서명을 확인한 뒤, 다시 시작할 때 새 버전으로 바꿉니다. Homebrew로 설치한 경우는 계속 Homebrew로 업데이트합니다.",
-          "es": "Mac: la app ahora se actualiza sola. Cuando hay una versión nueva, «Actualizar» la descarga, comprueba su firma y la pone en su sitio al reiniciar. Una copia instalada con Homebrew se sigue actualizando con Homebrew.",
-          "fr": "Mac : l'app se met désormais à jour toute seule. Quand une nouvelle version sort, « Mettre à jour » la télécharge, vérifie sa signature et l'installe au redémarrage. Une copie installée avec Homebrew se met toujours à jour par Homebrew.",
-          "de": "Mac: Die App aktualisiert sich jetzt selbst. Gibt es eine neue Version, lädt „Aktualisieren“ sie, prüft ihre Signatur und setzt sie beim Neustart ein. Eine mit Homebrew installierte Kopie wird weiter über Homebrew aktualisiert."
+          "en": "New mail now plays Ragdoll Mail's own sound. Settings › Notifications › Sound: Ragdoll, Bell, Drop, Kalimba, Glass or Off. A pick plays it so you can hear it; Ragdoll is the default.",
+          "zh-Hans": "新邮件现在会响 Ragdoll Mail 自己的提示音。设置 › 通知 › 提示音：布偶、铃铛、水滴、拇指琴、玻璃或关闭。选中就会播放一遍，默认是布偶。",
+          "zh-Hant": "新郵件現在會響 Ragdoll Mail 自己的提示音。設定 › 通知 › 提示音：布偶、鈴鐺、水滴、拇指琴、玻璃或關閉。選中就會播放一遍，預設是布偶。",
+          "ja": "新着メールで Ragdoll Mail 独自のサウンドが鳴るようになりました。設定 › 通知 › サウンド：ラグドール、ベル、しずく、カリンバ、グラス、オフ。選ぶとその音が鳴ります。既定はラグドールです。",
+          "ko": "새 메일이 오면 Ragdoll Mail만의 소리가 납니다. 설정 › 알림 › 소리: 랙돌, 방울, 물방울, 칼림바, 유리, 끔. 고르면 바로 들려 줍니다. 기본은 랙돌입니다.",
+          "es": "El correo nuevo suena ahora con un sonido propio de Ragdoll Mail. Ajustes › Notificaciones › Sonido: Ragdoll, Campanilla, Gota, Kalimba, Cristal o No. Al elegir uno, suena; Ragdoll es el predeterminado.",
+          "fr": "Un nouveau mail joue désormais un son propre à Ragdoll Mail. Réglages › Notifications › Son : Ragdoll, Clochette, Goutte, Kalimba, Cristal ou Aucun. Un choix le fait entendre ; Ragdoll est le son par défaut.",
+          "de": "Neue Mail spielt jetzt einen eigenen Ragdoll-Mail-Ton. Einstellungen › Mitteilungen › Ton: Ragdoll, Glöckchen, Tropfen, Kalimba, Glas oder Aus. Eine Auswahl spielt den Ton ab; Ragdoll ist voreingestellt."
         },
         {
-          "en": "Settings › Appearance: pick the app icon again: Classic, Painted, Ginger or Grey. The Dock on a Mac, or the window and taskbar on Windows, change at once.",
-          "zh-Hans": "设置 › 外观：又可以换应用图标了，有经典、手绘、橘猫、灰猫四种。Mac 的程序坞、Windows 的窗口和任务栏马上跟着变。",
-          "zh-Hant": "設定 › 外觀：又可以換應用程式圖示了，有經典、手繪、橘貓、灰貓四種。Mac 的 Dock、Windows 的視窗和工作列馬上跟著變。",
-          "ja": "設定 › 外観：アプリのアイコンをまた選べるようになりました。クラシック、手描き、茶トラ、グレーの 4 種類です。Mac の Dock、Windows のウインドウとタスクバーがすぐに変わります。",
-          "ko": "설정 › 화면 스타일: 앱 아이콘을 다시 고를 수 있습니다. 클래식, 손그림, 치즈, 회색 네 가지이며, Mac의 Dock과 Windows의 창과 작업 표시줄이 바로 바뀝니다.",
-          "es": "Ajustes › Apariencia: vuelve a elegir el icono de la app: Clásico, Pintado, Naranja o Gris. El Dock en Mac, o la ventana y la barra de tareas en Windows, cambian al momento.",
-          "fr": "Réglages › Apparence : choisissez de nouveau l'icône de l'app : Classique, Peint, Roux ou Gris. Le Dock sur Mac, ou la fenêtre et la barre des tâches sur Windows, changent aussitôt.",
-          "de": "Einstellungen › Erscheinungsbild: Das App-Symbol ist wieder wählbar: Klassisch, Gemalt, Rot oder Grau. Das Dock am Mac bzw. Fenster und Taskleiste unter Windows ändern sich sofort."
+          "en": "Writing a mail: attached files sit right under the subject, as in a received mail, so they are in sight in a long draft. Many files fold up the same way.",
+          "zh-Hans": "写邮件：附件现在放在标题正下方，跟收到的邮件一样，草稿再长也一眼能看到。附件多时同样会折叠。",
+          "zh-Hant": "寫郵件：附件現在放在標題正下方，跟收到的郵件一樣，草稿再長也一眼能看到。附件多時同樣會摺疊。",
+          "ja": "メール作成：添付ファイルが件名のすぐ下に並ぶようになりました。受信メールと同じ位置なので、長い下書きでもすぐ見えます。ファイルが多いときも同じように折りたたみます。",
+          "ko": "메일 쓰기: 첨부 파일이 받은 메일처럼 제목 바로 아래에 놓여, 긴 임시 보관 메일에서도 바로 보입니다. 파일이 많으면 똑같이 접힙니다.",
+          "es": "Al escribir: los adjuntos aparecen justo debajo del asunto, como en un correo recibido, y se ven aunque el borrador sea largo. Si hay muchos, se pliegan igual.",
+          "fr": "En rédaction : les pièces jointes se placent juste sous l'objet, comme dans un mail reçu, et restent visibles même dans un long brouillon. Nombreuses, elles se replient de la même façon.",
+          "de": "Beim Schreiben: Anhänge stehen direkt unter dem Betreff, wie in einer empfangenen Mail, und sind auch in einem langen Entwurf sofort zu sehen. Viele Dateien klappen genauso zusammen."
         },
         {
-          "en": "Mac: the highlight of the switches in Settings sits exactly on the chosen option, and in the mail list the time, the paperclip and the unread dot line up with the name, as on Windows.",
-          "zh-Hans": "Mac：设置里各个切换按钮的高亮正好落在选中的那一项上；邮件列表里的时间、回形针和未读圆点也和名字对齐了，跟 Windows 上一样。",
-          "zh-Hant": "Mac：設定裡各個切換按鈕的醒目提示正好落在選中的那一項上；郵件清單裡的時間、迴紋針和未讀圓點也和名字對齊了，跟 Windows 上一樣。",
-          "ja": "Mac：設定の切り替えボタンのハイライトが選んだ項目にぴったり重なり、メール一覧の時刻、クリップ、未読の点も名前と揃いました（Windows と同じです）。",
-          "ko": "Mac: 설정의 전환 버튼 강조가 고른 항목에 정확히 놓이고, 메일 목록의 시간, 클립, 읽지 않음 점도 이름과 나란히 맞춰졌습니다. Windows와 같습니다.",
-          "es": "Mac: el resaltado de los selectores en Ajustes queda justo sobre la opción elegida, y en la lista la hora, el clip y el punto de no leído se alinean con el nombre, como en Windows.",
-          "fr": "Mac : la surbrillance des sélecteurs des Réglages tombe pile sur l'option choisie, et dans la liste l'heure, le trombone et le point non lu s'alignent sur le nom, comme sous Windows.",
-          "de": "Mac: Die Hervorhebung der Umschalter in den Einstellungen sitzt genau auf der gewählten Option, und in der Liste stehen Uhrzeit, Büroklammer und Ungelesen-Punkt auf einer Linie mit dem Namen, wie unter Windows."
+          "en": "Settings › Appearance › App icon: the three icons share the Classic cream tile and show their cat's breed. Grey is gone (a Grey pick becomes Classic). On Windows the taskbar button now changes with the pick too.",
+          "zh-Hans": "设置 › 外观 › 应用图标：三个图标都用经典款的奶黄底，下面写着猫的品种。灰猫去掉了（原来选灰猫的会变成经典）。Windows 上任务栏图标现在也会跟着变。",
+          "zh-Hant": "設定 › 外觀 › 應用程式圖示：三個圖示都用經典款的奶黃底，下面寫著貓的品種。灰貓拿掉了（原本選灰貓的會變成經典）。Windows 上工作列圖示現在也會跟著變。",
+          "ja": "設定 › 外観 › アプリのアイコン：3 つのアイコンがクラシックと同じクリーム色の地になり、猫の品種名が付きました。グレーはなくなりました（グレーを選んでいた場合はクラシックになります）。Windows ではタスクバーのボタンも選んだアイコンに変わります。",
+          "ko": "설정 › 화면 스타일 › 앱 아이콘: 세 아이콘이 클래식과 같은 크림색 바탕을 쓰고, 고양이 품종 이름이 붙습니다. 회색은 없어졌습니다(회색을 골랐다면 클래식이 됩니다). Windows에서는 작업 표시줄 버튼도 함께 바뀝니다.",
+          "es": "Ajustes › Apariencia › Icono de la app: los tres iconos llevan el fondo crema del Clásico y muestran la raza de su gato. Gris ya no está (si lo tenías, pasa a Clásico). En Windows, el botón de la barra de tareas también cambia.",
+          "fr": "Réglages › Apparence › Icône de l'app : les trois icônes ont le fond crème du Classique et indiquent la race de leur chat. Gris disparaît (un choix Gris devient Classique). Sous Windows, le bouton de la barre des tâches suit aussi le choix.",
+          "de": "Einstellungen › Erscheinungsbild › App-Symbol: Die drei Symbole haben den cremefarbenen Grund von Klassisch und zeigen die Rasse ihrer Katze. Grau entfällt (eine Auswahl Grau wird zu Klassisch). Unter Windows wechselt jetzt auch die Taskleisten-Schaltfläche."
+        },
+        {
+          "en": "A wide mail's sideways scroll bar is now the app's own thin one, with room above and below.",
+          "zh-Hans": "很宽的邮件下面的横向滚动条，现在和 app 里其他滚动条一样细，上下也留了空。",
+          "zh-Hant": "很寬的郵件下面的橫向捲軸，現在和 app 裡其他捲軸一樣細，上下也留了空。",
+          "ja": "幅の広いメールの横スクロールバーが、アプリ共通の細いものになり、上下に余白ができました。",
+          "ko": "폭이 넓은 메일의 가로 스크롤 막대가 앱의 다른 막대처럼 얇아지고 위아래에 여백이 생겼습니다.",
+          "es": "La barra de desplazamiento horizontal de un correo ancho es ahora la fina de la app, con espacio arriba y abajo.",
+          "fr": "La barre de défilement horizontale d'un mail large est désormais la fine barre de l'app, avec de l'espace au-dessus et en dessous.",
+          "de": "Die waagrechte Bildlaufleiste einer breiten Mail ist jetzt die schmale der App, mit Abstand oben und unten."
         }
       ]
     }
