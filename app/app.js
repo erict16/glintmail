@@ -2267,6 +2267,44 @@ async function loadBody(node, r) {
   renderBody(body, m);
 }
 
+// many files: the first ATT_SHOWN show, the rest behind a toggle, so the text stays in sight (#150).
+// isOpen/setOpen keep the choice. Returns the toggle, or null when there are too few files to fold.
+// Folded: the first ATT_SHOWN; the two chevrons turn up when all show. A click slides the list open or shut
+function attsFold(atts, count, isOpen, setOpen) {
+  if (count <= ATT_FOLD) return null;
+  let folded = false, anim = [];
+  const word = el("span");
+  const setFolded = (on, smooth = false) => {
+    const from = atts.offsetHeight;
+    folded = on;
+    word.textContent = on ? t("atts_more", count) : t("atts_less");
+    more.classList.toggle("open", !on);
+    more.setAttribute("aria-expanded", String(!on));
+    setOpen(!on);
+    anim.forEach((a) => a.cancel()); anim = [];
+    atts.classList.toggle("folded", on);
+    if (!smooth || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = atts.offsetHeight, rest = [...atts.children].slice(ATT_SHOWN);
+    const ease = "cubic-bezier(.2, .8, .2, 1)";
+    if (on) atts.classList.remove("folded");       // the rest stay in sight while the list closes over them
+    atts.style.overflow = "hidden";
+    const h = atts.animate([{ height: from + "px" }, { height: to + "px" }], { duration: on ? 220 : 280, easing: ease });
+    anim.push(h);
+    rest.forEach((n, k) => anim.push(on
+      ? n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" })
+      : n.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }],
+        { duration: 240, delay: Math.min(k, 8) * 22, easing: ease, fill: "backwards" })));
+    h.onfinish = h.oncancel = () => {
+      atts.style.overflow = "";
+      if (folded) atts.classList.add("folded");
+      if (on) rest.forEach((n) => n.getAnimations().forEach((a) => a.cancel()));
+    };
+  };
+  const more = el("button", { class: "link-btn atts-more", html: icon("chevrons-down", "small"), onclick: () => setFolded(!folded, true) }, word);
+  setFolded(!isOpen());
+  return more;
+}
+
 function renderBody(body, m) {
   body.replaceChildren();
   if (m.unsub) unsubLink(body.closest(".msg"), m);
@@ -2277,45 +2315,14 @@ function renderBody(body, m) {
     const atts = el("div", { class: "atts" });
     for (const a of files) atts.append(attNode(a, m.id));
     body.append(atts);
-    // many files: the first ATT_SHOWN show, the rest behind a toggle beside "Save all", so the text stays in sight (#150)
     const fold = files.length > ATT_FOLD;
-    let more = null, folded = false, anim = [];
-    const word = el("span");
-    // folded: the first ATT_SHOWN; the two chevrons turn up when all show. A click slides the list open or shut
-    const setFolded = (on, smooth = false) => {
-      const from = atts.offsetHeight;
-      folded = on;
-      word.textContent = on ? t("atts_more", files.length) : t("atts_less");
-      more.classList.toggle("open", !on);
-      more.setAttribute("aria-expanded", String(!on));
-      if (on) S.attsOpen.delete(m.id); else S.attsOpen.add(m.id);
-      anim.forEach((a) => a.cancel()); anim = [];
-      atts.classList.toggle("folded", on);
-      if (!smooth || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const to = atts.offsetHeight, rest = [...atts.children].slice(ATT_SHOWN);
-      const ease = "cubic-bezier(.2, .8, .2, 1)";
-      if (on) atts.classList.remove("folded");       // the rest stay in sight while the list closes over them
-      atts.style.overflow = "hidden";
-      const h = atts.animate([{ height: from + "px" }, { height: to + "px" }], { duration: on ? 220 : 280, easing: ease });
-      anim.push(h);
-      rest.forEach((n, k) => anim.push(on
-        ? n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" })
-        : n.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }],
-          { duration: 240, delay: Math.min(k, 8) * 22, easing: ease, fill: "backwards" })));
-      h.onfinish = h.oncancel = () => {
-        atts.style.overflow = "";
-        if (folded) atts.classList.add("folded");
-        if (on) rest.forEach((n) => n.getAnimations().forEach((a) => a.cancel()));
-      };
-    };
-    if (fold) more = el("button", { class: "link-btn atts-more", html: icon("chevrons-down", "small"), onclick: () => setFolded(!folded, true) }, word);
     if (attWant?.id === m.id) {
       const k = [...atts.children].findIndex((x) => x.title === attWant.name), n = atts.children[k];
       attWant = null;
       if (fold && k >= ATT_SHOWN) S.attsOpen.add(m.id);     // the file looked for is in the folded part: open it
       if (n) requestAnimationFrame(() => { n.scrollIntoView({ block: "center" }); n.classList.add("found"); n.focus({ preventScroll: true }); });
     }
-    if (fold) setFolded(!S.attsOpen.has(m.id));
+    const more = attsFold(atts, files.length, () => S.attsOpen.has(m.id), (open) => { if (open) S.attsOpen.add(m.id); else S.attsOpen.delete(m.id); });
     if (files.length > 1) {
       const all = el("button", { class: "link-btn atts-all", html: icon("download", "small") + `<span>${esc(t("save_all"))}</span>`, onclick: async () => {
         all.disabled = true;
@@ -2324,7 +2331,7 @@ function renderBody(body, m) {
           toast(t("saved_n", r.count), { action: { label: t("show"), run: () => api("reveal", { path: r.path }).catch(fail) }, ms: 5000 });
         } catch (e) { fail(e); } finally { all.disabled = false; }
       } });
-      body.append(fold ? el("div", { class: "atts-foot" }, more, all) : all);
+      body.append(more ? el("div", { class: "atts-foot" }, more, all) : all);
     }
   }
   // images from the web load unless Settings > Privacy says no (then a sender can be trusted for good);
@@ -3327,7 +3334,8 @@ function renderCompose() {
     // with Shift held e.key is "&" or "*" on many layouts: the key's place says which it is
     else if (e.shiftKey && (e.code === "Digit7" || e.code === "Digit8")) { e.preventDefault(); edCmd(e.code === "Digit7" ? "insertOrderedList" : "insertUnorderedList"); }
   });
-  box.append(subj, fmtBar(), ed);
+  // files sit right under the subject, as in a received mail, so they are in sight in a long draft (#166)
+  box.append(subj, el("div", { class: "compose-atts", id: "compose-atts" }), fmtBar(), ed);
   if (c.signature && c.use_signature) box.append(sigBox(c));
   const quoteSlot = el("div");
   const showQuote = () => {
@@ -3351,7 +3359,7 @@ function renderCompose() {
       showQuote();
     }, () => {});
   }
-  box.append(quoteSlot, el("div", { class: "atts", id: "compose-atts" }));
+  box.append(quoteSlot);
   $("#pane").replaceChildren(box);
   $("#pane").scrollTop = 0;
   renderAtts();
@@ -3624,15 +3632,18 @@ function rerenderFields() {
 }
 
 function renderAtts() {
-  const box = $("#compose-atts");
-  if (!box || !S.compose) return;
-  box.replaceChildren();
-  for (const a of S.compose.atts) {
-    box.append(el("div", { class: "att" + (a.uploading ? " busy" : ""), title: a.name },
+  const box = $("#compose-atts"), c = S.compose;
+  if (!box || !c) return;
+  const atts = el("div", { class: "atts" });
+  for (const a of c.atts) {
+    atts.append(el("div", { class: "att" + (a.uploading ? " busy" : ""), title: a.name },
       el("div", a.uploading ? { class: "att-icon", html: icon("loader-circle", "spin") } : fileTile(a.name)),
       el("div", { class: "att-text" }, el("div", { class: "att-name" }, a.name), el("div", { class: "att-size" }, a.uploading ? t("uploading") : size(a.size))),
-      a.uploading ? null : iconBtn("x", t("remove"), () => { S.compose.atts = S.compose.atts.filter((x) => x !== a); renderAtts(); touched(); }, { cls: "tiny" })));
+      a.uploading ? null : iconBtn("x", t("remove"), () => { c.atts = c.atts.filter((x) => x !== a); renderAtts(); touched(); }, { cls: "tiny" })));
   }
+  box.replaceChildren(...(c.atts.length ? [atts] : []));
+  const more = attsFold(atts, c.atts.length, () => !!c.attsOpen, (open) => { c.attsOpen = open; });
+  if (more) box.append(el("div", { class: "atts-foot" }, more));
 }
 
 function pickFiles() {
@@ -3645,6 +3656,7 @@ function pickFiles() {
 async function uploadFiles(files) {
   const c = S.compose;
   if (!c) return;
+  if (files.length) c.attsOpen = true;      // files just added stay in sight, even past the fold
   for (const f of files) {
     const a = { name: f.name, size: f.size, uploading: true };
     c.atts.push(a);

@@ -436,7 +436,9 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .sig-frame { pointer-events: none; }
 .sig .icon-btn { position: absolute; right: -8px; top: 4px; display: none; }
 .sig:hover .icon-btn { display: inline-flex; }
-.compose .atts { margin-top: 18px; }
+/* a draft's files: under the subject, above the formatting bar, as in a received mail (#166) */
+.compose-atts .atts { margin: 2px 0 12px; }
+.compose-atts .atts-foot { margin: -4px 0 12px; }
 .msg-body > .atts { margin: 6px 0 16px; }
 /* all files of the mail at once: a quiet line under the files */
 .unsub { flex: none; align-self: center; font-size: 12px; color: var(--text-3); text-decoration: underline; text-underline-offset: 2px; margin-left: 2px; }
