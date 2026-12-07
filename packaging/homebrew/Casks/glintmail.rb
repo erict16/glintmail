@@ -2,8 +2,8 @@
 #   brew install --cask erict16/tap/glintmail
 # packaging/bump.py fills in version and sha256 from a release.
 cask "glintmail" do
-  version "0.15.0"
-  sha256 "00e5cb7189807b0098a7c6765b0a7d07d91354ca48418ac4178851b4f62e7897"
+  version "0.16.0"
+  sha256 "f1ab0e60b8247c4bd2b581faba046d069dc55d9707dabe348924e9b93053e326"
 
   url "https://github.com/erict16/glintmail/releases/download/v#{version}/glintmail-mac.dmg"
   name "Glintmail"
@@ -15,6 +15,8 @@ cask "glintmail" do
     strategy :github_latest
   end
 
+  # the app updates itself (and renames Ragdoll Mail.app to Glintmail.app), so brew leaves that to it
+  auto_updates true
   depends_on :macos
 
   app "Glintmail.app"
@@ -37,6 +39,8 @@ cask "glintmail" do
   zap trash: [
     "~/.config/glintmail",
     "~/.local/share/glintmail",
+    "~/.config/ragdoll-mail",
+    "~/.local/share/ragdoll-mail",
   ]
 
   caveats <<~EOS

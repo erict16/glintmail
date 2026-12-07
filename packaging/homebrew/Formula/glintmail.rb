@@ -4,8 +4,8 @@
 class Glintmail < Formula
   desc "Search, read and draft IMAP mail from the terminal, for you and AI agents"
   homepage "https://erict16.github.io/glintmail/"
-  url "https://github.com/erict16/glintmail/archive/refs/tags/v0.15.0.tar.gz"
-  sha256 "4cd5ff1ac39314c0d3fc7ac4b41e96978139ddc9d884800436256bdbd09bdd7d"
+  url "https://github.com/erict16/glintmail/archive/refs/tags/v0.16.0.tar.gz"
+  sha256 "2881fe5afdb2328887597fabab5ea16b614ad59af754fc17803e18ec239bffda"
   license "MIT"
 
   livecheck do
