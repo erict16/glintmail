@@ -1,4 +1,4 @@
-/* raymail: one quiet look, light and dark. Grey everywhere; the logo's teal marks the one main action. */
+/* raymail: one quiet look, light and dark. Grey everywhere; the logo's indigo-violet marks the one main action. */
 :root {
   --bg: #ffffff;
   --side: #f9f9f8;
@@ -15,17 +15,17 @@
   --mark: #bcbcc1;          /* the list's replied / forwarded arrows: a shade softer than the text */
   --star: #7e7e83;
   --star-on: #3d3d40;       /* on a selected row */
-  --dot: #3f8784;
-  --accent: #2f7671;
-  --accent-hover: #286864;
+  --dot: #6d52f6;
+  --accent: #5b3df5;
+  --accent-hover: #4b2ee0;
   --accent-text: #ffffff;
-  --accent-ink: #2f7671;
+  --accent-ink: #5b3df5;
   --danger: #c4372c;
   --warn-bg: #fbf3e6;
   --warn-text: #8a5a12;
   --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 28px rgba(0,0,0,.10);
   --shadow-lg: 0 2px 6px rgba(0,0,0,.05), 0 24px 64px rgba(0,0,0,.18);
-  --focus: rgba(47, 118, 113, .2);
+  --focus: rgba(91, 61, 245, .20);
   --ease: cubic-bezier(.2, .8, .2, 1);
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
           "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
@@ -50,17 +50,17 @@
   --mark: #5a5a5a;
   --star: #969696;
   --star-on: #c8c8c8;
-  --dot: #62aca8;
-  --accent: #3a8580;
-  --accent-hover: #44918c;
+  --dot: #9d85ff;
+  --accent: #7c5cff;
+  --accent-hover: #8c70ff;
   --accent-text: #ffffff;
-  --accent-ink: #6bb5b0;
+  --accent-ink: #a994ff;
   --danger: #ef6b5f;
   --warn-bg: #2f2718;
   --warn-text: #e3b366;
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.45);
   --shadow-lg: 0 2px 6px rgba(0,0,0,.3), 0 24px 64px rgba(0,0,0,.6);
-  --focus: rgba(107, 181, 176, .25);
+  --focus: rgba(124, 92, 255, .28);
   color-scheme: dark;
 }
 
@@ -80,7 +80,7 @@ input, textarea, select { font: inherit; color: inherit; }
 .i.i-wide { width: auto !important; aspect-ratio: 25.3 / 21.8; }
 .i.small { width: 14px; height: 14px; }
 .i.big { width: 20px; height: 20px; }
-::selection { background: rgba(63, 135, 132, .22); }
+::selection { background: color-mix(in srgb, var(--dot) 22%, transparent); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 /* as on the Mac, a scrollbar shows while its box scrolls (app.js marks it .scrolling) and under the pointer,
    darker there, and is gone a moment after; its 10px stays, so nothing shifts */
@@ -509,7 +509,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .sheet ul { margin: 12px 0 0; padding: 0 0 0 18px; color: var(--text); user-select: text; }
 .sheet li { margin: 4px 0; }
 .sheet-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
-/* the update window and what's new (#76): the app's icon, one line, what changed as a list with teal ticks,
+/* the update window and what's new (#76): the app's icon, one line, what changed as a list with accent ticks,
    the download's bar under it */
 .upd-head { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .upd-logo { width: 48px; height: 48px; border-radius: 11px; display: block; }

@@ -304,7 +304,7 @@ def page(L):
 <link rel="icon" href="{up}img/icon-256.png">
 <link rel="apple-touch-icon" href="{up}img/icon-256.png">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111312" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0d0c14" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{e(L['title'])}">
 <meta property="og:description" content="{e(L['desc'])}">
@@ -625,8 +625,8 @@ def guide(G):
 <link rel="alternate" hreflang="x-default" href="{SITE}{G['en_path']}">
 <link rel="icon" href="{up}img/icon-256.png">
 <link rel="apple-touch-icon" href="{up}img/icon-256.png">
-<meta name="theme-color" content="#fbf9f6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161615" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0c14" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
 <meta property="og:title" content="{e(G['title'])}">
 <meta property="og:description" content="{e(G['desc'])}">
