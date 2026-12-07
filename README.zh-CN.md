@@ -2,13 +2,14 @@
 
 <h1 align="center">Glintmail</h1>
 
-<p align="center"><b>为 AI Agent 而生的开源邮件软件。</b><br>Mac / Windows 本地优先桌面端 + 命令行：让 Claude Code、Codex 等 AI 助手安全地搜邮件、读往来、写草稿，你拍板再发。</p>
+<p align="center"><b>让 AI 助手真正用得上的邮件软件。</b><br>Mac / Windows 本地优先桌面端 + 命令行：让 Claude Code、Codex 等 AI 助手安全地搜邮件、读往来、写草稿，你拍板再发。</p>
 
 <p align="center">支持腾讯企业邮箱、QQ 邮箱、163 邮箱、Gmail、iCloud、Fastmail 及所有标准 IMAP 邮箱。</p>
 
 <p align="center">
   <a href="https://github.com/erict16/glintmail/releases/latest"><img src="https://img.shields.io/github/v/release/erict16/glintmail" alt="最新版本"></a>
   <a href="https://github.com/erict16/glintmail/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/erict16/glintmail/build.yml?label=tests" alt="测试"></a>
+  <a href="https://pypi.org/project/glintmail/"><img src="https://img.shields.io/pypi/v/glintmail?label=pypi" alt="PyPI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/erict16/glintmail" alt="MIT 许可"></a>
 </p>
 
@@ -87,7 +88,15 @@ glintmail setup
 glintmail sync
 ```
 
-`setup` 会自动识别服务器、测试连通性，并将密码安全存入系统密码库。更新时重新运行同一条安装命令即可。也支持 `pipx install glintmail` 或 `brew install erict16/tap/glintmail`。
+`setup` 会自动识别服务器、测试连通性，并将密码安全存入系统密码库。更新时重新运行同一条安装命令即可。也支持 `pipx install glintmail`（[PyPI](https://pypi.org/project/glintmail/)）或 `brew install erict16/tap/glintmail`。
+
+### 之前用 Ragdoll Mail？
+
+Glintmail 就是改了名的 Ragdoll Mail，什么都不用搬：
+
+- **软件会自己更新**：Ragdoll Mail 0.15.0 像平常一样点更新即可。Mac 上第一次退出后，“应用程序”里的名字会变成 Glintmail。
+- **设置、邮件索引和保存的密码都原地保留**（`~/.config/ragdoll-mail`、`~/.local/share/ragdoll-mail`、钥匙串里的 `ragdoll-mail`），`RAGDOLL_*` 环境变量照样有效。
+- **命令改叫 `glintmail`**。旧的 `ragdoll` 命令还能继续用，读的是同一份数据。PyPI 包改名为 [`glintmail`](https://pypi.org/project/glintmail/)（原 `ragdoll-mail`）；用 Homebrew 的话，`brew upgrade` 会自动换过来。
 
 ## 顺手的日常体验
 

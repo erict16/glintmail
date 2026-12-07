@@ -2,11 +2,12 @@
 
 <h1 align="center">Glintmail</h1>
 
-<p align="center"><b>The mail app built for AI agents.</b><br>A fast, local-first email app and CLI for Mac and Windows. Let Claude Code, Codex, or any agent search, read, and draft replies — nothing goes out until you say Send.</p>
+<p align="center"><b>The mail app your AI agent can actually use.</b><br>A fast, local-first email app and CLI for Mac and Windows. Claude Code, Codex, or any agent can search, read, and draft replies — nothing goes out until you say yes.</p>
 
 <p align="center">
   <a href="https://github.com/erict16/glintmail/releases/latest"><img src="https://img.shields.io/github/v/release/erict16/glintmail" alt="Latest release"></a>
   <a href="https://github.com/erict16/glintmail/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/erict16/glintmail/build.yml?label=tests" alt="Tests"></a>
+  <a href="https://pypi.org/project/glintmail/"><img src="https://img.shields.io/pypi/v/glintmail?label=pypi" alt="PyPI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/erict16/glintmail" alt="MIT license"></a>
 </p>
 
@@ -75,7 +76,7 @@ See the full **[CLI reference](docs/command-line.md)**.
 
 | Target | How to install |
 |---|---|
-| **macOS** (Apple Silicon) | [glintmail-mac.dmg](https://github.com/erict16/glintmail/releases/latest/download/glintmail-mac.dmg), or `brew install --cask erict16/tap/glintmail` |
+| **macOS** (Apple silicon) | [glintmail-mac.dmg](https://github.com/erict16/glintmail/releases/latest/download/glintmail-mac.dmg), or `brew install --cask erict16/tap/glintmail` |
 | **Windows 10 / 11** | [glintmail-windows-x64-setup.exe](https://github.com/erict16/glintmail/releases/latest/download/glintmail-windows-x64-setup.exe) (no admin required) |
 | **CLI only** (Mac / Linux / Windows) | One-line installer below ([CLI only](#cli-only-no-app)) |
 
@@ -113,7 +114,15 @@ glintmail sync
 
 `setup` auto-detects your mail servers, verifies the connection, and stores your password in macOS Keychain, Windows Credential Manager, or Linux Secret Service. Re-run the install script anytime to update.
 
-Also available via `pipx install glintmail` or `brew install erict16/tap/glintmail`.
+Also available via `pipx install glintmail` ([PyPI](https://pypi.org/project/glintmail/)) or `brew install erict16/tap/glintmail`.
+
+### Coming from Ragdoll Mail?
+
+Glintmail is Ragdoll Mail with a new name. Nothing to move:
+
+- **The app updates itself** from Ragdoll Mail 0.15.0 like any other update. On a Mac, the app in Applications takes the name Glintmail the first time you quit it.
+- **Your settings, mail index and saved password stay** where they are (`~/.config/ragdoll-mail`, `~/.local/share/ragdoll-mail`, the `ragdoll-mail` keychain entry), and `RAGDOLL_*` variables still work.
+- **The command is now `glintmail`.** An older `ragdoll` command keeps working beside it on the same data. The PyPI package is now [`glintmail`](https://pypi.org/project/glintmail/) (was `ragdoll-mail`); with Homebrew, `brew upgrade` moves you over.
 
 ## Everyday mail, done right
 
