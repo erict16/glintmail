@@ -1281,7 +1281,7 @@ class RagdollMailFolders(unittest.TestCase):
         self.assertEqual(glintmail.config_path(), os.path.join(old, "config.json"))
         c = glintmail.load_config()
         self.assertEqual(c.user, "me@example.com")
-        self.assertEqual(c.home, os.path.join(self.home, ".local", "share", "ragdoll-mail"))
+        self.assertEqual(os.path.normpath(c.home), os.path.join(self.home, ".local", "share", "ragdoll-mail"))
         os.makedirs(os.path.join(self.home, ".config", "glintmail"))
         with open(os.path.join(self.home, ".config", "glintmail", "config.json"), "w") as f:
             f.write("{}")
@@ -1289,7 +1289,7 @@ class RagdollMailFolders(unittest.TestCase):
 
     def test_a_new_computer_gets_glintmail_folders(self):
         self.assertEqual(glintmail.config_path(), os.path.join(self.home, ".config", "glintmail", "config.json"))
-        self.assertEqual(glintmail.load_config().home, os.path.join(self.home, ".local", "share", "glintmail"))
+        self.assertEqual(os.path.normpath(glintmail.load_config().home), os.path.join(self.home, ".local", "share", "glintmail"))
 
     def test_ragdoll_variables_still_work(self):
         os.environ["RAGDOLL_CONFIG"] = "/x/config.json"
