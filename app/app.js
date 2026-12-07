@@ -200,6 +200,12 @@ function applyTheme(theme) {
   applyTheme.timer = setTimeout(() => root.classList.remove("theming"), 320);
   swap();
 }
+// the accent colour (Settings, Appearance): blue is the stylesheet's own, the others a data-accent on the root
+const ACCENTS = ["blue", "sky", "teal", "green", "orange", "pink", "purple", "graphite"];
+function applyAccent(k) {
+  const root = document.documentElement;
+  if (ACCENTS.includes(k) && k !== "blue") root.dataset.accent = k; else delete root.dataset.accent;
+}
 // the native title bar (Windows caption, macOS traffic lights) follows the app theme, not only the system's
 function syncWindowTheme() {
   if (!window.pywebview) return;
@@ -2037,10 +2043,12 @@ function goBack() {
   else { S.sel = null; syncSel(); showEmpty(); $("#rows").focus({ preventScroll: true }); }
 }
 
+// the empty reading pane: the icon's envelope and glint as a faint line drawing, no tile
+const EMPTY_MARK = `<svg class="empty-mark" viewBox="0 0 96 96" aria-hidden="true"><defs><mask id="em-cut"><rect width="96" height="96" fill="#fff"/><circle cx="78" cy="22" r="17" fill="#000"/></mask></defs><g mask="url(#em-cut)" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="30" width="66" height="48" rx="9"/><path d="M13 35l30 22a4 4 0 0 0 4.4 0L73 35"/></g><path fill="currentColor" d="M78 7c.9 8.2 4.8 12.1 13 13-8.2.9-12.1 4.8-13 13-.9-8.2-4.8-12.1-13-13 8.2-.9 12.1-4.8 13-13z"/></svg>`;
 function showEmpty() {
   S.thread = null; S.focus = null; S.sched = null; S.multi.clear();
   threadSeq++; schedSeq++;            // a mail or a scheduled one still on its way stays out of the empty pane
-  $("#pane").innerHTML = `<div class="pane-empty"><img src="${logoSrc()}" alt=""></div>`;
+  $("#pane").innerHTML = `<div class="pane-empty">${EMPTY_MARK}</div>`;
   renderToolbar();
 }
 
@@ -2102,8 +2110,8 @@ function renderToolbar() {
     iconBtn("trash-2", t("trash_it"), () => moveMail([mv], "trash"), { key: "#", disabled: !has || inTrash }),
     iconBtn("folder-input", t("move_to"), (e) => moveMenu(e.currentTarget, [mv]), { key: "V", disabled: !has || !rm }),
     iconBtn(r && r.unread ? "mail-open" : "mail", r && r.unread ? t("read") : t("unread"), toggleUnread, { key: "U", disabled: !has, cls: r && r.unread ? "" : "unread-mark" }),
-    iconBtn("star", r?.flagged ? t("unflag") : t("flag"), toggleFlag, { key: "S", disabled: !has, cls: r?.flagged ? "on fill" : "" }),
     iconBtn("printer", t("print"), printMail, { key: MOD + "P", disabled: !has }),
+    iconBtn("star", r?.flagged ? t("unflag") : t("flag"), toggleFlag, { key: "S", disabled: !has, cls: r?.flagged ? "on fill" : "" }),
   );
 }
 
@@ -4133,7 +4141,7 @@ async function openSettings(opts) {
       body.append(el("h2", {}, t("composing")), el("div", { class: "form" },
         el("label", {}, el("span", { class: "lab" }, t("default_font")), font),
         el("div", { class: "stack" }, el("span", { class: "lab" }, t("default_size")), sizes), sample,
-        el("div", { class: "stack" }, el("span", { class: "lab" }, t("undo_send")), seg), el("div", { class: "note" }, t("undo_note"))));
+        el("div", { class: "stack" }, el("span", { class: "lab" }, t("undo_send")), seg)));
     } else if (tab === "notify") {
       const seg = segmented([[true, t("on")], [false, t("undo_off")]], PREFS.notify !== false, (on) => {
         setPref({ notify: on });
@@ -4175,8 +4183,7 @@ async function openSettings(opts) {
         setPref({ remote_images: on });
         rerenderBodies();
       });
-      const form = el("div", { class: "form" }, el("div", { class: "stack" }, el("span", { class: "lab" }, t("remote_images")), seg),
-        el("div", { class: "note" }, t("remote_note")));
+      const form = el("div", { class: "form" }, el("div", { class: "stack" }, el("span", { class: "lab" }, t("remote_images")), seg));
       if (imgSenders().length) {
         const row = el("div", { class: "img-senders" }, el("span", {}, t("img_senders_n", imgSenders().length)),
           el("button", { class: "btn", onclick: () => { setPref({ img_senders: [] }); row.remove(); rerenderBodies(); } }, t("img_forget")));
@@ -4227,7 +4234,23 @@ async function openSettings(opts) {
         el("img", { src, alt: "" }), el("span", {}, t(lab)));
       }));
       drawIcons();
+      const accents = el("div", { class: "accent-pick", role: "radiogroup", "aria-label": t("accent_color") });
+      const drawAccents = () => accents.replaceChildren(...ACCENTS.map((k) => {
+        const on = (PREFS.accent || "blue") === k;
+        return el("button", { class: "accent-opt" + (on ? " on" : ""), "data-k": k, role: "radio", "aria-checked": on ? "true" : "false",
+          title: t("accent_" + k), "aria-label": t("accent_" + k),
+          onclick: () => {
+            if ((PREFS.accent || "blue") === k) return;
+            const root = document.documentElement;
+            root.classList.add("theming");
+            clearTimeout(applyTheme.timer);
+            applyTheme.timer = setTimeout(() => root.classList.remove("theming"), 320);
+            PREFS.accent = k; applyAccent(k); drawAccents(); api("prefs", { accent: k }).catch(fail);
+          } });
+      }));
+      drawAccents();
       body.append(el("h2", {}, t("appearance")), el("div", { class: "form" }, seg,
+        el("div", { class: "stack" }, el("span", { class: "lab" }, t("accent_color")), accents),
         el("div", { class: "stack" }, el("span", { class: "lab" }, t("text_size")), ts),
         el("div", { class: "stack" }, el("span", { class: "lab" }, t("app_icon")), icons)));
     }
@@ -4990,6 +5013,7 @@ function warmTyping() {
   applyTheme(b.theme);
   PREFS = b.prefs || {};
   if (!b.prefs) try { PREFS = await api("prefs", {}); } catch { /* defaults */ }
+  applyAccent(PREFS.accent);
   showAppIcon();
   setLocale(PREFS);
   if (PREFS.list_width) $("#app").style.setProperty("--list-w", PREFS.list_width + "px");

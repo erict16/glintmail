@@ -40,7 +40,6 @@ LANGS.en = {
   dont_send: "Don't send", moved_to_drafts: "Moved to Drafts", not_sent: "Not sent: %s", date: "Date", time: "Time",
   pick_future: "Pick a time in the future.", keep_open: "glintmail sends it while the app is open.",
   undo_send: "Undo send", undo_off: "Off", seconds: "%s s",
-  undo_note: "How long you can stop a mail after you press Send. Once it has gone out, a mail can't be called back.",
 
   // language and time zone
   region: "Language & time", language: "Language", time_zone: "Time zone", system_x: "System (%s)",
@@ -92,7 +91,6 @@ LANGS["zh-Hans"] = {
   dont_send: "取消发送", moved_to_drafts: "已移回草稿箱", not_sent: "没有发出：%s", date: "日期", time: "时间",
   pick_future: "请选一个以后的时间。", keep_open: "app 开着时会按时发出。",
   undo_send: "撤回发送", undo_off: "关闭", seconds: "%s 秒",
-  undo_note: "按下发送后，在这段时间内可以撤回。邮件一旦发出，就无法撤回。",
 
   region: "语言和时间", language: "语言", time_zone: "时区", system_x: "跟随系统（%s）",
 
@@ -143,7 +141,6 @@ LANGS["zh-Hant"] = {
   dont_send: "不要寄出", moved_to_drafts: "已移到草稿匣", not_sent: "未寄出：%s", date: "日期", time: "時間",
   pick_future: "請選擇未來的時間。", keep_open: "App 開啟時，glintmail 才會寄出。",
   undo_send: "復原寄件", undo_off: "關閉", seconds: "%s 秒",
-  undo_note: "按下「寄出」後，在這段時間內可以取消寄件。郵件一旦寄出，就無法收回。",
 
   region: "語言與時間", language: "語言", time_zone: "時區", system_x: "跟隨系統（%s）",
 
@@ -194,7 +191,6 @@ LANGS.ja = {
   dont_send: "送信しない", moved_to_drafts: "下書きに移動しました", not_sent: "送信されませんでした: %s", date: "日付", time: "時刻",
   pick_future: "未来の日時を選んでください。", keep_open: "アプリを開いている間に glintmail が送信します。",
   undo_send: "送信を取り消す", undo_off: "オフ", seconds: "%s 秒",
-  undo_note: "「送信」を押してから、メールの送信を止められる時間です。送信されたメールは取り消せません。",
 
   region: "言語と時刻", language: "言語", time_zone: "タイムゾーン", system_x: "システム（%s）",
 
@@ -246,7 +242,6 @@ LANGS.ko = {
   dont_send: "보내지 않기", moved_to_drafts: "임시보관함으로 이동했습니다", not_sent: "보내지 못했습니다: %s", date: "날짜", time: "시간",
   pick_future: "미래의 시간을 선택하세요.", keep_open: "앱이 열려 있는 동안 glintmail이 보냅니다.",
   undo_send: "보내기 취소", undo_off: "끔", seconds: "%s초",
-  undo_note: "보내기를 누른 뒤 메일 발송을 멈출 수 있는 시간입니다. 이미 발송된 메일은 되돌릴 수 없습니다.",
 
   region: "언어 및 시간", language: "언어", time_zone: "시간대", system_x: "시스템(%s)",
 
@@ -298,7 +293,6 @@ LANGS.es = {
   dont_send: "No enviar", moved_to_drafts: "Movido a Borradores", not_sent: "No enviado: %s", date: "Fecha", time: "Hora",
   pick_future: "Elige una hora futura.", keep_open: "glintmail lo envía mientras la app esté abierta.",
   undo_send: "Deshacer envío", undo_off: "No", seconds: "%s s",
-  undo_note: "Tiempo que tienes para detener un correo después de pulsar Enviar. Una vez enviado, un correo no se puede recuperar.",
 
   region: "Idioma y hora", language: "Idioma", time_zone: "Zona horaria", system_x: "Sistema (%s)",
 
@@ -350,7 +344,6 @@ LANGS.fr = {
   dont_send: "Ne pas envoyer", moved_to_drafts: "Remis dans les brouillons", not_sent: "Non envoyé : %s", date: "Date", time: "Heure",
   pick_future: "Choisissez un moment dans le futur.", keep_open: "glintmail l’envoie tant que l’app est ouverte.",
   undo_send: "Annuler l’envoi", undo_off: "Désactivé", seconds: "%s s",
-  undo_note: "Délai pendant lequel vous pouvez arrêter un message après avoir cliqué sur Envoyer. Une fois parti, un message ne peut plus être rappelé.",
 
   region: "Langue et heure", language: "Langue", time_zone: "Fuseau horaire", system_x: "Système (%s)",
 
@@ -402,7 +395,6 @@ LANGS.de = {
   dont_send: "Nicht senden", moved_to_drafts: "In die Entwürfe verschoben", not_sent: "Nicht gesendet: %s", date: "Datum", time: "Uhrzeit",
   pick_future: "Wähle einen Zeitpunkt in der Zukunft.", keep_open: "glintmail sendet die E-Mail, solange die App geöffnet ist.",
   undo_send: "Senden widerrufen", undo_off: "Aus", seconds: "%s Sek.",
-  undo_note: "So lange kannst du eine E-Mail nach dem Klick auf Senden noch anhalten. Eine gesendete E-Mail lässt sich nicht zurückholen.",
 
   region: "Sprache und Zeit", language: "Sprache", time_zone: "Zeitzone", system_x: "System (%s)",
 
@@ -852,7 +844,6 @@ for (const [k, v] of Object.entries(MORE_C1_LIST)) Object.assign(LANGS[k], v);
 const MORE_C2_READ = {
   "en": {
     privacy: "Privacy", remote_images: "Load images from the web",
-    remote_note: "Images from the web let the sender see when you open a mail. Mail in Junk never loads them.",
     img_always: "Always show from this sender", img_senders_n: "Senders always shown: %s", img_forget: "Clear",
     st_offline: "Offline", st_noreply: "Mail server not answering", st_server: "Mail server problem",
     st_last: "last synced %s", st_still: "You can still read downloaded mail.", st_retry_in: "retrying in %s s",
@@ -861,7 +852,6 @@ const MORE_C2_READ = {
   },
   "zh-Hans": {
     privacy: "隐私", remote_images: "加载网络图片",
-    remote_note: "加载网络图片会让发件人知道你何时打开了邮件。垃圾邮件中的图片始终不加载。",
     img_always: "始终显示此发件人的图片", img_senders_n: "已对 %s 位发件人始终显示图片", img_forget: "清除",
     st_offline: "已离线", st_noreply: "邮件服务器没有响应", st_server: "邮件服务器出现问题",
     st_last: "上次同步 %s", st_still: "已下载的邮件仍可阅读。", st_retry_in: "%s 秒后重试",
@@ -870,7 +860,6 @@ const MORE_C2_READ = {
   },
   "zh-Hant": {
     privacy: "隱私", remote_images: "載入網路圖片",
-    remote_note: "載入網路圖片會讓寄件者知道你何時打開了郵件。垃圾郵件中的圖片一律不載入。",
     img_always: "一律顯示此寄件者的圖片", img_senders_n: "已對 %s 位寄件者一律顯示圖片", img_forget: "清除",
     st_offline: "已離線", st_noreply: "郵件伺服器沒有回應", st_server: "郵件伺服器出現問題",
     st_last: "上次同步 %s", st_still: "已下載的郵件仍可閱讀。", st_retry_in: "%s 秒後重試",
@@ -879,7 +868,6 @@ const MORE_C2_READ = {
   },
   "ja": {
     privacy: "プライバシー", remote_images: "Web 上の画像を読み込む",
-    remote_note: "Web 上の画像を読み込むと、メールを開いたことが送信者に伝わります。迷惑メールでは読み込みません。",
     img_always: "この送信者の画像を常に表示", img_senders_n: "%s 人の送信者の画像を常に表示", img_forget: "クリア",
     st_offline: "オフライン", st_noreply: "メールサーバが応答しません", st_server: "メールサーバの問題",
     st_last: "最終同期 %s", st_still: "ダウンロード済みのメールは引き続き読めます。", st_retry_in: "%s 秒後に再試行",
@@ -888,7 +876,6 @@ const MORE_C2_READ = {
   },
   "ko": {
     privacy: "개인정보 보호", remote_images: "웹 이미지 불러오기",
-    remote_note: "웹 이미지를 불러오면 보낸 사람이 메일을 연 시점을 알 수 있습니다. 스팸 메일에서는 불러오지 않습니다.",
     img_always: "이 보낸 사람의 이미지 항상 표시", img_senders_n: "보낸 사람 %s명의 이미지를 항상 표시", img_forget: "지우기",
     st_offline: "오프라인", st_noreply: "메일 서버가 응답하지 않습니다", st_server: "메일 서버 문제",
     st_last: "마지막 동기화 %s", st_still: "다운로드한 메일은 계속 읽을 수 있습니다.", st_retry_in: "%s초 후 다시 시도",
@@ -897,7 +884,6 @@ const MORE_C2_READ = {
   },
   "es": {
     privacy: "Privacidad", remote_images: "Cargar imágenes de la web",
-    remote_note: "Las imágenes de la web le indican al remitente cuándo abres un correo. El correo no deseado nunca las carga.",
     img_always: "Mostrar siempre de este remitente", img_senders_n: "Remitentes siempre mostrados: %s", img_forget: "Borrar",
     st_offline: "Sin conexión", st_noreply: "El servidor de correo no responde", st_server: "Problema del servidor de correo",
     st_last: "última sincronización %s", st_still: "Puedes seguir leyendo el correo descargado.", st_retry_in: "reintento en %s s",
@@ -906,7 +892,6 @@ const MORE_C2_READ = {
   },
   "fr": {
     privacy: "Confidentialité", remote_images: "Charger les images du web",
-    remote_note: "Les images du web indiquent à l’expéditeur quand vous ouvrez un e-mail. Les courriers indésirables ne les chargent jamais.",
     img_always: "Toujours afficher pour cet expéditeur", img_senders_n: "Expéditeurs toujours affichés : %s", img_forget: "Effacer",
     st_offline: "Hors ligne", st_noreply: "Le serveur de messagerie ne répond pas", st_server: "Problème du serveur de messagerie",
     st_last: "dernière synchronisation %s", st_still: "Vous pouvez toujours lire les e-mails téléchargés.", st_retry_in: "nouvel essai dans %s s",
@@ -915,7 +900,6 @@ const MORE_C2_READ = {
   },
   "de": {
     privacy: "Datenschutz", remote_images: "Bilder aus dem Web laden",
-    remote_note: "Bilder aus dem Web verraten dem Absender, wann Sie eine E-Mail öffnen. Im Spam-Ordner werden sie nie geladen.",
     img_always: "Für diesen Absender immer anzeigen", img_senders_n: "Immer angezeigte Absender: %s", img_forget: "Löschen",
     st_offline: "Offline", st_noreply: "Mailserver antwortet nicht", st_server: "Problem mit dem Mailserver",
     st_last: "zuletzt synchronisiert %s", st_still: "Heruntergeladene E-Mails können Sie weiterhin lesen.", st_retry_in: "neuer Versuch in %s s",
@@ -1420,3 +1404,16 @@ const MORE_K_ICONS = {
     icon_ragdoll: "Colorpoint-Ragdoll", icon_painted: "Bicolor-Ragdoll", icon_ginger: "Perser" },
 };
 for (const [k, v] of Object.entries(MORE_K_ICONS)) Object.assign(LANGS[k], v);
+
+// accent colour picker (Settings, Appearance)
+const MORE_L_ACCENTS = {
+  "en": { accent_color: "Accent color", accent_blue: "Blue", accent_sky: "Sky", accent_teal: "Teal", accent_green: "Green", accent_orange: "Orange", accent_pink: "Pink", accent_purple: "Purple", accent_graphite: "Graphite" },
+  "zh-Hans": { accent_color: "主题色", accent_blue: "蓝色", accent_sky: "天蓝", accent_teal: "青色", accent_green: "绿色", accent_orange: "橙色", accent_pink: "粉色", accent_purple: "紫色", accent_graphite: "石墨" },
+  "zh-Hant": { accent_color: "主題色", accent_blue: "藍色", accent_sky: "天藍", accent_teal: "青色", accent_green: "綠色", accent_orange: "橙色", accent_pink: "粉紅", accent_purple: "紫色", accent_graphite: "石墨" },
+  "ja": { accent_color: "アクセントカラー", accent_blue: "ブルー", accent_sky: "スカイ", accent_teal: "ティール", accent_green: "グリーン", accent_orange: "オレンジ", accent_pink: "ピンク", accent_purple: "パープル", accent_graphite: "グラファイト" },
+  "ko": { accent_color: "강조 색상", accent_blue: "파란색", accent_sky: "하늘색", accent_teal: "청록색", accent_green: "초록색", accent_orange: "주황색", accent_pink: "분홍색", accent_purple: "보라색", accent_graphite: "그래파이트" },
+  "es": { accent_color: "Color de acento", accent_blue: "Azul", accent_sky: "Celeste", accent_teal: "Verde azulado", accent_green: "Verde", accent_orange: "Naranja", accent_pink: "Rosa", accent_purple: "Morado", accent_graphite: "Grafito" },
+  "fr": { accent_color: "Couleur d’accentuation", accent_blue: "Bleu", accent_sky: "Ciel", accent_teal: "Sarcelle", accent_green: "Vert", accent_orange: "Orange", accent_pink: "Rose", accent_purple: "Violet", accent_graphite: "Graphite" },
+  "de": { accent_color: "Akzentfarbe", accent_blue: "Blau", accent_sky: "Himmelblau", accent_teal: "Petrol", accent_green: "Grün", accent_orange: "Orange", accent_pink: "Rosa", accent_purple: "Lila", accent_graphite: "Graphit" },
+};
+for (const [k, v] of Object.entries(MORE_L_ACCENTS)) Object.assign(LANGS[k], v);

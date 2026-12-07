@@ -24,6 +24,16 @@
           "de": "Neun App-Symbole zur Auswahl: Einstellungen › Darstellung › App-Symbol. Dock oder Taskleiste übernehmen die Wahl."
         },
         {
+          "en": "Pick an accent color in Settings › Appearance: blue, sky, teal, green, orange, pink, purple or graphite.",
+          "zh-Hans": "在「设置 › 外观」里可以选主题色：蓝、天蓝、青、绿、橙、粉、紫或石墨。",
+          "zh-Hant": "在「設定 › 外觀」裡可以選主題色：藍、天藍、青、綠、橙、粉紅、紫或石墨。",
+          "ja": "「設定 › 外観」でアクセントカラーを選べます：ブルー、スカイ、ティール、グリーン、オレンジ、ピンク、パープル、グラファイト。",
+          "ko": "설정 › 화면 스타일에서 강조 색상을 고를 수 있습니다: 파란색, 하늘색, 청록색, 초록색, 주황색, 분홍색, 보라색, 그래파이트.",
+          "es": "Elige un color de acento en Ajustes › Apariencia: azul, celeste, verde azulado, verde, naranja, rosa, morado o grafito.",
+          "fr": "Choisissez une couleur d’accentuation dans Réglages › Apparence : bleu, ciel, sarcelle, vert, orange, rose, violet ou graphite.",
+          "de": "Wähle eine Akzentfarbe unter Einstellungen › Erscheinungsbild: Blau, Himmelblau, Petrol, Grün, Orange, Rosa, Lila oder Graphit."
+        },
+        {
           "en": "A password you type in Settings › Account now counts at once, even when one is also set on this computer for the command line. The yellow note about it is gone.",
           "zh-Hans": "在“设置 › 账户”里填的密码现在马上生效，就算这台电脑上还为命令行设了密码也一样。那条黄色提示也去掉了。",
           "zh-Hant": "在「設定 › 帳號」裡填的密碼現在馬上生效，就算這台電腦上還為命令列設了密碼也一樣。那條黃色提示也拿掉了。",
