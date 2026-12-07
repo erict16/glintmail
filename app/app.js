@@ -4306,7 +4306,6 @@ const APP_ICONS = [
   ["default", "logo.png", "icon_default"],
   ["plane", "logo-plane.png", "icon_plane"],
   ["ribbon", "logo-ribbon.png", "icon_ribbon"],
-  ["noir", "logo-noir.png", "icon_noir"],
   ["ragdoll", "logo-ragdoll.png", "icon_ragdoll"],
   ["painted", "logo-painted.png", "icon_painted"],
   ["ginger", "logo-ginger.png", "icon_ginger"],

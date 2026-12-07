@@ -21,7 +21,7 @@ def read(*p):
 
 class Icons(unittest.TestCase):
     def test_every_icon_has_its_files(self):
-        self.assertEqual(len(A.APP_ICONS), 7)
+        self.assertEqual(len(A.APP_ICONS), 6)
         for name, files in A.APP_ICONS.items():
             for f in files:
                 self.assertTrue(os.path.exists(os.path.join(A.STATIC, f)), f)
@@ -29,7 +29,7 @@ class Icons(unittest.TestCase):
             self.assertEqual(os.path.basename(A.app_icon_file(name)), want)
 
     def test_icon_picker_in_settings_and_prefs(self):
-        """Settings -> Appearance lets the user pick any of the 7 icons and saves it in prefs."""
+        """Settings -> Appearance lets the user pick any of the 6 icons and saves it in prefs."""
         js, css, i18n = read("app", "app.js"), read("app", "style.css"), read("app", "i18n.js")
         for need in ("APP_ICONS", "icon-pick", "logoSrc", "app_icon"):
             self.assertIn(need, js)
@@ -87,7 +87,7 @@ class Icons(unittest.TestCase):
         """Every icon file is what packaging/make_icons.py makes from the artwork in assets/."""
         sys.path.insert(0, os.path.join(ROOT, "packaging"))
         import make_icons
-        self.assertEqual(len(make_icons.ICONS), 7)
+        self.assertEqual(len(make_icons.ICONS), 6)
         self.assertEqual(make_icons.main(check=True), 0, "run python packaging/make_icons.py")
 
     def test_icon_images_are_plain_bitmaps(self):

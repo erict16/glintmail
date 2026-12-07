@@ -18,7 +18,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SIZES = (16, 20, 24, 30, 32, 36, 40, 48, 64, 96, 256)
 # artwork -> (Windows master, .ico the app and the exe use)
 # the app icons people pick from (Settings, Appearance)
-ICON_NAMES = ("", "plane", "ribbon", "noir", "ragdoll", "painted", "ginger")
+ICON_NAMES = ("", "plane", "ribbon", "ragdoll", "painted", "ginger")
 ICONS = {f"assets/icon{'-' + k if k else ''}.png":
          (f"assets/icon{'-' + k if k else ''}-win.png", f"app/logo{'-' + k if k else ''}.ico")
          for k in ICON_NAMES}

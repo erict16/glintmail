@@ -6689,7 +6689,6 @@ APP_ICONS = {
     "default": ("logo.png", "logo-mac.png", "logo.ico"),
     "plane": ("logo-plane.png", "logo-plane-mac.png", "logo-plane.ico"),
     "ribbon": ("logo-ribbon.png", "logo-ribbon-mac.png", "logo-ribbon.ico"),
-    "noir": ("logo-noir.png", "logo-noir-mac.png", "logo-noir.ico"),
     "ragdoll": ("logo-ragdoll.png", "logo-ragdoll-mac.png", "logo-ragdoll.ico"),
     "painted": ("logo-painted.png", "logo-painted-mac.png", "logo-painted.ico"),
     "ginger": ("logo-ginger.png", "logo-ginger-mac.png", "logo-ginger.ico"),
