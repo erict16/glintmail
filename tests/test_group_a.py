@@ -4,7 +4,7 @@ import json, os, shutil, subprocess, sys, time, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
-import ragdoll_app as A  # noqa: E402
+import raymail_app as A  # noqa: E402
 from test_app import OwnBackend  # noqa: E402
 
 KIT = os.path.join(os.path.dirname(__file__), "..", "app", "compose-kit.js")
@@ -302,7 +302,7 @@ class HeldSend(OwnBackend):
         i = self.draft("Closing")
         self.b.api_send({"id": i, "delay": 30})
         self.assertFalse(A.window_closing())                 # held: the page asks
-        self.assertEqual(calls, ["window.ragdollClosing && window.ragdollClosing()"])
+        self.assertEqual(calls, ["window.raymailClosing && window.raymailClosing()"])
         self.b.api_close_asked({"open": True})
         self.assertFalse(A.window_closing())                 # the question shows again, still open
         self.assertFalse(self.sent("Closing"))
@@ -319,7 +319,7 @@ class HeldSend(OwnBackend):
         src = app_src()
         self.assertIn('api("send", { id, delay: wait / 1000 })', src)
         self.assertIn('api(wait ? "send_wait" : "send", { id })', src)
-        self.assertIn("window.ragdollClosing = () =>", src)
+        self.assertIn("window.raymailClosing = () =>", src)
 
 
 class UndoMove(OwnBackend):
@@ -437,7 +437,7 @@ class Signatures(OwnBackend):
             saved = json.load(f)
         self.assertEqual((saved["signature_new"], saved["signature_reply"]), ("2", "1"))
         with open(os.path.expanduser(saved["signature"]), encoding="utf-8") as f:
-            self.assertEqual(f.read(), "<p>S</p>")          # the ragdoll command uses the new-mail one
+            self.assertEqual(f.read(), "<p>S</p>")          # the raymail command uses the new-mail one
 
     def test_page_switches_and_keeps_the_pick(self):
         src = app_src()

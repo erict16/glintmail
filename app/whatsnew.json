@@ -4,14 +4,14 @@
     {
       "items": [
         {
-          "en": "New mail now plays Ragdoll Mail's own sound. Settings › Notifications › Sound: Ragdoll, Bell, Drop, Kalimba, Glass or Off. A pick plays it so you can hear it; Ragdoll is the default.",
-          "zh-Hans": "新邮件现在会响 Ragdoll Mail 自己的提示音。设置 › 通知 › 提示音：布偶、铃铛、水滴、拇指琴、玻璃或关闭。选中就会播放一遍，默认是布偶。",
-          "zh-Hant": "新郵件現在會響 Ragdoll Mail 自己的提示音。設定 › 通知 › 提示音：布偶、鈴鐺、水滴、拇指琴、玻璃或關閉。選中就會播放一遍，預設是布偶。",
-          "ja": "新着メールで Ragdoll Mail 独自のサウンドが鳴るようになりました。設定 › 通知 › サウンド：ラグドール、ベル、しずく、カリンバ、グラス、オフ。選ぶとその音が鳴ります。既定はラグドールです。",
-          "ko": "새 메일이 오면 Ragdoll Mail만의 소리가 납니다. 설정 › 알림 › 소리: 랙돌, 방울, 물방울, 칼림바, 유리, 끔. 고르면 바로 들려 줍니다. 기본은 랙돌입니다.",
-          "es": "El correo nuevo suena ahora con un sonido propio de Ragdoll Mail. Ajustes › Notificaciones › Sonido: Ragdoll, Campanilla, Gota, Kalimba, Cristal o No. Al elegir uno, suena; Ragdoll es el predeterminado.",
-          "fr": "Un nouveau mail joue désormais un son propre à Ragdoll Mail. Réglages › Notifications › Son : Ragdoll, Clochette, Goutte, Kalimba, Cristal ou Aucun. Un choix le fait entendre ; Ragdoll est le son par défaut.",
-          "de": "Neue Mail spielt jetzt einen eigenen Ragdoll-Mail-Ton. Einstellungen › Mitteilungen › Ton: Ragdoll, Glöckchen, Tropfen, Kalimba, Glas oder Aus. Eine Auswahl spielt den Ton ab; Ragdoll ist voreingestellt."
+          "en": "New mail now plays Raymail's own sound. Settings › Notifications › Sound: Raymail, Bell, Drop, Kalimba, Glass or Off. A pick plays it so you can hear it; Raymail is the default.",
+          "zh-Hans": "新邮件现在会响 Raymail 自己的提示音。设置 › 通知 › 提示音：Raymail、铃铛、水滴、拇指琴、玻璃或关闭。选中就会播放一遍，默认是 Raymail。",
+          "zh-Hant": "新郵件現在會響 Raymail 自己的提示音。設定 › 通知 › 提示音：Raymail、鈴鐺、水滴、拇指琴、玻璃或關閉。選中就會播放一遍，預設是 Raymail。",
+          "ja": "新着メールで Raymail 独自のサウンドが鳴るようになりました。設定 › 通知 › サウンド：Raymail、ベル、しずく、カリンバ、グラス、オフ。選ぶとその音が鳴ります。既定は Raymail です。",
+          "ko": "새 메일이 오면 Raymail만의 소리가 납니다. 설정 › 알림 › 소리: Raymail, 방울, 물방울, 칼림바, 유리, 끔. 고르면 바로 들려 줍니다. 기본은 Raymail입니다.",
+          "es": "El correo nuevo suena ahora con un sonido propio de Raymail. Ajustes › Notificaciones › Sonido: Raymail, Campanilla, Gota, Kalimba, Cristal o No. Al elegir uno, suena; Raymail es el predeterminado.",
+          "fr": "Un nouveau mail joue désormais un son propre à Raymail. Réglages › Notifications › Son : Raymail, Clochette, Goutte, Kalimba, Cristal ou Aucun. Un choix le fait entendre ; Raymail est le son par défaut.",
+          "de": "Neue Mail spielt jetzt einen eigenen Raymail-Ton. Einstellungen › Mitteilungen › Ton: Raymail, Glöckchen, Tropfen, Kalimba, Glas oder Aus. Eine Auswahl spielt den Ton ab; Raymail ist voreingestellt."
         },
         {
           "en": "Writing a mail: attached files sit right under the subject, as in a received mail, so they are in sight in a long draft. Many files fold up the same way.",

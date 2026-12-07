@@ -2,8 +2,8 @@
 import json, os, re, shutil, subprocess, sys, types, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import ragdoll as R  # noqa: E402
-import ragdoll_app as A  # noqa: E402
+import raymail as R  # noqa: E402
+import raymail_app as A  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 

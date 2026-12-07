@@ -1,10 +1,10 @@
-# Contributing to ragdoll-mail
+# Contributing to raymail
 
 Thank you for helping. Bug reports, mail servers that behave oddly, translations and pull requests are all welcome.
 
 ## Report a problem
 
-Open an [issue](https://github.com/erict16/ragdoll-mail/issues/new/choose). Give the version (`ragdoll --version`), your system and your mail server. Remove addresses and mail text you do not want to share.
+Open an [issue](https://github.com/erict16/raymail/issues/new/choose). Give the version (`raymail --version`), your system and your mail server. Remove addresses and mail text you do not want to share.
 
 ## Change the code
 
@@ -13,8 +13,8 @@ Open an [issue](https://github.com/erict16/ragdoll-mail/issues/new/choose). Give
    ```
    python -m unittest discover -s tests
    ```
-3. Try the app without an account: `python ragdoll.py app --demo`.
-4. Keep `ragdoll.py` on the Python standard library. The desktop app may use `pywebview`.
+3. Try the app without an account: `python raymail.py app --demo`.
+4. Keep `raymail.py` on the Python standard library. The desktop app may use `pywebview`.
 5. Add or change a test for what you fixed, then open a pull request that says what changed and why.
 
 ## Translate the app

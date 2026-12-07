@@ -3,7 +3,7 @@ import contextlib, imaplib, io, json, os, socket, sys, threading, time, unittest
 
 sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import ragdoll_app as A  # noqa: E402
+import raymail_app as A  # noqa: E402
 from test_app import LIGHT, PART, FakeServer, OwnBackend  # noqa: E402
 
 R = A.R
@@ -679,8 +679,8 @@ class PlainErrors(OwnBackend):
     def test_sentences_and_kinds(self):
         cases = [
             (imaplib.IMAP4.error("[AUTHENTICATIONFAILED] Invalid credentials"), "auth"),
-            (SystemExit("RAGDOLL_PASSWORD is not set and no password is saved"), "config"),
-            (SystemExit("no account yet: run  ragdoll setup  (or sign in with the Ragdoll Mail app)"), "config"),
+            (SystemExit("RAYMAIL_PASSWORD is not set and no password is saved"), "config"),
+            (SystemExit("no account yet: run  raymail setup  (or sign in with the Raymail app)"), "config"),
             (socket.gaierror(8, "nodename nor servname provided"), "offline"),
             (socket.timeout("timed out"), "offline"),
             (ConnectionRefusedError(61, "Connection refused"), "offline"),
@@ -780,7 +780,7 @@ class StatusFields(OwnBackend):
                         (ConnectionRefusedError(61, "refused"), "offline"),
                         (socket.timeout("timed out"), "offline"),
                         (imaplib.IMAP4.error("LOGIN failed: invalid password"), "auth"),
-                        (SystemExit("RAGDOLL_PASSWORD is not set and no password is saved"), "config"),
+                        (SystemExit("RAYMAIL_PASSWORD is not set and no password is saved"), "config"),
                         (SystemExit("no account configured"), "config"),
                         (imaplib.IMAP4.error("[b'Server busy']"), "server")):
             self.b.clear_error()
@@ -841,12 +841,12 @@ class BrokenConfig(OwnBackend):
     def test_app_starts_with_a_broken_file(self):
         import subprocess
         self.write('{"user": "a@b.c",,}')
-        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, RAGDOLL_CONFIG=self.path, RAGDOLL_PASSWORD="x", PYTHONUTF8="1")
-        code = "import ragdoll_app as A; print(A.R.CONFIG_ERROR['path'])"
+        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, RAYMAIL_CONFIG=self.path, RAYMAIL_PASSWORD="x", PYTHONUTF8="1")
+        code = "import raymail_app as A; print(A.R.CONFIG_ERROR['path'])"
         out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30, cwd=ROOT)
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertEqual(out.stdout.strip(), self.path)
-        cli = subprocess.run([sys.executable, "ragdoll.py", "sync"], env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
+        cli = subprocess.run([sys.executable, "raymail.py", "sync"], env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
                              timeout=30, cwd=ROOT)
         self.assertNotEqual(cli.returncode, 0)
         self.assertIn("can't be read", cli.stderr)

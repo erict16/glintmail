@@ -100,16 +100,16 @@ def check(on, t, k, size=18):
 
 
 def header(t, k):
-    """The app icon and "Ragdoll Mail", as in the app's own header."""
+    """The app icon and "Raymail", as in the app's own header."""
     tile, gap, h = 28, 10, 32
     f = font(17 * k * SS, bold=True)
-    b = ImageDraw.Draw(Image.new("RGB", (1, 1))).textbbox((0, 0), "Ragdoll Mail", font=f)
+    b = ImageDraw.Draw(Image.new("RGB", (1, 1))).textbbox((0, 0), "Raymail", font=f)
     w = tile + gap + (b[2] - b[0]) // (k * SS) + 4
     p = Pen(w, h, k, t["bg"])
     icon = Image.open(ICON).convert("RGBA")
     icon = icon.crop(icon.getbbox()).resize((tile * p.m, tile * p.m), Image.LANCZOS)
     p.img.alpha_composite(icon, (0, (h - tile) * p.m // 2))
-    p.text("Ragdoll Mail", f, t["text"], left=tile + gap)
+    p.text("Raymail", f, t["text"], left=tile + gap)
     return p.done()
 
 

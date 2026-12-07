@@ -39,7 +39,7 @@ LANGS.en = {
   tomorrow_afternoon: "Tomorrow afternoon", monday_morning: "Monday morning", pick_time: "Pick a date and time…",
   schedule: "Schedule", scheduled_for: "Scheduled for %s", sends_at: "Sends %s", send_now: "Send now", edit: "Edit",
   dont_send: "Don't send", moved_to_drafts: "Moved to Drafts", not_sent: "Not sent: %s", date: "Date", time: "Time",
-  pick_future: "Pick a time in the future.", keep_open: "ragdoll-mail sends it while the app is open.",
+  pick_future: "Pick a time in the future.", keep_open: "raymail sends it while the app is open.",
   undo_send: "Undo send", undo_off: "Off", seconds: "%s s",
   undo_note: "How long you can stop a mail after you press Send. Once it has gone out, a mail can't be called back.",
 
@@ -47,7 +47,7 @@ LANGS.en = {
   region: "Language & time", language: "Language", time_zone: "Time zone", system_x: "System (%s)",
 
   // messages from the mail server and checks before sending
-  err_bg: "The app's background service is not answering. Reopen ragdoll-mail.",
+  err_bg: "The app's background service is not answering. Reopen raymail.",
   err_signin: "Sign-in failed. Check the email address and password in Settings.",
   err_no_pw: "No password saved. Add it in Settings.", err_no_account: "No account yet. Add one in Settings.",
   err_dns: "Can't find the mail server. Check the server name and the internet connection.",
@@ -97,7 +97,7 @@ LANGS["zh-Hans"] = {
 
   region: "语言和时间", language: "语言", time_zone: "时区", system_x: "跟随系统（%s）",
 
-  err_bg: "app 的后台没有响应。请重新打开 ragdoll-mail。",
+  err_bg: "app 的后台没有响应。请重新打开 raymail。",
   err_signin: "登录失败。请在“设置”里检查邮箱地址和密码。",
   err_no_pw: "还没有保存密码。请在“设置”里添加。", err_no_account: "还没有账户。请在“设置”里添加。",
   err_dns: "找不到邮件服务器。请检查服务器名称和网络。",
@@ -143,13 +143,13 @@ LANGS["zh-Hant"] = {
   tomorrow_afternoon: "明天下午", monday_morning: "週一上午", pick_time: "選擇日期和時間…",
   schedule: "排程", scheduled_for: "排定於 %s 寄出", sends_at: "%s 寄出", send_now: "立即寄出", edit: "編輯",
   dont_send: "不要寄出", moved_to_drafts: "已移到草稿匣", not_sent: "未寄出：%s", date: "日期", time: "時間",
-  pick_future: "請選擇未來的時間。", keep_open: "App 開啟時，ragdoll-mail 才會寄出。",
+  pick_future: "請選擇未來的時間。", keep_open: "App 開啟時，raymail 才會寄出。",
   undo_send: "復原寄件", undo_off: "關閉", seconds: "%s 秒",
   undo_note: "按下「寄出」後，在這段時間內可以取消寄件。郵件一旦寄出，就無法收回。",
 
   region: "語言與時間", language: "語言", time_zone: "時區", system_x: "跟隨系統（%s）",
 
-  err_bg: "App 的背景服務沒有回應。請重新開啟 ragdoll-mail。",
+  err_bg: "App 的背景服務沒有回應。請重新開啟 raymail。",
   err_signin: "登入失敗。請在「設定」中檢查電子郵件地址和密碼。",
   err_no_pw: "尚未儲存密碼。請在「設定」中新增。", err_no_account: "尚未有帳號。請在「設定」中新增。",
   err_dns: "找不到郵件伺服器。請檢查伺服器名稱和網路連線。",
@@ -195,13 +195,13 @@ LANGS.ja = {
   tomorrow_afternoon: "明日の午後", monday_morning: "月曜の朝", pick_time: "日時を選択…",
   schedule: "予約", scheduled_for: "%s に送信予定", sends_at: "%s に送信", send_now: "今すぐ送信", edit: "編集",
   dont_send: "送信しない", moved_to_drafts: "下書きに移動しました", not_sent: "送信されませんでした: %s", date: "日付", time: "時刻",
-  pick_future: "未来の日時を選んでください。", keep_open: "アプリを開いている間に ragdoll-mail が送信します。",
+  pick_future: "未来の日時を選んでください。", keep_open: "アプリを開いている間に raymail が送信します。",
   undo_send: "送信を取り消す", undo_off: "オフ", seconds: "%s 秒",
   undo_note: "「送信」を押してから、メールの送信を止められる時間です。送信されたメールは取り消せません。",
 
   region: "言語と時刻", language: "言語", time_zone: "タイムゾーン", system_x: "システム（%s）",
 
-  err_bg: "アプリのバックグラウンドサービスが応答しません。ragdoll-mail を開き直してください。",
+  err_bg: "アプリのバックグラウンドサービスが応答しません。raymail を開き直してください。",
   err_signin: "サインインに失敗しました。設定でメールアドレスとパスワードを確認してください。",
   err_no_pw: "パスワードが保存されていません。設定で追加してください。", err_no_account: "アカウントがありません。設定で追加してください。",
   err_dns: "メールサーバが見つかりません。サーバ名とインターネット接続を確認してください。",
@@ -215,7 +215,7 @@ LANGS.ja = {
   p_no_subject: "件名が空です。", p_garbled: "文字化け（�）があります: %s",
   p_holes: "本文にプレースホルダが残っています: %s", p_att: "本文に添付の記載がありますが、ファイルが添付されていません。",
   p_img: "メール内の画像 %s 件が見つかりません。",
-  b_pw_sub: "保存するまで新しいメールは届きません。", b_acct_title: "アカウントがまだありません", b_acct_btn: "アカウントを追加", b_signin_sub: "アドレスとパスワードを確認してください。", cli_command: "ragdoll コマンド", cli_done: "インストールしました：%s。", cli_kept: "%s はご自身で作ったものなので、そのままにしました。", cli_new_terminal: "新しいターミナルウィンドウを開くと使えます。",
+  b_pw_sub: "保存するまで新しいメールは届きません。", b_acct_title: "アカウントがまだありません", b_acct_btn: "アカウントを追加", b_signin_sub: "アドレスとパスワードを確認してください。", cli_command: "raymail コマンド", cli_done: "インストールしました：%s。", cli_kept: "%s はご自身で作ったものなので、そのままにしました。", cli_new_terminal: "新しいターミナルウィンドウを開くと使えます。",
 };
 
 LANGS.ko = {
@@ -248,13 +248,13 @@ LANGS.ko = {
   tomorrow_afternoon: "내일 오후", monday_morning: "월요일 오전", pick_time: "날짜 및 시간 선택…",
   schedule: "예약", scheduled_for: "%s에 보내도록 예약됨", sends_at: "%s에 발송", send_now: "지금 보내기", edit: "편집",
   dont_send: "보내지 않기", moved_to_drafts: "임시보관함으로 이동했습니다", not_sent: "보내지 못했습니다: %s", date: "날짜", time: "시간",
-  pick_future: "미래의 시간을 선택하세요.", keep_open: "앱이 열려 있는 동안 ragdoll-mail이 보냅니다.",
+  pick_future: "미래의 시간을 선택하세요.", keep_open: "앱이 열려 있는 동안 raymail이 보냅니다.",
   undo_send: "보내기 취소", undo_off: "끔", seconds: "%s초",
   undo_note: "보내기를 누른 뒤 메일 발송을 멈출 수 있는 시간입니다. 이미 발송된 메일은 되돌릴 수 없습니다.",
 
   region: "언어 및 시간", language: "언어", time_zone: "시간대", system_x: "시스템(%s)",
 
-  err_bg: "앱의 백그라운드 서비스가 응답하지 않습니다. ragdoll-mail을 다시 여세요.",
+  err_bg: "앱의 백그라운드 서비스가 응답하지 않습니다. raymail을 다시 여세요.",
   err_signin: "로그인하지 못했습니다. 설정에서 이메일 주소와 비밀번호를 확인하세요.",
   err_no_pw: "저장된 비밀번호가 없습니다. 설정에서 추가하세요.", err_no_account: "계정이 없습니다. 설정에서 추가하세요.",
   err_dns: "메일 서버를 찾을 수 없습니다. 서버 이름과 인터넷 연결을 확인하세요.",
@@ -268,7 +268,7 @@ LANGS.ko = {
   p_no_subject: "제목이 비어 있습니다.", p_garbled: "깨진 문자(�)가 있습니다: %s",
   p_holes: "본문에 채우지 않은 자리표시자가 있습니다: %s", p_att: "본문에 첨부 파일이 언급되어 있지만 첨부된 파일이 없습니다.",
   p_img: "메일의 이미지 %s개가 없습니다.",
-  b_pw_sub: "저장해야 새 메일을 받을 수 있습니다.", b_acct_title: "아직 계정이 없습니다", b_acct_btn: "계정 추가", b_signin_sub: "주소와 비밀번호를 확인하세요.", cli_command: "ragdoll 명령", cli_done: "설치됨: %s.", cli_kept: "%s 은(는) 직접 만든 파일이라 그대로 두었습니다.", cli_new_terminal: "새 터미널 창을 열면 사용할 수 있습니다.",
+  b_pw_sub: "저장해야 새 메일을 받을 수 있습니다.", b_acct_title: "아직 계정이 없습니다", b_acct_btn: "계정 추가", b_signin_sub: "주소와 비밀번호를 확인하세요.", cli_command: "raymail 명령", cli_done: "설치됨: %s.", cli_kept: "%s 은(는) 직접 만든 파일이라 그대로 두었습니다.", cli_new_terminal: "새 터미널 창을 열면 사용할 수 있습니다.",
 };
 
 LANGS.es = {
@@ -301,13 +301,13 @@ LANGS.es = {
   tomorrow_afternoon: "Mañana por la tarde", monday_morning: "El lunes por la mañana", pick_time: "Elegir fecha y hora…",
   schedule: "Programar", scheduled_for: "Programado para %s", sends_at: "Se envía %s", send_now: "Enviar ahora", edit: "Editar",
   dont_send: "No enviar", moved_to_drafts: "Movido a Borradores", not_sent: "No enviado: %s", date: "Fecha", time: "Hora",
-  pick_future: "Elige una hora futura.", keep_open: "ragdoll-mail lo envía mientras la app esté abierta.",
+  pick_future: "Elige una hora futura.", keep_open: "raymail lo envía mientras la app esté abierta.",
   undo_send: "Deshacer envío", undo_off: "No", seconds: "%s s",
   undo_note: "Tiempo que tienes para detener un correo después de pulsar Enviar. Una vez enviado, un correo no se puede recuperar.",
 
   region: "Idioma y hora", language: "Idioma", time_zone: "Zona horaria", system_x: "Sistema (%s)",
 
-  err_bg: "El servicio en segundo plano de la app no responde. Vuelve a abrir ragdoll-mail.",
+  err_bg: "El servicio en segundo plano de la app no responde. Vuelve a abrir raymail.",
   err_signin: "No se pudo iniciar sesión. Revisa la dirección de correo y la contraseña en Ajustes.",
   err_no_pw: "No hay contraseña guardada. Añádela en Ajustes.", err_no_account: "Aún no hay ninguna cuenta. Añade una en Ajustes.",
   err_dns: "No se encuentra el servidor de correo. Revisa el nombre del servidor y la conexión a internet.",
@@ -321,7 +321,7 @@ LANGS.es = {
   p_no_subject: "El asunto está vacío.", p_garbled: "Caracteres ilegibles (�) en: %s",
   p_holes: "Quedan marcadores de posición en el texto: %s", p_att: "El texto menciona un archivo adjunto, pero no hay ninguno.",
   p_img: "Faltan %s imagen(es) del correo.",
-  b_pw_sub: "No llegará correo nuevo hasta que la guardes.", b_acct_title: "Todavía no hay ninguna cuenta", b_acct_btn: "Añadir cuenta", b_signin_sub: "Revisa la dirección y la contraseña.", cli_command: "El comando ragdoll", cli_done: "Instalado: %s.", cli_kept: "%s es tuyo; se ha dejado como estaba.", cli_new_terminal: "Abre una ventana de terminal nueva para usarlo.",
+  b_pw_sub: "No llegará correo nuevo hasta que la guardes.", b_acct_title: "Todavía no hay ninguna cuenta", b_acct_btn: "Añadir cuenta", b_signin_sub: "Revisa la dirección y la contraseña.", cli_command: "El comando raymail", cli_done: "Instalado: %s.", cli_kept: "%s es tuyo; se ha dejado como estaba.", cli_new_terminal: "Abre una ventana de terminal nueva para usarlo.",
 };
 
 LANGS.fr = {
@@ -354,13 +354,13 @@ LANGS.fr = {
   tomorrow_afternoon: "Demain après-midi", monday_morning: "Lundi matin", pick_time: "Choisir la date et l’heure…",
   schedule: "Programmer", scheduled_for: "Programmé pour %s", sends_at: "Envoi %s", send_now: "Envoyer maintenant", edit: "Modifier",
   dont_send: "Ne pas envoyer", moved_to_drafts: "Remis dans les brouillons", not_sent: "Non envoyé : %s", date: "Date", time: "Heure",
-  pick_future: "Choisissez un moment dans le futur.", keep_open: "ragdoll-mail l’envoie tant que l’app est ouverte.",
+  pick_future: "Choisissez un moment dans le futur.", keep_open: "raymail l’envoie tant que l’app est ouverte.",
   undo_send: "Annuler l’envoi", undo_off: "Désactivé", seconds: "%s s",
   undo_note: "Délai pendant lequel vous pouvez arrêter un message après avoir cliqué sur Envoyer. Une fois parti, un message ne peut plus être rappelé.",
 
   region: "Langue et heure", language: "Langue", time_zone: "Fuseau horaire", system_x: "Système (%s)",
 
-  err_bg: "Le service en arrière-plan de l’app ne répond pas. Rouvrez ragdoll-mail.",
+  err_bg: "Le service en arrière-plan de l’app ne répond pas. Rouvrez raymail.",
   err_signin: "Échec de la connexion. Vérifiez l’adresse e-mail et le mot de passe dans les Réglages.",
   err_no_pw: "Aucun mot de passe enregistré. Ajoutez-le dans les Réglages.", err_no_account: "Aucun compte pour l’instant. Ajoutez-en un dans les Réglages.",
   err_dns: "Serveur de messagerie introuvable. Vérifiez le nom du serveur et la connexion internet.",
@@ -374,7 +374,7 @@ LANGS.fr = {
   p_no_subject: "L’objet est vide.", p_garbled: "Caractères illisibles (�) dans : %s",
   p_holes: "Il reste des espaces réservés dans le texte : %s", p_att: "Le texte mentionne une pièce jointe, mais rien n’est joint.",
   p_img: "%s image(s) du message sont manquantes.",
-  b_pw_sub: "Aucun nouvel e-mail n'arrivera tant qu'il n'est pas enregistré.", b_acct_title: "Aucun compte pour l'instant", b_acct_btn: "Ajouter un compte", b_signin_sub: "Vérifiez l'adresse et le mot de passe.", cli_command: "La commande ragdoll", cli_done: "Installé : %s.", cli_kept: "%s vous appartient ; il a été laissé tel quel.", cli_new_terminal: "Ouvrez une nouvelle fenêtre de terminal pour l'utiliser.",
+  b_pw_sub: "Aucun nouvel e-mail n'arrivera tant qu'il n'est pas enregistré.", b_acct_title: "Aucun compte pour l'instant", b_acct_btn: "Ajouter un compte", b_signin_sub: "Vérifiez l'adresse et le mot de passe.", cli_command: "La commande raymail", cli_done: "Installé : %s.", cli_kept: "%s vous appartient ; il a été laissé tel quel.", cli_new_terminal: "Ouvrez une nouvelle fenêtre de terminal pour l'utiliser.",
 };
 
 LANGS.de = {
@@ -407,13 +407,13 @@ LANGS.de = {
   tomorrow_afternoon: "Morgen Nachmittag", monday_morning: "Montag früh", pick_time: "Datum und Uhrzeit wählen…",
   schedule: "Planen", scheduled_for: "Geplant für %s", sends_at: "Wird %s gesendet", send_now: "Jetzt senden", edit: "Bearbeiten",
   dont_send: "Nicht senden", moved_to_drafts: "In die Entwürfe verschoben", not_sent: "Nicht gesendet: %s", date: "Datum", time: "Uhrzeit",
-  pick_future: "Wähle einen Zeitpunkt in der Zukunft.", keep_open: "ragdoll-mail sendet die E-Mail, solange die App geöffnet ist.",
+  pick_future: "Wähle einen Zeitpunkt in der Zukunft.", keep_open: "raymail sendet die E-Mail, solange die App geöffnet ist.",
   undo_send: "Senden widerrufen", undo_off: "Aus", seconds: "%s Sek.",
   undo_note: "So lange kannst du eine E-Mail nach dem Klick auf Senden noch anhalten. Eine gesendete E-Mail lässt sich nicht zurückholen.",
 
   region: "Sprache und Zeit", language: "Sprache", time_zone: "Zeitzone", system_x: "System (%s)",
 
-  err_bg: "Der Hintergrunddienst der App antwortet nicht. Öffne ragdoll-mail erneut.",
+  err_bg: "Der Hintergrunddienst der App antwortet nicht. Öffne raymail erneut.",
   err_signin: "Anmeldung fehlgeschlagen. Prüfe E-Mail-Adresse und Passwort in den Einstellungen.",
   err_no_pw: "Kein Passwort gesichert. Füge es in den Einstellungen hinzu.", err_no_account: "Noch kein Account. Füge in den Einstellungen einen hinzu.",
   err_dns: "Mailserver nicht gefunden. Prüfe den Servernamen und die Internetverbindung.",
@@ -427,7 +427,7 @@ LANGS.de = {
   p_no_subject: "Der Betreff ist leer.", p_garbled: "Unleserliche Zeichen (�) in: %s",
   p_holes: "Im Text sind noch Platzhalter: %s", p_att: "Im Text wird ein Anhang erwähnt, aber es ist nichts angehängt.",
   p_img: "%s Bild(er) in der E-Mail fehlen.",
-  b_pw_sub: "Bis dahin kommen keine neuen Mails an.", b_acct_title: "Noch kein Konto", b_acct_btn: "Konto hinzufügen", b_signin_sub: "Prüfe Adresse und Passwort.", cli_command: "Der Befehl ragdoll", cli_done: "Installiert: %s.", cli_kept: "%s gehört dir; es wurde so gelassen.", cli_new_terminal: "Öffne ein neues Terminalfenster, um ihn zu nutzen.",
+  b_pw_sub: "Bis dahin kommen keine neuen Mails an.", b_acct_title: "Noch kein Konto", b_acct_btn: "Konto hinzufügen", b_signin_sub: "Prüfe Adresse und Passwort.", cli_command: "Der Befehl raymail", cli_done: "Installiert: %s.", cli_kept: "%s gehört dir; es wurde so gelassen.", cli_new_terminal: "Öffne ein neues Terminalfenster, um ihn zu nutzen.",
 };
 
 // formatting, flags, several mails at once, keyboard shortcuts
@@ -583,14 +583,14 @@ for (const [k, v] of Object.entries(MORE3)) Object.assign(LANGS[k], v);
 
 // macOS has this app's notifications switched off: say so in Settings, with the way to the switch
 const MORE4 = {
-  "en": { notice_off: "macOS has notifications turned off for Ragdoll Mail. Turn on “Allow notifications” in System Settings.", notice_open: "Open System Settings" },
-  "zh-Hans": { notice_off: "macOS 里 Ragdoll Mail 的通知是关着的。请在“系统设置”里打开“允许通知”。", notice_open: "打开系统设置" },
-  "zh-Hant": { notice_off: "macOS 裡 Ragdoll Mail 的通知是關閉的。請在「系統設定」裡打開「允許通知」。", notice_open: "打開系統設定" },
-  "ja": { notice_off: "macOS で Ragdoll Mail の通知がオフになっています。「システム設定」で「通知を許可」をオンにしてください。", notice_open: "システム設定を開く" },
-  "ko": { notice_off: "macOS에서 Ragdoll Mail의 알림이 꺼져 있습니다. ‘시스템 설정’에서 ‘알림 허용’을 켜세요.", notice_open: "시스템 설정 열기" },
-  "es": { notice_off: "macOS tiene desactivadas las notificaciones de Ragdoll Mail. Activa «Permitir notificaciones» en Ajustes del Sistema.", notice_open: "Abrir Ajustes del Sistema" },
-  "fr": { notice_off: "macOS a désactivé les notifications de Ragdoll Mail. Activez « Autoriser les notifications » dans Réglages Système.", notice_open: "Ouvrir Réglages Système" },
-  "de": { notice_off: "macOS hat die Mitteilungen für Ragdoll Mail ausgeschaltet. Schalte „Mitteilungen erlauben“ in den Systemeinstellungen ein.", notice_open: "Systemeinstellungen öffnen" },
+  "en": { notice_off: "macOS has notifications turned off for Raymail. Turn on “Allow notifications” in System Settings.", notice_open: "Open System Settings" },
+  "zh-Hans": { notice_off: "macOS 里 Raymail 的通知是关着的。请在“系统设置”里打开“允许通知”。", notice_open: "打开系统设置" },
+  "zh-Hant": { notice_off: "macOS 裡 Raymail 的通知是關閉的。請在「系統設定」裡打開「允許通知」。", notice_open: "打開系統設定" },
+  "ja": { notice_off: "macOS で Raymail の通知がオフになっています。「システム設定」で「通知を許可」をオンにしてください。", notice_open: "システム設定を開く" },
+  "ko": { notice_off: "macOS에서 Raymail의 알림이 꺼져 있습니다. ‘시스템 설정’에서 ‘알림 허용’을 켜세요.", notice_open: "시스템 설정 열기" },
+  "es": { notice_off: "macOS tiene desactivadas las notificaciones de Raymail. Activa «Permitir notificaciones» en Ajustes del Sistema.", notice_open: "Abrir Ajustes del Sistema" },
+  "fr": { notice_off: "macOS a désactivé les notifications de Raymail. Activez « Autoriser les notifications » dans Réglages Système.", notice_open: "Ouvrir Réglages Système" },
+  "de": { notice_off: "macOS hat die Mitteilungen für Raymail ausgeschaltet. Schalte „Mitteilungen erlauben“ in den Systemeinstellungen ein.", notice_open: "Systemeinstellungen öffnen" },
 };
 for (const [k, v] of Object.entries(MORE4)) Object.assign(LANGS[k], v);
 
@@ -607,15 +607,15 @@ const MORE5 = {
 };
 for (const [k, v] of Object.entries(MORE5)) Object.assign(LANGS[k], v);
 
-// the ragdoll command, hand-offs from assistants
+// the raymail command, hand-offs from assistants
 const MORE7 = {
-  "en": { cli: "Command line", cli_command: "The ragdoll command", cli_install: "Install", cli_reinstall: "Install again",
+  "en": { cli: "Command line", cli_command: "The raymail command", cli_install: "Install", cli_reinstall: "Install again",
     cli_done: "Installed: %s.", cli_kept: "%s is your own; it was left as it is.", cli_new_terminal: "Open a new terminal window to use it.",
     draft_ready: "Draft ready: %s" },
-  "zh-Hans": { cli: "命令行", cli_command: "ragdoll 命令", cli_install: "安装", cli_reinstall: "重新安装",
+  "zh-Hans": { cli: "命令行", cli_command: "raymail 命令", cli_install: "安装", cli_reinstall: "重新安装",
     cli_done: "已安装：%s。", cli_kept: "%s 是你自己建的，没有改动。", cli_new_terminal: "新开一个终端窗口就能用。",
     draft_ready: "草稿写好了：%s" },
-  "zh-Hant": { cli: "命令列", cli_command: "ragdoll 命令", cli_install: "安裝", cli_reinstall: "重新安裝",
+  "zh-Hant": { cli: "命令列", cli_command: "raymail 命令", cli_install: "安裝", cli_reinstall: "重新安裝",
     cli_done: "已安裝：%s。", cli_kept: "%s 是你自己建的，沒有改動。", cli_new_terminal: "新開一個終端機視窗就能用。",
     draft_ready: "草稿寫好了：%s" },
   "ja": { cli: "コマンドライン", cli_install: "インストール", cli_reinstall: "再インストール", draft_ready: "下書きができました：%s" },
@@ -1305,62 +1305,50 @@ const MORE_H_FILTER = {
   "de": { f_to_me: "An mich", f_mentions: "Erwähnt mich", f_invite: "Besprechungseinladungen" },
 };
 for (const [k, v] of Object.entries(MORE_H_FILTER)) Object.assign(LANGS[k], v);
-// the app icon picker (Settings, Appearance): each icon is shown with its cat's breed
-const MORE_I_ICON = {
-  "en": { app_icon: "App icon", icon_classic: "Colorpoint Ragdoll", icon_painted: "Bicolor Ragdoll", icon_ginger: "Persian" },
-  "zh-Hans": { app_icon: "应用图标", icon_classic: "重点色布偶", icon_painted: "双色布偶", icon_ginger: "波斯猫" },
-  "zh-Hant": { app_icon: "應用程式圖示", icon_classic: "重點色布偶", icon_painted: "雙色布偶", icon_ginger: "波斯貓" },
-  "ja": { app_icon: "アプリのアイコン", icon_classic: "ラグドール カラーポイント", icon_painted: "ラグドール バイカラー", icon_ginger: "ペルシャ" },
-  "ko": { app_icon: "앱 아이콘", icon_classic: "컬러포인트 랙돌", icon_painted: "바이컬러 랙돌", icon_ginger: "페르시안" },
-  "es": { app_icon: "Icono de la app", icon_classic: "Ragdoll colorpoint", icon_painted: "Ragdoll bicolor", icon_ginger: "Persa" },
-  "fr": { app_icon: "Icône de l’app", icon_classic: "Ragdoll colourpoint", icon_painted: "Ragdoll bicolore", icon_ginger: "Persan" },
-  "de": { app_icon: "App-Symbol", icon_classic: "Colorpoint-Ragdoll", icon_painted: "Bicolor-Ragdoll", icon_ginger: "Perser" },
-};
-for (const [k, v] of Object.entries(MORE_I_ICON)) Object.assign(LANGS[k], v);
 // the new-mail sound (Settings, Notifications)
 const MORE_J_SOUND = {
-  "en": { sound: "Sound", snd_ragdoll: "Ragdoll", snd_bell: "Bell", snd_drop: "Drop", snd_kalimba: "Kalimba", snd_glass: "Glass", snd_off: "Off" },
-  "zh-Hans": { sound: "提示音", snd_ragdoll: "布偶", snd_bell: "铃铛", snd_drop: "水滴", snd_kalimba: "拇指琴", snd_glass: "玻璃", snd_off: "关闭" },
-  "zh-Hant": { sound: "提示音", snd_ragdoll: "布偶", snd_bell: "鈴鐺", snd_drop: "水滴", snd_kalimba: "拇指琴", snd_glass: "玻璃", snd_off: "關閉" },
-  "ja": { sound: "サウンド", snd_ragdoll: "ラグドール", snd_bell: "ベル", snd_drop: "しずく", snd_kalimba: "カリンバ", snd_glass: "グラス", snd_off: "オフ" },
-  "ko": { sound: "소리", snd_ragdoll: "랙돌", snd_bell: "방울", snd_drop: "물방울", snd_kalimba: "칼림바", snd_glass: "유리", snd_off: "끔" },
-  "es": { sound: "Sonido", snd_ragdoll: "Ragdoll", snd_bell: "Campanilla", snd_drop: "Gota", snd_kalimba: "Kalimba", snd_glass: "Cristal", snd_off: "No" },
-  "fr": { sound: "Son", snd_ragdoll: "Ragdoll", snd_bell: "Clochette", snd_drop: "Goutte", snd_kalimba: "Kalimba", snd_glass: "Cristal", snd_off: "Aucun" },
-  "de": { sound: "Ton", snd_ragdoll: "Ragdoll", snd_bell: "Glöckchen", snd_drop: "Tropfen", snd_kalimba: "Kalimba", snd_glass: "Glas", snd_off: "Aus" },
+  "en": { sound: "Sound", snd_raymail: "Raymail", snd_bell: "Bell", snd_drop: "Drop", snd_kalimba: "Kalimba", snd_glass: "Glass", snd_off: "Off" },
+  "zh-Hans": { sound: "提示音", snd_raymail: "Raymail", snd_bell: "铃铛", snd_drop: "水滴", snd_kalimba: "拇指琴", snd_glass: "玻璃", snd_off: "关闭" },
+  "zh-Hant": { sound: "提示音", snd_raymail: "Raymail", snd_bell: "鈴鐺", snd_drop: "水滴", snd_kalimba: "拇指琴", snd_glass: "玻璃", snd_off: "關閉" },
+  "ja": { sound: "サウンド", snd_raymail: "Raymail", snd_bell: "ベル", snd_drop: "しずく", snd_kalimba: "カリンバ", snd_glass: "グラス", snd_off: "オフ" },
+  "ko": { sound: "소리", snd_raymail: "Raymail", snd_bell: "방울", snd_drop: "물방울", snd_kalimba: "칼림바", snd_glass: "유리", snd_off: "끔" },
+  "es": { sound: "Sonido", snd_raymail: "Raymail", snd_bell: "Campanilla", snd_drop: "Gota", snd_kalimba: "Kalimba", snd_glass: "Cristal", snd_off: "No" },
+  "fr": { sound: "Son", snd_raymail: "Raymail", snd_bell: "Clochette", snd_drop: "Goutte", snd_kalimba: "Kalimba", snd_glass: "Cristal", snd_off: "Aucun" },
+  "de": { sound: "Ton", snd_raymail: "Raymail", snd_bell: "Glöckchen", snd_drop: "Tropfen", snd_kalimba: "Kalimba", snd_glass: "Glas", snd_off: "Aus" },
 };
 for (const [k, v] of Object.entries(MORE_J_SOUND)) Object.assign(LANGS[k], v);
 
 // the app updates itself on Windows, with the release's setup.exe (#76)
 const MORE_H_INSTALL = {
-  "en": { upd_install: "Update", upd_downloading: "Downloading update… %s", upd_restart: "Restart to update", upd_restarting: "Restarting…", upd_ready: "Ragdoll Mail %s is ready.", upd_restart_btn: "Restart", upd_done: "Updated to %s.", upd_failed: "The update to %s didn't install. You're still on %s.",
-    err_upd_dl: "Can't download the update. Check your connection and try again.", err_upd_bad: "The download is damaged. Try again later.", err_upd_busy: "Wait until the mail on its way has gone, then restart.", err_upd_dling: "The update is still downloading.", err_upd_start: "Can't start the update. Ragdoll Mail is unchanged." },
-  "zh-Hans": { upd_install: "更新", upd_downloading: "正在下载更新… %s", upd_restart: "重新启动以更新", upd_restarting: "正在重新启动…", upd_ready: "Ragdoll Mail %s 已准备好。", upd_restart_btn: "重新启动", upd_done: "已更新到 %s。", upd_failed: "更新到 %s 未能安装，仍在使用 %s。",
-    err_upd_dl: "无法下载更新。请检查网络后重试。", err_upd_bad: "下载的文件已损坏，请稍后再试。", err_upd_busy: "请等待正在发送的邮件发出后再重新启动。", err_upd_dling: "更新仍在下载。", err_upd_start: "无法开始更新，Ragdoll Mail 保持不变。" },
-  "zh-Hant": { upd_install: "更新", upd_downloading: "正在下載更新… %s", upd_restart: "重新啟動以更新", upd_restarting: "正在重新啟動…", upd_ready: "Ragdoll Mail %s 已準備好。", upd_restart_btn: "重新啟動", upd_done: "已更新至 %s。", upd_failed: "更新至 %s 未能安裝，仍在使用 %s。",
-    err_upd_dl: "無法下載更新。請檢查網路後重試。", err_upd_bad: "下載的檔案已損壞，請稍後再試。", err_upd_busy: "請等待正在寄出的郵件寄出後再重新啟動。", err_upd_dling: "更新仍在下載。", err_upd_start: "無法開始更新，Ragdoll Mail 維持不變。" },
-  "ja": { upd_install: "アップデート", upd_downloading: "アップデートをダウンロード中… %s", upd_restart: "再起動してアップデート", upd_restarting: "再起動中…", upd_ready: "Ragdoll Mail %s の準備ができました。", upd_restart_btn: "再起動", upd_done: "%s にアップデートしました。", upd_failed: "%s へのアップデートをインストールできませんでした。%s のままです。",
-    err_upd_dl: "アップデートをダウンロードできません。接続を確認してもう一度お試しください。", err_upd_bad: "ダウンロードしたファイルが壊れています。後でもう一度お試しください。", err_upd_busy: "送信中のメールが送られてから再起動してください。", err_upd_dling: "アップデートはまだダウンロード中です。", err_upd_start: "アップデートを開始できません。Ragdoll Mail は変更されていません。" },
-  "ko": { upd_install: "업데이트", upd_downloading: "업데이트 다운로드 중… %s", upd_restart: "다시 시작하여 업데이트", upd_restarting: "다시 시작하는 중…", upd_ready: "Ragdoll Mail %s이(가) 준비되었습니다.", upd_restart_btn: "다시 시작", upd_done: "%s(으)로 업데이트했습니다.", upd_failed: "%s 업데이트를 설치하지 못했습니다. 아직 %s입니다.",
-    err_upd_dl: "업데이트를 다운로드할 수 없습니다. 연결을 확인하고 다시 시도하세요.", err_upd_bad: "다운로드한 파일이 손상되었습니다. 나중에 다시 시도하세요.", err_upd_busy: "보내는 중인 메일이 전송된 뒤 다시 시작하세요.", err_upd_dling: "업데이트를 아직 다운로드하는 중입니다.", err_upd_start: "업데이트를 시작할 수 없습니다. Ragdoll Mail은 그대로입니다." },
-  "es": { upd_install: "Actualizar", upd_downloading: "Descargando la actualización… %s", upd_restart: "Reiniciar para actualizar", upd_restarting: "Reiniciando…", upd_ready: "Ragdoll Mail %s está listo.", upd_restart_btn: "Reiniciar", upd_done: "Actualizado a %s.", upd_failed: "La actualización a %s no se instaló. Sigues con la %s.",
-    err_upd_dl: "No se puede descargar la actualización. Revisa tu conexión e inténtalo de nuevo.", err_upd_bad: "La descarga está dañada. Inténtalo más tarde.", err_upd_busy: "Espera a que salga el correo que se está enviando y luego reinicia.", err_upd_dling: "La actualización aún se está descargando.", err_upd_start: "No se puede iniciar la actualización. Ragdoll Mail no ha cambiado." },
-  "fr": { upd_install: "Mettre à jour", upd_downloading: "Téléchargement de la mise à jour… %s", upd_restart: "Redémarrer pour mettre à jour", upd_restarting: "Redémarrage…", upd_ready: "Ragdoll Mail %s est prêt.", upd_restart_btn: "Redémarrer", upd_done: "Mis à jour vers la %s.", upd_failed: "La mise à jour vers la %s ne s'est pas installée. Vous êtes toujours sur la %s.",
-    err_upd_dl: "Impossible de télécharger la mise à jour. Vérifiez votre connexion et réessayez.", err_upd_bad: "Le téléchargement est endommagé. Réessayez plus tard.", err_upd_busy: "Attendez que le message en cours d'envoi soit parti, puis redémarrez.", err_upd_dling: "La mise à jour est encore en cours de téléchargement.", err_upd_start: "Impossible de lancer la mise à jour. Ragdoll Mail n'a pas changé." },
-  "de": { upd_install: "Aktualisieren", upd_downloading: "Update wird geladen… %s", upd_restart: "Zum Aktualisieren neu starten", upd_restarting: "Neustart…", upd_ready: "Ragdoll Mail %s ist bereit.", upd_restart_btn: "Neu starten", upd_done: "Auf %s aktualisiert.", upd_failed: "Das Update auf %s wurde nicht installiert. Sie haben weiterhin %s.",
-    err_upd_dl: "Das Update kann nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.", err_upd_bad: "Der Download ist beschädigt. Versuchen Sie es später erneut.", err_upd_busy: "Warten Sie, bis die Mail im Versand gesendet ist, und starten Sie dann neu.", err_upd_dling: "Das Update wird noch geladen.", err_upd_start: "Das Update kann nicht gestartet werden. Ragdoll Mail bleibt unverändert." },
+  "en": { upd_install: "Update", upd_downloading: "Downloading update… %s", upd_restart: "Restart to update", upd_restarting: "Restarting…", upd_ready: "Raymail %s is ready.", upd_restart_btn: "Restart", upd_done: "Updated to %s.", upd_failed: "The update to %s didn't install. You're still on %s.",
+    err_upd_dl: "Can't download the update. Check your connection and try again.", err_upd_bad: "The download is damaged. Try again later.", err_upd_busy: "Wait until the mail on its way has gone, then restart.", err_upd_dling: "The update is still downloading.", err_upd_start: "Can't start the update. Raymail is unchanged." },
+  "zh-Hans": { upd_install: "更新", upd_downloading: "正在下载更新… %s", upd_restart: "重新启动以更新", upd_restarting: "正在重新启动…", upd_ready: "Raymail %s 已准备好。", upd_restart_btn: "重新启动", upd_done: "已更新到 %s。", upd_failed: "更新到 %s 未能安装，仍在使用 %s。",
+    err_upd_dl: "无法下载更新。请检查网络后重试。", err_upd_bad: "下载的文件已损坏，请稍后再试。", err_upd_busy: "请等待正在发送的邮件发出后再重新启动。", err_upd_dling: "更新仍在下载。", err_upd_start: "无法开始更新，Raymail 保持不变。" },
+  "zh-Hant": { upd_install: "更新", upd_downloading: "正在下載更新… %s", upd_restart: "重新啟動以更新", upd_restarting: "正在重新啟動…", upd_ready: "Raymail %s 已準備好。", upd_restart_btn: "重新啟動", upd_done: "已更新至 %s。", upd_failed: "更新至 %s 未能安裝，仍在使用 %s。",
+    err_upd_dl: "無法下載更新。請檢查網路後重試。", err_upd_bad: "下載的檔案已損壞，請稍後再試。", err_upd_busy: "請等待正在寄出的郵件寄出後再重新啟動。", err_upd_dling: "更新仍在下載。", err_upd_start: "無法開始更新，Raymail 維持不變。" },
+  "ja": { upd_install: "アップデート", upd_downloading: "アップデートをダウンロード中… %s", upd_restart: "再起動してアップデート", upd_restarting: "再起動中…", upd_ready: "Raymail %s の準備ができました。", upd_restart_btn: "再起動", upd_done: "%s にアップデートしました。", upd_failed: "%s へのアップデートをインストールできませんでした。%s のままです。",
+    err_upd_dl: "アップデートをダウンロードできません。接続を確認してもう一度お試しください。", err_upd_bad: "ダウンロードしたファイルが壊れています。後でもう一度お試しください。", err_upd_busy: "送信中のメールが送られてから再起動してください。", err_upd_dling: "アップデートはまだダウンロード中です。", err_upd_start: "アップデートを開始できません。Raymail は変更されていません。" },
+  "ko": { upd_install: "업데이트", upd_downloading: "업데이트 다운로드 중… %s", upd_restart: "다시 시작하여 업데이트", upd_restarting: "다시 시작하는 중…", upd_ready: "Raymail %s이(가) 준비되었습니다.", upd_restart_btn: "다시 시작", upd_done: "%s(으)로 업데이트했습니다.", upd_failed: "%s 업데이트를 설치하지 못했습니다. 아직 %s입니다.",
+    err_upd_dl: "업데이트를 다운로드할 수 없습니다. 연결을 확인하고 다시 시도하세요.", err_upd_bad: "다운로드한 파일이 손상되었습니다. 나중에 다시 시도하세요.", err_upd_busy: "보내는 중인 메일이 전송된 뒤 다시 시작하세요.", err_upd_dling: "업데이트를 아직 다운로드하는 중입니다.", err_upd_start: "업데이트를 시작할 수 없습니다. Raymail은 그대로입니다." },
+  "es": { upd_install: "Actualizar", upd_downloading: "Descargando la actualización… %s", upd_restart: "Reiniciar para actualizar", upd_restarting: "Reiniciando…", upd_ready: "Raymail %s está listo.", upd_restart_btn: "Reiniciar", upd_done: "Actualizado a %s.", upd_failed: "La actualización a %s no se instaló. Sigues con la %s.",
+    err_upd_dl: "No se puede descargar la actualización. Revisa tu conexión e inténtalo de nuevo.", err_upd_bad: "La descarga está dañada. Inténtalo más tarde.", err_upd_busy: "Espera a que salga el correo que se está enviando y luego reinicia.", err_upd_dling: "La actualización aún se está descargando.", err_upd_start: "No se puede iniciar la actualización. Raymail no ha cambiado." },
+  "fr": { upd_install: "Mettre à jour", upd_downloading: "Téléchargement de la mise à jour… %s", upd_restart: "Redémarrer pour mettre à jour", upd_restarting: "Redémarrage…", upd_ready: "Raymail %s est prêt.", upd_restart_btn: "Redémarrer", upd_done: "Mis à jour vers la %s.", upd_failed: "La mise à jour vers la %s ne s'est pas installée. Vous êtes toujours sur la %s.",
+    err_upd_dl: "Impossible de télécharger la mise à jour. Vérifiez votre connexion et réessayez.", err_upd_bad: "Le téléchargement est endommagé. Réessayez plus tard.", err_upd_busy: "Attendez que le message en cours d'envoi soit parti, puis redémarrez.", err_upd_dling: "La mise à jour est encore en cours de téléchargement.", err_upd_start: "Impossible de lancer la mise à jour. Raymail n'a pas changé." },
+  "de": { upd_install: "Aktualisieren", upd_downloading: "Update wird geladen… %s", upd_restart: "Zum Aktualisieren neu starten", upd_restarting: "Neustart…", upd_ready: "Raymail %s ist bereit.", upd_restart_btn: "Neu starten", upd_done: "Auf %s aktualisiert.", upd_failed: "Das Update auf %s wurde nicht installiert. Sie haben weiterhin %s.",
+    err_upd_dl: "Das Update kann nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.", err_upd_bad: "Der Download ist beschädigt. Versuchen Sie es später erneut.", err_upd_busy: "Warten Sie, bis die Mail im Versand gesendet ist, und starten Sie dann neu.", err_upd_dling: "Das Update wird noch geladen.", err_upd_start: "Das Update kann nicht gestartet werden. Raymail bleibt unverändert." },
 };
 for (const [k, v] of Object.entries(MORE_H_INSTALL)) Object.assign(LANGS[k], v);
 
 // the update window shows what's new, and the first start after an update says it once (#76)
 const MORE_H_NOTES = {
-  "en": { upd_avail: "Ragdoll Mail %s is here", upd_after: "Updated to %s", upd_later: "Later", upd_ok: "Got it", upd_all: "All changes" },
-  "zh-Hans": { upd_avail: "Ragdoll Mail %s 来了", upd_after: "已更新到 %s", upd_later: "稍后", upd_ok: "知道了", upd_all: "全部更新内容" },
-  "zh-Hant": { upd_avail: "Ragdoll Mail %s 來了", upd_after: "已更新至 %s", upd_later: "稍後", upd_ok: "知道了", upd_all: "完整更新內容" },
-  "ja": { upd_avail: "Ragdoll Mail %s が出ました", upd_after: "%s にアップデートしました", upd_later: "後で", upd_ok: "OK", upd_all: "すべての変更" },
-  "ko": { upd_avail: "Ragdoll Mail %s 출시", upd_after: "%s(으)로 업데이트했습니다", upd_later: "나중에", upd_ok: "확인", upd_all: "모든 변경 사항" },
-  "es": { upd_avail: "Ya está aquí Ragdoll Mail %s", upd_after: "Actualizado a la %s", upd_later: "Más tarde", upd_ok: "Entendido", upd_all: "Todos los cambios" },
-  "fr": { upd_avail: "Ragdoll Mail %s est là", upd_after: "Mis à jour vers la %s", upd_later: "Plus tard", upd_ok: "Compris", upd_all: "Toutes les modifications" },
-  "de": { upd_avail: "Ragdoll Mail %s ist da", upd_after: "Auf %s aktualisiert", upd_later: "Später", upd_ok: "Verstanden", upd_all: "Alle Änderungen" },
+  "en": { upd_avail: "Raymail %s is here", upd_after: "Updated to %s", upd_later: "Later", upd_ok: "Got it", upd_all: "All changes" },
+  "zh-Hans": { upd_avail: "Raymail %s 来了", upd_after: "已更新到 %s", upd_later: "稍后", upd_ok: "知道了", upd_all: "全部更新内容" },
+  "zh-Hant": { upd_avail: "Raymail %s 來了", upd_after: "已更新至 %s", upd_later: "稍後", upd_ok: "知道了", upd_all: "完整更新內容" },
+  "ja": { upd_avail: "Raymail %s が出ました", upd_after: "%s にアップデートしました", upd_later: "後で", upd_ok: "OK", upd_all: "すべての変更" },
+  "ko": { upd_avail: "Raymail %s 출시", upd_after: "%s(으)로 업데이트했습니다", upd_later: "나중에", upd_ok: "확인", upd_all: "모든 변경 사항" },
+  "es": { upd_avail: "Ya está aquí Raymail %s", upd_after: "Actualizado a la %s", upd_later: "Más tarde", upd_ok: "Entendido", upd_all: "Todos los cambios" },
+  "fr": { upd_avail: "Raymail %s est là", upd_after: "Mis à jour vers la %s", upd_later: "Plus tard", upd_ok: "Compris", upd_all: "Toutes les modifications" },
+  "de": { upd_avail: "Raymail %s ist da", upd_after: "Auf %s aktualisiert", upd_later: "Später", upd_ok: "Verstanden", upd_all: "Alle Änderungen" },
 };
 for (const [k, v] of Object.entries(MORE_H_NOTES)) Object.assign(LANGS[k], v);
 

@@ -1,4 +1,4 @@
-// ragdoll-mail desktop app. Talks to ragdoll_app.py over /api/<name> (JSON, X-Token header).
+// raymail desktop app. Talks to raymail_app.py over /api/<name> (JSON, X-Token header).
 import { ICONS } from "./icons.js";
 import { REMIX } from "./icons-remix.js";
 import { FILE_ICONS, FILE_EXT } from "./fileicons.js";
@@ -10,8 +10,8 @@ import * as K from "./compose-kit.js";
 const TOKEN = (() => {
   const t = new URLSearchParams(location.hash.slice(1)).get("t");
   try {
-    if (t) sessionStorage.setItem("ragdoll-token", t);
-    return t || sessionStorage.getItem("ragdoll-token") || "";
+    if (t) sessionStorage.setItem("raymail-token", t);
+    return t || sessionStorage.getItem("raymail-token") || "";
   } catch { return t || ""; }
 })();
 if (location.hash) history.replaceState(null, "", location.pathname);
@@ -450,9 +450,9 @@ function renderNav() {
       b.addEventListener("contextmenu", (e) => { e.preventDefault(); folderMenu(b, f); });
     }
     if (["archive", "trash", "inbox", "junk"].includes(f.key) || f.other) {
-      b.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("x-ragdoll/ids")) { e.preventDefault(); b.classList.add("drop"); } });
+      b.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("x-raymail/ids")) { e.preventDefault(); b.classList.add("drop"); } });
       b.addEventListener("dragleave", () => b.classList.remove("drop"));
-      b.addEventListener("drop", (e) => { b.classList.remove("drop"); const ids = JSON.parse(e.dataTransfer.getData("x-ragdoll/ids") || "[]").filter((i) => rowOf(i)?.folder !== f.key); if (ids.length) moveMail(ids, f.key); });
+      b.addEventListener("drop", (e) => { b.classList.remove("drop"); const ids = JSON.parse(e.dataTransfer.getData("x-raymail/ids") || "[]").filter((i) => rowOf(i)?.folder !== f.key); if (ids.length) moveMail(ids, f.key); });
     }
     nav.append(b);
   }
@@ -663,7 +663,7 @@ function folderDrag(b, f, list) {
   b.draggable = true;
   b.addEventListener("dragstart", (e) => {
     dragF = { f, inside: new Set(subtreeOf(list, f.key).map((x) => x.key)) };
-    e.dataTransfer.setData("x-ragdoll/folder", f.key);
+    e.dataTransfer.setData("x-raymail/folder", f.key);
     e.dataTransfer.effectAllowed = "move";
     requestAnimationFrame(() => { for (const x of $$("#nav .nav-item.other")) x.classList.toggle("dragging", !!dragF?.inside.has(x.dataset.folder)); });
   });
@@ -914,7 +914,7 @@ function accountMenu() {
 }
 
 // ---- C1 pure: start (no page, no app state: tests/test_group_c1.py runs this part in node)
-// the words of a search, as the server reads them (ragdoll_app.api_search), without its operators (from:, in:,
+// the words of a search, as the server reads them (raymail_app.api_search), without its operators (from:, in:,
 // is:unread...): these are what the list and the open mail mark; longest first, so "price list" wins over "price"
 function searchTerms(q) {
   const strip = (s) => s.replace(/^"+|"+$/g, "");
@@ -1619,7 +1619,7 @@ $("#rows").addEventListener("dragstart", (e) => {
   const row = e.target.closest(".row");
   if (!row) return;
   const id = row.dataset.id;
-  e.dataTransfer.setData("x-ragdoll/ids", JSON.stringify(S.multi.size > 1 && S.multi.has(id) ? [...S.multi] : [id]));
+  e.dataTransfer.setData("x-raymail/ids", JSON.stringify(S.multi.size > 1 && S.multi.has(id) ? [...S.multi] : [id]));
   e.dataTransfer.effectAllowed = "move";
 });
 
@@ -2040,7 +2040,7 @@ function goBack() {
 function showEmpty() {
   S.thread = null; S.focus = null; S.sched = null; S.multi.clear();
   threadSeq++; schedSeq++;            // a mail or a scheduled one still on its way stays out of the empty pane
-  $("#pane").innerHTML = `<div class="pane-empty"><img src="${logoSrc()}" alt=""></div>`;
+  $("#pane").innerHTML = `<div class="pane-empty"><img src="logo.png" alt=""></div>`;
   renderToolbar();
 }
 
@@ -2715,7 +2715,7 @@ function attNode(a, id) {
 const FRAME_FONT = getComputedStyle(document.documentElement).getPropertyValue("--font");
 const QUOTE_SEL = ".gmail_quote, .gmail_extra, #divRplyFwdMsg, blockquote[type=cite], .rd-quote, #appendonsend, .yahoo_quoted, " +
   "#mail-editor-reference-message-container, .moz-cite-prefix, #isForwardContent, #origbody, .protonmail_quote, div[id^=reply-intro]";
-// Quoted history in a mail without known quote markup, line by line (ragdoll.py quote_line has the same rules).
+// Quoted history in a mail without known quote markup, line by line (raymail.py quote_line has the same rules).
 // A separator line or "On ... wrote:" always starts it. A "From:" line starts it only as the head of a real header
 // block: a separator line just above it, or the next lines carry Sent:, or Subject: with Date:/To:/Cc:, or Date: and
 // To: under a From: with an address. A mail's own "From: Shanghai / To: Singapore" is text, not history.
@@ -3873,7 +3873,7 @@ async function sendCompose(force = false, at = null) {
 
 // the pause after Send: Undo stops the mail before it leaves; after that it can't be called back
 // The backend holds the mail through the pause as well (api send with a delay), so closing the window or
-// the page does not drop it: the window asks first (ragdollClosing), a page that is gone still sends.
+// the page does not drop it: the window asks first (raymailClosing), a page that is gone still sends.
 const HELD = new Map();         // id -> the mail in its pause: { undo, now, quiet, ok, done }
 async function sendWithUndo(id, onUndo) {
   const wait = undoSeconds() * 1000;
@@ -3916,8 +3916,8 @@ async function sendHeld(id, tt, onUndo, held, wait) {
     onUndo?.();
   }
 }
-// the window is being closed while a mail waits out its pause (ragdoll_app.py window_closing)
-window.ragdollClosing = () => {
+// the window is being closed while a mail waits out its pause (raymail_app.py window_closing)
+window.raymailClosing = () => {
   if (!HELD.size) return api("quit_window").catch(() => {});
   api("close_asked", { open: true }).catch(() => {});
   let leaving = false;
@@ -4210,17 +4210,8 @@ async function openSettings(opts) {
       const seg = segmented([["system", t("system"), "monitor"], ["light", t("light"), "sun"], ["dark", t("dark"), "moon"]], v.theme,
         (k) => { v.theme = k; applyTheme(k); api("prefs", { theme: k }).catch(() => {}); });
       const ts = segmented([13, 14, 16, 18].map((n) => [n, String(n)]), textSize(), (n) => setTextSize(n));
-      const icons = el("div", { class: "icon-pick", role: "radiogroup" });
-      const drawIcons = () => icons.replaceChildren(...APP_ICONS.map(([k, src, lab]) => {
-        const on = appIcon()[0] === k;
-        return el("button", { class: "icon-opt" + (on ? " on" : ""), role: "radio", "aria-checked": on ? "true" : "false",
-          onclick: () => { PREFS.icon = k; showAppIcon(); drawIcons(); api("prefs", { icon: k }).catch(fail); } },
-        el("img", { src, alt: "" }), el("span", {}, t(lab)));
-      }));
-      drawIcons();
       body.append(el("h2", {}, t("appearance")), el("div", { class: "form" }, seg,
-        el("div", { class: "stack" }, el("span", { class: "lab" }, t("text_size")), ts),
-        el("div", { class: "stack" }, el("span", { class: "lab" }, t("app_icon")), icons)));
+        el("div", { class: "stack" }, el("span", { class: "lab" }, t("text_size")), ts)));
     }
   };
   async function save() {
@@ -4265,23 +4256,12 @@ function storageLine() {
 }
 
 const UNDO_CHOICES = [0, 5, 10, 20, 30];
-// Ragdoll Mail's own new-mail sounds (the app makes them, ragdoll_app.SOUNDS), in Settings' order; the first is the default
-const SOUNDS = ["ragdoll", "bell", "drop", "kalimba", "glass"];
+// Raymail's own new-mail sounds (the app makes them, raymail_app.SOUNDS), in Settings' order; the first is the default
+const SOUNDS = ["raymail", "bell", "drop", "kalimba", "glass"];
 const mailSound = () => (PREFS.sound === "off" || SOUNDS.includes(PREFS.sound) ? PREFS.sound : SOUNDS[0]);
 
 // a segmented control: [value, label, icon?] items; the picked one sits on a thumb that slides to the next pick
 // (the control is changed in place, never drawn again, so the slide can be seen)
-// the app icon the person picked (Settings, Appearance): the Dock or taskbar, the page's logos and its tab icon follow it
-const APP_ICONS = [["classic", "logo.png", "icon_classic"], ["painted", "logo-painted.png", "icon_painted"],
-  ["ginger", "logo-ginger.png", "icon_ginger"]];
-// an icon the app no longer has (Grey, until 0.14.0) shows as Classic
-function appIcon() { return APP_ICONS.find(([k]) => k === PREFS.icon) || APP_ICONS[0]; }
-function logoSrc() { return appIcon()[1]; }
-function showAppIcon() {
-  const src = logoSrc(), fav = document.querySelector('link[rel="icon"]');
-  if (fav) fav.href = src;
-  for (const img of document.querySelectorAll(".pane-empty img, img.logo, img.upd-logo")) img.src = src;
-}
 function segmented(items, value, pick, again) {
   const thumb = el("span", { class: "seg-thumb", "aria-hidden": "true" });
   const seg = el("div", { class: "seg", role: "radiogroup" }, thumb);
@@ -4402,7 +4382,7 @@ function showSetup(boot = {}) {
     lang.classList.add("setup-lang");
     lang.prepend(el("span", { class: "select-lead", html: icon("languages", "small") }));
     box.replaceChildren(el("div", { class: "setup-drag pywebview-drag-region" }), lang,
-      el("div", { class: "setup-card" }, el("img", { class: "logo", src: logoSrc(), alt: "" }), el("h1", {}, t("setup_title")), f));
+      el("div", { class: "setup-card" }, el("img", { class: "logo", src: "logo.png", alt: "" }), el("h1", {}, t("setup_title")), f));
   };
   async function signIn() {
     if (busy) return;
@@ -4617,7 +4597,7 @@ function notice(live, one) {
   try {
     const names = [...new Set(live.map((x) => who(x.from)))];
     const n = new Notification(one ? who(one.from) : t("n_new_mail", live.length),
-      { body: one ? one.subject || t("no_subject") : names.slice(0, 3).join(", "), tag: "ragdoll-news" });
+      { body: one ? one.subject || t("no_subject") : names.slice(0, 3).join(", "), tag: "raymail-news" });
     n.onclick = () => { window.focus(); n.close(); openNews(one); };
   } catch { /* the line at the bottom still shows */ }
 }
@@ -4638,7 +4618,7 @@ function showNews(news) {
   });
   if (!inFront() && canNotice()) notice(live, one);
 }
-// a hand-off from ragdoll in a terminal or an assistant: show this mail, or a draft is ready
+// a hand-off from raymail in a terminal or an assistant: show this mail, or a draft is ready
 async function openMail(id) {
   const key = id.slice(0, id.lastIndexOf(":"));
   await openFolder(key);
@@ -4654,7 +4634,7 @@ async function showAsks(asks) {
     else toast(t("draft_ready", x.subject || t("no_subject")), { id: "ask", ms: 12000, action: { label: t("open"), run: () => openMail(x.id) } });
   }
 }
-window.ragdollPoll = () => refreshCounts();
+window.raymailPoll = () => refreshCounts();
 function applyStatus(st) {
   S.boot.folders = st.folders;
   S.update = st.update;
@@ -4760,7 +4740,7 @@ function notesBox(n) {
   return box;
 }
 // the top of both windows: the app's icon and one line
-const updHead = (title) => el("div", { class: "upd-head" }, el("img", { class: "upd-logo", src: logoSrc(), alt: "" }), el("h2", {}, title));
+const updHead = (title) => el("div", { class: "upd-head" }, el("img", { class: "upd-logo", src: "logo.png", alt: "" }), el("h2", {}, title));
 const allChanges = (url) => el("button", { class: "link-btn upd-all", onclick: () => api("open_url", { url }).catch(fail) }, t("upd_all"));
 // The update window: the new version, what it brings, and one button. Homebrew, winget and a clone update from a
 // terminal (Copy); the app updates itself (Update downloads and checks the release's setup or .dmg, Restart puts it
@@ -4843,7 +4823,7 @@ function updateNote(n) {
   if (n.ok && !S.boot.whatsnew) toast(t("upd_done", "v" + n.to), { id: "upd", ms: 6000 });
   else if (!n.ok) toast(t("upd_failed", "v" + n.to, "v" + n.from), { id: "upd", error: true, ms: 15000 });
 }
-const RELEASE_TAG = "https://github.com/erict16/ragdoll-mail/releases/tag/v";
+const RELEASE_TAG = "https://github.com/erict16/raymail/releases/tag/v";
 // the first start after an update, whichever way it came: what this version brings, once
 function whatsNewSheet(n) {
   api("whatsnew_seen").catch(() => {});
@@ -4876,7 +4856,7 @@ function nativeWindow() {
   syncWindowTheme();
   if (WIN) winFrame();
 }
-// Windows: the app draws its own title bar (win_frameless in ragdoll_app.py): Windows' own window buttons in its
+// Windows: the app draws its own title bar (win_frameless in raymail_app.py): Windows' own window buttons in its
 // own symbol font, and the bars move the window through Windows, so it still snaps to the sides
 async function winFrame() {
   // the page can be ready before the window has dropped Windows' title bar, so ask again for a few seconds
@@ -4921,7 +4901,7 @@ function start(boot) {
   applyTheme(boot.theme);
   $("#app").hidden = false;
   $("#setup").hidden = true;
-  document.title = "Ragdoll Mail";
+  document.title = "Raymail";
   $("#compose-btn").innerHTML = icon("square-pen");
   $("#compose-btn").dataset.tip = t("compose");
   $("#compose-btn").dataset.key = "C";
@@ -4972,7 +4952,6 @@ function warmTyping() {
   applyTheme(b.theme);
   PREFS = b.prefs || {};
   if (!b.prefs) try { PREFS = await api("prefs", {}); } catch { /* defaults */ }
-  showAppIcon();
   setLocale(PREFS);
   if (PREFS.list_width) $("#app").style.setProperty("--list-w", PREFS.list_width + "px");
   if (PREFS.side_width) $("#app").style.setProperty("--side-pick", PREFS.side_width + "px");

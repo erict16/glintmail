@@ -31,10 +31,10 @@ try {
       .tags{display:flex;gap:10px;margin-top:28px}.tags span{padding:9px 16px;border-radius:99px;background:#e4efed;color:#2f7671;font-size:17px;font-weight:500}
       .shot{position:absolute;left:640px;top:70px;width:800px}
       </style></head><body><div class="glow"></div>
-      <div class="l"><div class="brand"><img src="file://${REPO}/assets/icon-256.png">Ragdoll Mail</div>
+      <div class="l"><div class="brand"><img src="file://${REPO}/assets/icon-256.png">Raymail</div>
       <h1>${c.h}</h1><p>${c.p}</p><div class="tags">${c.tags.map((t) => `<span>${t}</span>`).join("")}</div></div>
       <img class="shot" src="file://${REPO}/docs/${c.shot}"></body></html>`;
-    const f = `${process.env.TMPDIR || "/tmp"}/ragdoll-og-${k}.html`;
+    const f = `${process.env.TMPDIR || "/tmp"}/raymail-og-${k}.html`;
     writeFileSync(f, page);
     await D.goto("file://" + f, 1500);
     await D.js("document.fonts.ready.then(() => 1)");
