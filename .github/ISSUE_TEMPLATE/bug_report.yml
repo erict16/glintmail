@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in ragdoll does not work as it should
+description: Something in raymail does not work as it should
 labels: [bug]
 body:
   - type: textarea
@@ -13,7 +13,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Output of `ragdoll --version`, or the app's About box.
+      description: Output of `raymail --version`, or the app's About box.
     validations:
       required: true
   - type: dropdown

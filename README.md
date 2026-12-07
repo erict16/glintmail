@@ -1,195 +1,182 @@
-<p align="center"><img src="assets/icon-256.png" width="112" alt="Ragdoll Mail icon"></p>
+<p align="center"><img src="assets/icon-256.png" width="108" alt="Raymail icon"></p>
 
-<h1 align="center">Ragdoll Mail</h1>
+<h1 align="center">Raymail</h1>
 
-<p align="center"><b>A free mail app for Mac and Windows that your AI agent can use too.</b></p>
+<p align="center"><b>The mail app built for AI agents.</b><br>A fast, local-first email app and CLI for Mac and Windows. Let Claude Code, Codex, or any agent search, read, and draft replies — nothing goes out until you say Send.</p>
 
 <p align="center">
-  <a href="https://github.com/erict16/ragdoll-mail/releases/latest"><img src="https://img.shields.io/github/v/release/erict16/ragdoll-mail" alt="Latest release"></a>
-  <a href="https://github.com/erict16/ragdoll-mail/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/erict16/ragdoll-mail/build.yml?label=tests" alt="Tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/erict16/ragdoll-mail" alt="MIT license"></a>
+  <a href="https://github.com/erict16/raymail/releases/latest"><img src="https://img.shields.io/github/v/release/erict16/raymail" alt="Latest release"></a>
+  <a href="https://github.com/erict16/raymail/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/erict16/raymail/build.yml?label=tests" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/erict16/raymail" alt="MIT license"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/erict16/ragdoll-mail/releases/latest/download/ragdoll-mail-mac.dmg"><b>Download for Mac</b></a> ·
-  <a href="https://github.com/erict16/ragdoll-mail/releases/latest/download/ragdoll-mail-windows-x64-setup.exe"><b>Download for Windows</b></a> ·
-  <a href="#command-line-only-no-app"><b>Command line only</b></a> ·
-  <a href="https://erict16.github.io/ragdoll-mail/">Website</a> ·
+  <a href="https://github.com/erict16/raymail/releases/latest/download/raymail-mac.dmg"><b>Download for Mac</b></a> ·
+  <a href="https://github.com/erict16/raymail/releases/latest/download/raymail-windows-x64-setup.exe"><b>Download for Windows</b></a> ·
+  <a href="#cli-only-no-app"><b>CLI only</b></a> ·
+  <a href="https://erict16.github.io/raymail/">Website</a> ·
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<p align="center"><img src="docs/demo.gif" width="860" alt="An AI agent in a terminal writes a reply with the ragdoll command, you read the draft in the app, the agent sends it when you say yes, and search finds mail as you type"></p>
+<p align="center"><img src="docs/demo.gif" width="860" alt="An AI agent in a terminal searches mail and drafts a reply with raymail, you review the draft in the app, confirm send, and search results appear as you type"></p>
 
-## What we bring
+## Why Raymail
 
 <table>
 <tr>
 <td width="33%" valign="top">
-<h3>A mailbox your AI can use</h3>
-Claude Code, Codex or any agent that runs commands can search your mail and write replies with the <code>ragdoll</code> command. Nothing goes out until you say yes.
+<h3>Agent-native by design</h3>
+Give Claude Code, Codex, or any CLI agent structured access to your inbox via <code>raymail</code>. Drafts are saved and verified first; nothing leaves your outbox without your approval.
 </td>
 <td width="33%" valign="top">
-<h3>Found before you finish typing</h3>
-Every mail is indexed on your own computer. Names, order numbers, a few words you remember: results show as you type, even offline.
+<h3>Instant local search</h3>
+Every message is indexed locally in SQLite. Search people, order numbers, attachments, or CJK text in milliseconds — even offline, and even when your mail server's search is broken.
 </td>
 <td width="33%" valign="top">
-<h3>Just a good mail app</h3>
-Read, write, search and sort, like Apple Mail or Outlook. Light, quick, with a key for everything.
+<h3>Zero middlemen</h3>
+Raymail talks directly to your IMAP/SMTP server. No cloud proxy, no telemetry, no Raymail account. Credentials stay in your OS keychain.
 </td>
 </tr>
 <tr>
 <td valign="top">
-<h3>Your mail stays home</h3>
-The app talks only to your own mail server. We have no server, and nothing is ever sent to us.
+<h3>Guardrails before Send</h3>
+Automatic pre-flight checks catch missing attachments, blank subjects, garbled text, and unfilled <code>[Name]</code> placeholders. Plus up to 30 seconds to undo send, and scheduled sending.
 </td>
 <td valign="top">
-<h3>Free, for real</h3>
-Open source under MIT. No ads, no subscription, no account with us.
+<h3>Works with your mailbox</h3>
+Connect any standard IMAP mailbox: Gmail, iCloud, Fastmail, Tencent Exmail, QQ Mail, 163, Google Workspace, Alibaba Mail, and more.
 </td>
 <td valign="top">
-<h3>Fits the mailbox you have</h3>
-Any IMAP mailbox: Gmail, iCloud, Fastmail, Tencent Exmail, QQ Mail, 163 and more.
+<h3>Fast, keyboard-first, MIT</h3>
+Clean desktop app for Mac and Windows with shortcuts for everything, light &amp; dark themes, 8 languages, and 100% open-source code under MIT.
 </td>
 </tr>
 </table>
 
-## Get it
+## Built for AI agents
 
-| You want | Get this |
-|---|---|
-| The app on a Mac (M1 or newer) | [ragdoll-mail-mac.dmg](https://github.com/erict16/ragdoll-mail/releases/latest/download/ragdoll-mail-mac.dmg), or `brew install --cask erict16/tap/ragdoll-mail` |
-| The app on Windows 10 or 11 | [ragdoll-mail-windows-x64-setup.exe](https://github.com/erict16/ragdoll-mail/releases/latest/download/ragdoll-mail-windows-x64-setup.exe) (no admin needed) |
-| Only the command, on Mac, Linux or Windows | One line, see [Command line only](#command-line-only-no-app) |
-
-The app already includes the command: in the app, open **Settings → Command line → Install**.
-
-### First start
-
-1. **Open the app.** It is not signed by Apple or Microsoft yet, so the system asks once.
-   - Mac: open **System Settings → Privacy & Security**, scroll down, press **Open Anyway**.
-   - Windows: press **More info**, then **Run anyway**.
-2. **Sign in** with your email address and password. The app finds the server settings by itself for the big providers and for company mail on Tencent Exmail, Google Workspace, Alibaba Mail and NetEase.
-3. **Wait a moment.** The first time, the app reads your mailbox. A big one takes a few minutes. You can use the app meanwhile.
-
-> **Which password?** Many mailboxes want a separate password for mail apps. Gmail, iCloud and Fastmail call it an *app password*. Tencent Exmail calls it the *client password*. QQ Mail and 163 call it the *authorization code*. You make it on your mailbox's website, in its settings.
-
-## What it does
-
-**Read.** A whole conversation on one page, newest on top, old quotes folded away. Big pictures, all attachments at once, meeting invitations with an Add to Calendar button, one-click Unsubscribe.
-
-**Find.** Press ⌘K or Ctrl+K and type a name, an order number or a few words. Narrow it with `from:jane`, `in:sent`, `is:unread`, `has:attachment`, `since:2026-11-01`, or leave words out with `-newsletter`. Chinese, Japanese and Korean work too.
-
-**Write.** Fonts, lists and links; your signature is added by itself; replies keep the earlier mails and their pictures. Before a mail goes out, the app stops you if you wrote "attached" but attached nothing, the subject is empty, or `[Name]` is still in the text. After Send you have up to 30 seconds to take it back. Or send it later, at a time you pick.
-
-**Sort.** All your folders, plus your own. Drag mail into them. Star, archive, move or delete many at once.
-
-**Make it yours.** Light or dark. English, Chinese (simplified and traditional), Japanese, Korean, Spanish, French and German. A key for everything: press **?** to see them.
-
-<table>
-<tr>
-<td><img src="docs/hero-light.png" alt="The inbox and an open conversation"></td>
-<td><img src="docs/search-light.png" alt="Search results while you type"></td>
-</tr>
-<tr>
-<td><img src="docs/compose-light.png" alt="Writing a mail with a signature"></td>
-<td><img src="docs/hero-dark.png" alt="Dark mode"></td>
-</tr>
-</table>
-
-## For AI agents
-
-The `ragdoll` command does what the app does, from a terminal. An agent uses it like this:
+The `raymail` CLI gives your agent the exact same capabilities as the desktop app — with hard safety rails built in:
 
 ```console
 you    › Reply to Jane and attach the signed quote.
-agent  $ ragdoll search Jane quote --json
-agent  $ ragdoll thread inbox:312 --full --json
-agent  $ ragdoll draft --reply inbox:312 --body reply.html --attach Quote.pdf
-agent  › The draft is in your Drafts folder. Shall I send it?
-you    › Yes.
-agent  $ ragdoll send drafts:14 --yes
+agent  $ raymail search Jane quote --json
+agent  $ raymail thread inbox:312 --full --json
+agent  $ raymail draft --reply inbox:312 --body reply.html --attach Quote.pdf
+agent  › Draft saved and checked in Drafts. Ready to send?
+you    › Send it.
+agent  $ raymail send drafts:14 --yes
 ```
 
-Every mail waits in your Drafts folder first and is checked. `send` refuses to run without `--yes`, and the same draft is never sent twice. You can also open the draft in the app and press Send yourself.
+Every outbound message lands in **Drafts** first and passes `raymail check`. `send` refuses to fire without `--yes`, and built-in idempotency ensures the same draft is never sent twice. Prefer to review visually? Open the draft in the desktop app and hit Send yourself.
 
-All commands are in the **[command-line guide](docs/command-line.md)**.
+See the full **[CLI reference](docs/command-line.md)**.
 
-### Command line only (no app)
+## Install
 
-You can use `ragdoll` without the app, also on Linux and on servers. You need Python 3.10 or newer.
+| Target | How to install |
+|---|---|
+| **macOS** (Apple Silicon) | [raymail-mac.dmg](https://github.com/erict16/raymail/releases/latest/download/raymail-mac.dmg), or `brew install --cask erict16/tap/raymail` |
+| **Windows 10 / 11** | [raymail-windows-x64-setup.exe](https://github.com/erict16/raymail/releases/latest/download/raymail-windows-x64-setup.exe) (no admin required) |
+| **CLI only** (Mac / Linux / Windows) | One-line installer below ([CLI only](#cli-only-no-app)) |
 
-Mac or Linux:
+The desktop app bundles the `raymail` CLI — enable it anytime under **Settings → Command line → Install**.
 
+### First launch
+
+1. **Open Raymail.** The app is not yet code-signed with Apple/Microsoft certificates, so your OS will ask once:
+   - **Mac:** **System Settings → Privacy & Security** → scroll down → **Open Anyway**.
+   - **Windows:** **More info** → **Run anyway**.
+2. **Sign in** with your email address and password. Server settings are auto-detected for major providers and business mail (Tencent Exmail, Google Workspace, Alibaba Mail, NetEase).
+3. **Initial sync.** Raymail indexes your mailbox locally in the background — you can read, search, and compose right away.
+
+> **Which password?** Most providers require an app-specific password instead of your web login: *App Password* (Gmail, iCloud, Fastmail), *Client Password* (Tencent Exmail), or *Authorization Code* (QQ Mail, 163).
+
+### CLI only (no app)
+
+Run `raymail` headless on macOS, Linux, or Windows servers (requires Python 3.10+):
+
+**macOS / Linux:**
 ```sh
-curl -fsSL https://erict16.github.io/ragdoll-mail/install.sh | sh
+curl -fsSL https://erict16.github.io/raymail/install.sh | sh
 ```
 
-Windows (PowerShell):
-
+**Windows (PowerShell):**
 ```powershell
-irm https://erict16.github.io/ragdoll-mail/install.ps1 | iex
+irm https://erict16.github.io/raymail/install.ps1 | iex
 ```
 
-Then sign in once:
-
+Sign in and build your local index:
 ```sh
-ragdoll setup
-ragdoll sync
+raymail setup
+raymail sync
 ```
 
-`setup` asks for your address and password, finds the servers, tests them and saves everything. The password goes into the Mac Keychain, Windows Credential Manager or the Linux keyring. To update later, run the same install line again.
+`setup` auto-detects your mail servers, verifies the connection, and stores your password in macOS Keychain, Windows Credential Manager, or Linux Secret Service. Re-run the install script anytime to update.
 
-Other ways: `pipx install ragdoll-mail`, or `brew install erict16/tap/ragdoll` on a Mac.
+Also available via `pipx install raymail` or `brew install erict16/tap/raymail`.
+
+## Everyday mail, done right
+
+- **Read cleanly.** Full threads on one page, newest on top, quoted history folded away. Inline image zoom, one-click Save All attachments, calendar invite cards, and one-click Unsubscribe.
+- **Find anything.** Press `⌘K` / `Ctrl+K` for instant search across subjects, senders, bodies, and attachment names. Filter with `from:jane`, `in:sent`, `is:unread`, `has:attachment`, `since:2026-11-01`, or exclude with `-newsletter`. Full CJK support.
+- **Write with confidence.** Rich formatting, automatic signatures, intact reply quotes and inline images, pre-send checks, 30-second undo send, and scheduled send.
+- **Stay fast.** Full folder management, drag-and-drop, bulk actions, light & dark modes, 8 interface languages, and keyboard shortcuts for every action (press `?`).
+
+<table>
+<tr>
+<td><img src="docs/hero-light.png" alt="Raymail inbox and conversation view"></td>
+<td><img src="docs/search-light.png" alt="Instant local search results"></td>
+</tr>
+<tr>
+<td><img src="docs/compose-light.png" alt="Compose window with rich text and signature"></td>
+<td><img src="docs/hero-dark.png" alt="Raymail dark mode"></td>
+</tr>
+</table>
 
 ## How it compares
 
-|  | **Ragdoll Mail** | Apple Mail | Outlook (new) | Thunderbird | Foxmail | Spark |
+|  | **Raymail** | Apple Mail | Outlook (new) | Thunderbird | Foxmail | Spark |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
-| Price | free | free | free with ads, or paid | free | free | free plan; Plus and Pro are paid |
-| Mac and Windows | both | Mac only | both | both | both | both |
-| Mail goes straight between you and your mail server | ✅ | ✅ | a copy is kept in Microsoft's cloud | ✅ | ✅ | goes through Spark's servers |
-| Open code that anyone can check | ✅ | no | no | ✅ | no | no |
-| Your own AI agent can use the mailbox | ✅ | no | no | no | no | yes, sending needs Pro |
-| Phone app | no | ✅ | ✅ | Android | no | ✅ |
-| Several mailboxes in one window | not yet | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Price | Free | Free | Ads or paid | Free | Free | Freemium (Pro paid) |
+| Mac & Windows | Both | Mac only | Both | Both | Both | Both |
+| Direct to your mail server (no proxy) | ✅ | ✅ | Cached in Microsoft cloud | ✅ | ✅ | Routed via Spark servers |
+| Open source | ✅ | No | No | ✅ | No | No |
+| Native CLI for your own AI agents | ✅ | No | No | No | No | Paid AI only |
+| Mobile app | No | ✅ | ✅ | Android | No | ✅ |
+| Multiple accounts in one window | Not yet | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-Ragdoll Mail is good at search, privacy, checks before sending, and Chinese mail. It has no phone app and no calendar, and shows one mailbox at a time. You can use it next to another app: it changes nothing in your mailbox.
+Raymail focuses on what matters most for power users and AI workflows: instant local search, strict privacy, pre-send safety, and rock-solid CJK/Exmail support. It stays purely synced via standard IMAP, so you can run it alongside any other mail app without touching your mailbox structure.
 
-<sub>Compared from each product's public pages, November 2026. Something wrong? <a href="https://github.com/erict16/ragdoll-mail/issues">Tell us</a>.</sub>
+<sub>Compared from public product pages (Nov 2026). Spot something outdated? <a href="https://github.com/erict16/raymail/issues">Open an issue</a>.</sub>
 
-## Questions
+## FAQ
 
-**Is my mail safe?**
-It is on your computer and on your own mail server, nowhere else. The app sends nothing to us.
+**Is my mail private?**
+Yes. Messages live only on your machine and your own mail server. Raymail has no backend server and never phones home.
 
-**Where is my password kept?**
-In your system's password store: Keychain on a Mac, Credential Manager on Windows, the keyring on Linux. Never in a file.
+**Where is my password stored?**
+In your OS credential vault: macOS Keychain, Windows Credential Manager, or Linux keyring — never in plain text.
 
 **Does it work offline?**
-Reading and searching the mail you have: yes. Getting and sending new mail needs the internet.
+Reading and searching indexed mail works completely offline. Syncing and sending require an internet connection.
 
-**Will it change my mailbox?**
-No. It shows the same folders and mail as your mailbox's website. What you do in the app also shows on your phone.
+**Does search actually work on Tencent Exmail?**
+Yes. Exmail's server-side IMAP search returns nearly the entire folder for any query (in testing on a 6,442-message mailbox, it returned 4,988 results for every keyword). Raymail searches its local SQLite index instead and returns exact matches in under 100ms. See the [Exmail setup guide](https://erict16.github.io/raymail/exmail/).
 
-**Does search work on Tencent Exmail?**
-Yes. Exmail's own search sends back the whole folder for any word. On a real mailbox with 6,442 mails it returned 4,988 every time. Ragdoll Mail searches its own index instead and returns only the right mails, in under a tenth of a second. See the [Exmail setup guide](https://erict16.github.io/ragdoll-mail/exmail/).
+**Can I try it without connecting my real account?**
+Yes. Clone the repo and run `python raymail.py app --demo` to explore a local sandbox mailbox. Nothing is sent.
 
-**Can I try it without my mailbox?**
-Yes. In a copy of this repository, run `python ragdoll.py app --demo` for a made-up mailbox. Nothing is sent.
+## Contributing & License
 
-## Help
+Found a bug or want to add a feature or translation? [Open an issue](https://github.com/erict16/raymail/issues) or read [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Something broken, or your mailbox does not work? [Open an issue](https://github.com/erict16/ragdoll-mail/issues). Want to help with code or a translation? Read [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## License
-
-MIT. Icons from [Lucide](https://lucide.dev) (ISC); file-type icons from [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache-2.0).
+MIT License. UI icons from [Lucide](https://lucide.dev) (ISC); file-type icons from [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache-2.0).
 
 ## Star history
 
-<a href="https://star-history.com/#erict16/ragdoll-mail&Date">
+<a href="https://star-history.com/#erict16/raymail&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=erict16/ragdoll-mail&type=Date&theme=dark">
-    <img alt="Star history of Ragdoll Mail" src="https://api.star-history.com/svg?repos=erict16/ragdoll-mail&type=Date">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=erict16/raymail&type=Date&theme=dark">
+    <img alt="Star history of Raymail" src="https://api.star-history.com/svg?repos=erict16/raymail&type=Date">
   </picture>
 </a>

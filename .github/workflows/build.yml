@@ -43,13 +43,13 @@ jobs:
       - if: runner.os != 'Windows'
         run: |
           sh site/install.sh
-          ~/.local/bin/ragdoll --version
-          ~/.local/bin/ragdoll status --help >/dev/null
+          ~/.local/bin/raymail --version
+          ~/.local/bin/raymail status --help >/dev/null
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
           Get-Content -Raw site/install.ps1 | Invoke-Expression
-          & (Join-Path $env:LOCALAPPDATA 'Programs/ragdoll-cli/Scripts/ragdoll.exe') --version
+          & (Join-Path $env:LOCALAPPDATA 'Programs/raymail-cli/Scripts/raymail.exe') --version
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -79,19 +79,19 @@ jobs:
       # the Mac's tests, before anything is installed (as the test job runs them)
       - run: python -m unittest discover -s tests
       - run: pip install pywebview pyinstaller pillow pyobjc-framework-UserNotifications
-      - run: pyinstaller --noconfirm ragdoll-mail.spec
+      - run: pyinstaller --noconfirm raymail.spec
       - name: Make the .dmg
         run: |
-          mkdir -p dmg && cp -R "dist/Ragdoll Mail.app" dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname "Ragdoll Mail" -srcfolder dmg -ov -format UDZO ragdoll-mail-mac.dmg
+          mkdir -p dmg && cp -R "dist/Raymail.app" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname "Raymail" -srcfolder dmg -ov -format UDZO raymail-mac.dmg
       - name: Add to the release
         if: startsWith(github.ref, 'refs/tags/v')
-        run: gh release upload "$GITHUB_REF_NAME" ragdoll-mail-mac.dmg --clobber -R "$GITHUB_REPOSITORY"
+        run: gh release upload "$GITHUB_REF_NAME" raymail-mac.dmg --clobber -R "$GITHUB_REPOSITORY"
       - if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         uses: actions/upload-artifact@v7
         with:
           name: mac
-          path: ragdoll-mail-mac.dmg
+          path: raymail-mac.dmg
           retention-days: 1
 
   windows:
@@ -107,7 +107,7 @@ jobs:
           python-version: "3.12"
       # tzdata: Windows has no time zone database of its own (invites). winrt: the notice banners (#131)
       - run: pip install pywebview pyinstaller pillow tzdata winrt-runtime winrt-Windows.UI.Notifications winrt-Windows.Data.Xml.Dom winrt-Windows.Foundation
-      - run: pyinstaller --noconfirm ragdoll-mail.spec
+      - run: pyinstaller --noconfirm raymail.spec
       # the setup.exe (#128): Inno Setup at the version and SHA-256 in packaging/windows/installer.json
       - name: Inno Setup
         shell: pwsh
@@ -121,18 +121,18 @@ jobs:
         shell: pwsh
         run: |
           python packaging/windows/make_installer_art.py
-          $v = (Select-String -Path ragdoll.py -Pattern '^__version__ = "([^"]+)"').Matches[0].Groups[1].Value
-          & "$env:RUNNER_TEMP\inno\ISCC.exe" "/DSourceDir=$PWD\dist\Ragdoll Mail" "/DAppVersion=$v" "/O$PWD" packaging/windows/ragdoll-mail.iss
+          $v = (Select-String -Path raymail.py -Pattern '^__version__ = "([^"]+)"').Matches[0].Groups[1].Value
+          & "$env:RUNNER_TEMP\inno\ISCC.exe" "/DSourceDir=$PWD\dist\Raymail" "/DAppVersion=$v" "/O$PWD" packaging/windows/raymail.iss
           if ($LASTEXITCODE) { throw "ISCC stopped with $LASTEXITCODE" }
       - name: Add to the release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
-        run: gh release upload "$GITHUB_REF_NAME" ragdoll-mail-windows-x64-setup.exe --clobber -R "$GITHUB_REPOSITORY"
+        run: gh release upload "$GITHUB_REF_NAME" raymail-windows-x64-setup.exe --clobber -R "$GITHUB_REPOSITORY"
       - if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         uses: actions/upload-artifact@v7
         with:
           name: windows
-          path: ragdoll-mail-windows-x64-setup.exe
+          path: raymail-windows-x64-setup.exe
           retention-days: 1
 
   # Off until PyPI trusted publishing is set up and the repo variable PYPI is "on"

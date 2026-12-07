@@ -1,9 +1,9 @@
-"""Offline tests for Ragdoll Mail's own new-mail sounds: how they are made, the choice in Settings, when they play."""
+"""Offline tests for Raymail's own new-mail sounds: how they are made, the choice in Settings, when they play."""
 import io, os, re, shutil, sys, time, unittest, wave
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import ragdoll_app as A  # noqa: E402
+import raymail_app as A  # noqa: E402
 from email.utils import make_msgid  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -43,7 +43,7 @@ class Sounds(unittest.TestCase):
         for f in os.listdir(os.path.join(ROOT, "app")):
             self.assertNotRegex(f, r"\.(wav|mp3|ogg|m4a|aiff?)$")
         self.assertIn('<audio silent="true"/>', A.toast_xml("a", "b"))
-        self.assertNotIn("ms-winsoundevent", read("ragdoll_app.py"))
+        self.assertNotIn("ms-winsoundevent", read("raymail_app.py"))
 
     def test_strings_in_every_language(self):
         src = read("app", "i18n.js")
@@ -69,12 +69,12 @@ class Player(unittest.TestCase):
         import winsound
         got = []
         with mock.patch.object(winsound, "PlaySound", lambda d, f: got.append((d, f))):
-            A.play_sound("ragdoll")
+            A.play_sound("raymail")
             for _ in range(100):
                 if got:
                     break
                 time.sleep(0.01)
-        self.assertEqual(got, [(A.sound_wav("ragdoll"), winsound.SND_MEMORY | winsound.SND_NODEFAULT)])
+        self.assertEqual(got, [(A.sound_wav("raymail"), winsound.SND_MEMORY | winsound.SND_NODEFAULT)])
 
     def test_mac_plays_a_file(self):
         runs = []
@@ -112,10 +112,10 @@ class Choice(unittest.TestCase):
 
     def test_pref_is_checked(self):
         self.assertNotIn("sound", self.b.prefs())
-        for v in ("bell", "off", "ragdoll"):
+        for v in ("bell", "off", "raymail"):
             self.assertEqual(self.b.api_prefs({"sound": v})["sound"], v)
         for v in ("../x", "", 3, None, "Bell"):
-            self.assertEqual(self.b.api_prefs({"sound": v})["sound"], "ragdoll")
+            self.assertEqual(self.b.api_prefs({"sound": v})["sound"], "raymail")
 
     def test_settings_plays_a_known_sound(self):
         self.b.api_sound({"sound": "kalimba"})

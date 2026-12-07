@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ragdoll-mail"
+name = "raymail"
 version = "0.15.0"
 description = "Your IMAP mailbox from the terminal, for you and AI agents: local search, reply drafts, checks before sending"
 readme = "packaging/pypi.md"
@@ -23,12 +23,12 @@ license = "MIT"
 license-files = ["LICENSE"]
 
 [project.urls]
-Homepage = "https://erict16.github.io/ragdoll-mail/"
-Source = "https://github.com/erict16/ragdoll-mail"
-Releases = "https://github.com/erict16/ragdoll-mail/releases"
+Homepage = "https://erict16.github.io/raymail/"
+Source = "https://github.com/erict16/raymail"
+Releases = "https://github.com/erict16/raymail/releases"
 
 [project.scripts]
-ragdoll = "ragdoll:main"
+raymail = "raymail:main"
 
 [tool.setuptools]
-py-modules = ["ragdoll"]
+py-modules = ["raymail"]

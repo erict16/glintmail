@@ -1,5 +1,5 @@
 // The site's feature screenshots, from the demo mailbox in one language: node shots.mjs <en|zh> <outdir>
-// The demo server must hold the mailbox in the same language (ragdoll_app.py --demo --demo-lang <en|zh>).
+// The demo server must hold the mailbox in the same language (raymail_app.py --demo --demo-lang <en|zh>).
 // Writes hero.png, search.png and compose.png (the app at 1280x800, 2x), framed later by frame.py.
 import { launch, lit, sleep } from "./drv.mjs";
 
@@ -38,7 +38,7 @@ try {
   const l = await call("list", { folder: "inbox" });
   const row = (l.data || l).rows.find((x) => JSON.stringify(x).includes(T.who));
   await call("demo_ask", { id: row.id, html: T.body });
-  await D.js("window.ragdollPoll()");
+  await D.js("window.raymailPoll()");
   await sleep(1800);
   await D.move(640, 790, 10);
   await sleep(600);

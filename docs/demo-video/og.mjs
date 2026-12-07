@@ -2,8 +2,9 @@
 // Uses docs/hero-light.png and docs/hero-zh.png (made by shots.mjs + frame.py) for the app on the right.
 import { launch, lit, sleep } from "./drv.mjs";
 import { writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { tmpdir } from "node:os";
+import { dirname, resolve, join } from "node:path";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const C = {
@@ -19,24 +20,24 @@ try {
   for (const k of ["en", "zh"]) {
     const c = C[k];
     const page = `<!doctype html><html lang="${c.lang}"><head><meta charset="utf-8"><style>
-      html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#fbf9f6;
-        font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif;-webkit-font-smoothing:antialiased;color:#1d1d1f}
-      .glow{position:absolute;inset:0;background:radial-gradient(50% 60% at 30% 20%,rgba(181,131,90,.16),transparent 70%),radial-gradient(40% 50% at 80% 80%,rgba(47,118,113,.10),transparent 70%)}
+      html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#f8f7fc;
+        font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased;color:#12111a}
+      .glow{position:absolute;inset:0;background:radial-gradient(50% 60% at 30% 20%,rgba(245,210,128,.20),transparent 70%),radial-gradient(40% 50% at 80% 80%,rgba(91,61,245,.12),transparent 70%)}
       .l{position:absolute;left:72px;top:100px;width:520px}
       .brand{display:flex;align-items:center;gap:16px;font-size:26px;font-weight:600}
       .brand img{width:56px;height:56px;border-radius:13px}
       h1{font-size:${k === "zh" ? 58 : 62}px;line-height:1.08;letter-spacing:${k === "zh" ? "0" : "-.035em"};margin:34px 0 0;font-weight:700}
-      h1 em{font-style:normal;color:#2f7671}
-      p{font-size:22px;line-height:1.5;color:#5f5e5a;margin:22px 0 0}
-      .tags{display:flex;gap:10px;margin-top:28px}.tags span{padding:9px 16px;border-radius:99px;background:#e4efed;color:#2f7671;font-size:17px;font-weight:500}
+      h1 em{font-style:normal;color:#5b3df5}
+      p{font-size:22px;line-height:1.5;color:#565366;margin:22px 0 0}
+      .tags{display:flex;gap:10px;margin-top:28px}.tags span{padding:9px 16px;border-radius:99px;background:#efecff;color:#5b3df5;font-size:17px;font-weight:500}
       .shot{position:absolute;left:640px;top:70px;width:800px}
       </style></head><body><div class="glow"></div>
-      <div class="l"><div class="brand"><img src="file://${REPO}/assets/icon-256.png">Ragdoll Mail</div>
+      <div class="l"><div class="brand"><img src="${pathToFileURL(join(REPO, "assets/icon-256.png")).href}">Raymail</div>
       <h1>${c.h}</h1><p>${c.p}</p><div class="tags">${c.tags.map((t) => `<span>${t}</span>`).join("")}</div></div>
-      <img class="shot" src="file://${REPO}/docs/${c.shot}"></body></html>`;
-    const f = `${process.env.TMPDIR || "/tmp"}/ragdoll-og-${k}.html`;
+      <img class="shot" src="${pathToFileURL(join(REPO, "docs", c.shot)).href}"></body></html>`;
+    const f = join(tmpdir(), `raymail-og-${k}.html`);
     writeFileSync(f, page);
-    await D.goto("file://" + f, 1500);
+    await D.goto(pathToFileURL(f).href, 1500);
     await D.js("document.fonts.ready.then(() => 1)");
     await sleep(300);
     await D.shot(`${REPO}/site/img/${c.out}`, { x: 0, y: 0, width: 1200, height: 630 });

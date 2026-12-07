@@ -3,7 +3,7 @@ import hashlib, importlib.util, io, json, os, re, shutil, sys, tempfile, unittes
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import ragdoll_app as A  # noqa: E402
+import raymail_app as A  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 SETUP = b"MZ" + b"\x00" * 5000
@@ -35,7 +35,7 @@ class DownloadSetup(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dir, True)
-        self.dest = os.path.join(self.dir, "update", "ragdoll-mail-9.9.9-setup.exe")
+        self.dest = os.path.join(self.dir, "update", "raymail-9.9.9-setup.exe")
 
     def get(self, a, data=SETUP, length=None):
         with mock.patch.object(A.urllib.request, "urlopen", lambda *x, **k: FakeAnswer(data, length)):
@@ -77,9 +77,9 @@ class Offer(unittest.TestCase):
     RELEASE = {"tag_name": "v99.0.0", "html_url": "https://example.invalid/r",
                "assets": [{"name": A.SETUP_ASSET, "browser_download_url": "https://example.invalid/s.exe",
                            "size": 10, "digest": "sha256:" + "a" * 64},
-                          {"name": "ragdoll-mail-windows.zip", "browser_download_url": "https://example.invalid/z"}]}
+                          {"name": "raymail-windows.zip", "browser_download_url": "https://example.invalid/z"}]}
 
-    def check(self, platform="win32", exe=r"C:\Users\x\AppData\Local\Programs\Ragdoll Mail\Ragdoll Mail.exe"):
+    def check(self, platform="win32", exe=r"C:\Users\x\AppData\Local\Programs\Raymail\Raymail.exe"):
         b = A.Backend.__new__(A.Backend)
         b.update, b.update_at, b.update_setup = None, 0, None
         answer = FakeAnswer(json.dumps(self.RELEASE).encode())
@@ -95,12 +95,12 @@ class Offer(unittest.TestCase):
         self.assertEqual(b.update_setup["url"], "https://example.invalid/s.exe")
 
     def test_winget_copy_is_told_its_command(self):
-        up, _ = self.check(exe=r"C:\Users\x\AppData\Local\Microsoft\WinGet\Packages\erict16.RagdollMail\Ragdoll Mail.exe")
+        up, _ = self.check(exe=r"C:\Users\x\AppData\Local\Microsoft\WinGet\Packages\erict16.Raymail\Raymail.exe")
         self.assertEqual(up.get("command"), A.WINGET_UPGRADE)
         self.assertNotIn("install", up)
 
     def test_mac_opens_the_download_page(self):
-        up, _ = self.check(platform="darwin", exe="/Applications/Ragdoll Mail.app/Contents/MacOS/ragdoll-mail")
+        up, _ = self.check(platform="darwin", exe="/Applications/Raymail.app/Contents/MacOS/raymail")
         self.assertNotIn("install", up)
         self.assertEqual(up["url"], "https://example.invalid/r")
 
@@ -112,7 +112,7 @@ class Restart(unittest.TestCase):
         b = A.Backend.__new__(A.Backend)
         b.demo, b.rev = False, 0
         b.update = {"version": "99.0.0", "install": True, "step": "ready"}
-        b.update_file = os.path.join(self.home, "update", "ragdoll-mail-99.0.0-setup.exe")
+        b.update_file = os.path.join(self.home, "update", "raymail-99.0.0-setup.exe")
         os.makedirs(os.path.dirname(b.update_file))
         with open(b.update_file, "wb") as f:
             f.write(SETUP)
@@ -182,7 +182,7 @@ class WhatsNew(unittest.TestCase):
         with open(A.WHATSNEW, encoding="utf-8") as f:
             raw = json.load(f)
         body = notes_script().text(raw) + "\n## What's Changed\n* a pull request -- with dashes --> here\n"
-        block = body[body.index("<!-- ragdoll-whatsnew"):body.index("-->")]
+        block = body[body.index("<!-- raymail-whatsnew"):body.index("-->")]
         self.assertNotIn("--", block[4:])           # one HTML comment, whatever the notes say
         got = A.release_notes({"tag_name": "v" + raw["version"], "body": body})
         self.assertEqual(got, A.clean_notes(raw))
@@ -192,7 +192,7 @@ class WhatsNew(unittest.TestCase):
         body = notes_script().text({"version": "1.0.0", "sections": [{"items": [{"en": "x"}]}]})
         self.assertIsNone(A.release_notes({"tag_name": "v2.0.0", "body": body}))
         self.assertIsNone(A.release_notes({"tag_name": "v2.0.0", "body": "## What's Changed\n* x"}))
-        self.assertIsNone(A.release_notes({"tag_name": "v1.0.0", "body": "<!-- ragdoll-whatsnew {bad json} -->"}))
+        self.assertIsNone(A.release_notes({"tag_name": "v1.0.0", "body": "<!-- raymail-whatsnew {bad json} -->"}))
 
     def test_odd_notes_are_cut_to_what_can_be_shown(self):
         d = {"version": "1.0.0", "sections": [
@@ -282,7 +282,7 @@ class WhatsNew(unittest.TestCase):
 class Installer(unittest.TestCase):
     """The installer script, the build and the app agree on the names they share."""
     def test_names_match(self):
-        iss = read("packaging", "windows", "ragdoll-mail.iss")
+        iss = read("packaging", "windows", "raymail.iss")
         guid = re.search(r"AppId=\{\{([0-9A-F-]+)\}", iss).group(1)
         self.assertIn("{%s}_is1" % guid, A.SETUP_KEY)
         self.assertIn("OutputBaseFilename=%s" % A.SETUP_ASSET[:-4], iss)
@@ -292,24 +292,24 @@ class Installer(unittest.TestCase):
         self.assertIn("PrivilegesRequired=lowest", iss)
 
     def test_an_update_keeps_the_desktop_as_it_is(self):
-        iss = read("packaging", "windows", "ragdoll-mail.iss")
+        iss = read("packaging", "windows", "raymail.iss")
         want = iss[iss.index("function WantDesktopIcon"):]
         want = want[:want.index("\nend;")]
         self.assertIn("if WizardSilent then", want)
-        self.assertIn("FileExists(ExpandConstant('{userdesktop}\\Ragdoll Mail.lnk'))", want)
+        self.assertIn("FileExists(ExpandConstant('{userdesktop}\\Raymail.lnk'))", want)
         self.assertIn("Check: WantDesktopIcon", iss)
 
     def test_build_makes_and_ships_the_setup(self):
         yml = read(".github", "workflows", "build.yml")
-        self.assertIn("packaging/windows/ragdoll-mail.iss", yml)
+        self.assertIn("packaging/windows/raymail.iss", yml)
         self.assertIn(A.SETUP_ASSET, yml)
         pin = json.loads(read("packaging", "windows", "installer.json"))
         self.assertRegex(pin["sha256"], r"^[0-9a-f]{64}$")
         self.assertIn(pin["version"].replace(".", "_"), pin["url"])
 
     def test_windows_build_is_a_folder(self):
-        spec = read("ragdoll-mail.spec")
-        self.assertIn('COLLECT(exe, a.binaries, a.datas, cli, c.binaries, c.datas, name="Ragdoll Mail")', spec)
+        spec = read("raymail.spec")
+        self.assertIn('COLLECT(exe, a.binaries, a.datas, cli, c.binaries, c.datas, name="Raymail")', spec)
 
     @unittest.skipUnless(sys.platform == "win32", "the pictures use Windows' own fonts")
     @unittest.skipUnless(importlib.util.find_spec("PIL"), "Pillow is installed for the build, not for the tests")
@@ -322,7 +322,7 @@ class Installer(unittest.TestCase):
         with mock.patch.object(art, "OUT", out), mock.patch("builtins.print"):
             art.main()
         made = set(os.listdir(out))
-        iss = read("packaging", "windows", "ragdoll-mail.iss")
+        iss = read("packaging", "windows", "raymail.iss")
         plain = set(re.findall(r"ArtName\('(\w+)'\)", iss))
         lang = set(re.findall(r"LangArt\('(\w+)'\)", iss))
         self.assertTrue(plain and lang)
@@ -335,7 +335,7 @@ class Installer(unittest.TestCase):
                         self.assertIn("%s_%s_%s%s.bmp" % (b, l, theme, tag), made)
 
     def test_both_languages_have_every_word(self):
-        iss = read("packaging", "windows", "ragdoll-mail.iss")
+        iss = read("packaging", "windows", "raymail.iss")
         en = set(re.findall(r"^en\.(\w+)=", iss, re.M))
         zh = set(re.findall(r"^zh\.(\w+)=", iss, re.M))
         self.assertEqual(en, zh)

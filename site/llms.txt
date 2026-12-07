@@ -1,9 +1,9 @@
-# Ragdoll Mail
+# Raymail
 
 > Free, open-source mail app for Mac and Windows with a command line built in, so AI agents (Claude Code, Codex and any agent that runs shell commands) can search the mailbox, write replies and send them after the person says yes to that draft. Search runs on a local SQLite full-text index. Works with any IMAP mailbox, including Gmail, iCloud, Fastmail, Tencent Exmail, QQ Mail and 163.
 
-- For AI agents: the `ragdoll` command (install it from the app: Settings → Command line). `search`, `thread`, `read`, `draft --reply`, `check`, `open` and `send`, each with `--json`. Drafts are saved in the mailbox's real Drafts folder and open in the app. `send` needs an explicit yes, and a draft is never sent twice. No API key, no OAuth app, no usage quota: plain IMAP and SMTP to the user's own server.
-- Why it exists: mail apps with a command line were either hard to use or charged $20+ a month for it, so the author built a fast, easy, open-source one. Free command-line mail tools send each search to the mail server, which is slow. Measured on a Tencent Exmail inbox of 5,044 mails: one command-line search on the server took about 1 s (0.9 s to sign in, 0.13 s to search) and returned the whole folder for any word; Ragdoll Mail's local index answered in 6 ms with the 989 matching mails.
+- For AI agents: the `raymail` command (install it from the app: Settings → Command line). `search`, `thread`, `read`, `draft --reply`, `check`, `open` and `send`, each with `--json`. Drafts are saved in the mailbox's real Drafts folder and open in the app. `send` needs an explicit yes, and a draft is never sent twice. No API key, no OAuth app, no usage quota: plain IMAP and SMTP to the user's own server.
+- Why it exists: mail apps with a command line were either hard to use or charged $20+ a month for it, so the author built a fast, easy, open-source one. Free command-line mail tools send each search to the mail server, which is slow. Measured on a Tencent Exmail inbox of 5,044 mails: one command-line search on the server took about 1 s (0.9 s to sign in, 0.13 s to search) and returned the whole folder for any word; Raymail's local index answered in 6 ms with the 989 matching mails.
 - Price: free, MIT license, no ads, no account, no server of ours.
 - Platforms: macOS (Apple silicon) and Windows 10/11. No phone app. One mailbox per window.
 - Safety: up to 30 s to undo a send; warns when the text says "attached" and nothing is attached, the subject is empty, or a placeholder such as [Name] is left. Send later.
@@ -13,9 +13,9 @@
 
 ## Links
 
-- [Download (latest release)](https://github.com/erict16/ragdoll-mail/releases/latest)
-- [Source code and README](https://github.com/erict16/ragdoll-mail)
-- [Command-line guide](https://github.com/erict16/ragdoll-mail/blob/main/docs/command-line.md)
-- [In Chinese](https://erict16.github.io/ragdoll-mail/zh/)
-- [Tencent Exmail setup guide](https://erict16.github.io/ragdoll-mail/exmail/) ([in Chinese](https://erict16.github.io/ragdoll-mail/zh/exmail/)): IMAP imap.exmail.qq.com:993 SSL, SMTP smtp.exmail.qq.com:465 SSL, user name = full address; with WeChat or dynamic-code sign-in, use the client password
-- [Compared with Foxmail, Outlook, Apple Mail, Thunderbird and Spark](https://erict16.github.io/ragdoll-mail/#compare) ([in Chinese](https://erict16.github.io/ragdoll-mail/zh/#compare))
+- [Download (latest release)](https://github.com/erict16/raymail/releases/latest)
+- [Source code and README](https://github.com/erict16/raymail)
+- [Command-line guide](https://github.com/erict16/raymail/blob/main/docs/command-line.md)
+- [In Chinese](https://erict16.github.io/raymail/zh/)
+- [Tencent Exmail setup guide](https://erict16.github.io/raymail/exmail/) ([in Chinese](https://erict16.github.io/raymail/zh/exmail/)): IMAP imap.exmail.qq.com:993 SSL, SMTP smtp.exmail.qq.com:465 SSL, user name = full address; with WeChat or dynamic-code sign-in, use the client password
+- [Compared with Foxmail, Outlook, Apple Mail, Thunderbird and Spark](https://erict16.github.io/raymail/#compare) ([in Chinese](https://erict16.github.io/raymail/zh/#compare))

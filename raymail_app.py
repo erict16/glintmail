@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""ragdoll-mail desktop app: a window over ragdoll's mailbox and search index.
+"""raymail desktop app: a window over raymail's mailbox and search index.
 
-    ragdoll app                 open the app (pywebview window, else the default browser)
-    python ragdoll_app.py --demo --browser
+    raymail app                 open the app (pywebview window, else the default browser)
+    python raymail_app.py --demo --browser
                                 a made-up mailbox in the browser, no account needed
 
 The page (app/) talks to a small HTTP server on 127.0.0.1. The server answers only requests
@@ -53,27 +53,27 @@ for _s in ("stdout", "stderr"):          # a windowed (PyInstaller) build has no
     if getattr(sys, _s) is None:
         setattr(sys, _s, open(os.devnull, "w", encoding="utf-8"))
 
-import ragdoll as R  # noqa: E402
+import raymail as R  # noqa: E402
 
 __version__ = R.__version__
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(getattr(sys, "_MEIPASS", HERE), "app")
 FROZEN = bool(getattr(sys, "frozen", False))
-# RAGDOLL_RELEASES_API: a stand-in release, to try an update from start to end (as RAGDOLL_UPDATE_REMOTE for a clone)
-RELEASES_API = os.environ.get("RAGDOLL_RELEASES_API") or "https://api.github.com/repos/erict16/ragdoll-mail/releases/latest"
-APP_NAME = "Ragdoll Mail"   # what people see: window title, Dock, menu bar; the repo and files keep ragdoll-mail
-RELEASES_PAGE = "https://github.com/erict16/ragdoll-mail/releases/latest"
+# RAYMAIL_RELEASES_API: a stand-in release, to try an update from start to end (as RAYMAIL_UPDATE_REMOTE for a clone)
+RELEASES_API = os.environ.get("RAYMAIL_RELEASES_API") or "https://api.github.com/repos/erict16/raymail/releases/latest"
+APP_NAME = "Raymail"   # what people see: window title, Dock, menu bar; the repo and files keep raymail
+RELEASES_PAGE = "https://github.com/erict16/raymail/releases/latest"
 UPDATE_EVERY = 12 * 3600       # the app asks for a new release this often while it stays open (#76)
 UPDATE_TICK = 5 * 60
 UPDATE_FAIL_MSG = "Can't check for updates right now. Try again later."
-BREW_UPGRADE = "brew upgrade --cask ragdoll-mail"
+BREW_UPGRADE = "brew upgrade --cask raymail"
 
 
 def brew_cask():
     """The Mac app was put in place by Homebrew: it updates with brew, not from the download page."""
     if sys.platform != "darwin":
         return False
-    return any(os.path.isdir(os.path.join(root, "Caskroom", "ragdoll-mail"))
+    return any(os.path.isdir(os.path.join(root, "Caskroom", "raymail"))
                for root in ("/opt/homebrew", "/usr/local"))
 
 
@@ -83,17 +83,17 @@ def brew_cask():
 # out of it and checks that too (same app, the release's version, a sound signature); on Restart a small helper
 # waits for the app to quit, swaps the new app in where the old one was and opens it. A broken download never runs,
 # and any step that fails leaves the app as it was.
-SETUP_ASSET = "ragdoll-mail-windows-x64-setup.exe"
-MAC_ASSET = "ragdoll-mail-mac.dmg"
-BUNDLE_ID = "io.github.erict16.ragdoll-mail"
+SETUP_ASSET = "raymail-windows-x64-setup.exe"
+MAC_ASSET = "raymail-mac.dmg"
+BUNDLE_ID = "io.github.erict16.raymail"
 SETUP_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{ACF4B70E-6C44-4492-8827-7EE1429EEEEA}_is1"
-WINGET_UPGRADE = "winget upgrade erict16.RagdollMail"
+WINGET_UPGRADE = "winget upgrade erict16.Raymail"
 INSTALL_FAIL_MSG = "Can't download the update. Check your connection and try again."
 INSTALL_BAD_MSG = "The download is damaged. Try again later."
 INSTALL_BUSY_MSG = "Wait until the mail on its way has gone, then restart."
 INSTALL_DLING_MSG = "The update is already downloading."
 INSTALL_NOT_READY_MSG = "The update isn't ready yet."
-INSTALL_START_MSG = "Can't start the update. Ragdoll Mail is unchanged."
+INSTALL_START_MSG = "Can't start the update. Raymail is unchanged."
 
 
 def winget_portable():
@@ -151,7 +151,7 @@ def download_setup(asset, dest, progress=None):
     want = asset.get("digest") or ""
     if not want.startswith("sha256:"):
         fail(INSTALL_BAD_MSG, "the release gives no SHA-256 for the setup")
-    req = urllib.request.Request(asset["url"], headers={"User-Agent": "ragdoll-mail", "Accept": "application/octet-stream"})
+    req = urllib.request.Request(asset["url"], headers={"User-Agent": "raymail", "Accept": "application/octet-stream"})
     h, got, length, tmp = hashlib.sha256(), 0, 0, dest + ".part"
     try:
         os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -194,7 +194,7 @@ def download_setup(asset, dest, progress=None):
 # in its text (packaging/release_notes.py), so the copy that has an update waiting shows it before it updates, and the
 # new version shows it once after it has.
 WHATSNEW = os.path.join(STATIC, "whatsnew.json")
-NOTES_RE = re.compile(r"<!--\s*ragdoll-whatsnew\s*(\{.*?\})\s*-->", re.S)
+NOTES_RE = re.compile(r"<!--\s*raymail-whatsnew\s*(\{.*?\})\s*-->", re.S)
 VERSION_RE = r"\d{1,4}(?:\.\d{1,4}){0,3}"
 
 
@@ -253,7 +253,7 @@ def mac_stage(dmg, version, folder):
     new = os.path.join(folder, APP_NAME + ".app")
     shutil.rmtree(folder, ignore_errors=True)
     os.makedirs(folder)
-    mnt = tempfile.mkdtemp(prefix="ragdoll-update-")
+    mnt = tempfile.mkdtemp(prefix="raymail-update-")
     try:
         try:
             subprocess.run(["hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen", "-noverify",
@@ -292,7 +292,7 @@ def mac_stage(dmg, version, folder):
             os.rmdir(mnt)
 
 
-# Ragdoll Mail's update helper on the Mac (#76). It waits for the app to quit, puts the new app where the old one
+# Raymail's update helper on the Mac (#76). It waits for the app to quit, puts the new app where the old one
 # was and opens it. The old app stays until the new one is in place; any step that fails puts it back and opens it.
 MAC_SWAP = r"""#!/bin/sh
 pid="$1"; new="$2"; app="$3"
@@ -369,7 +369,7 @@ CONFIG_MSG = "The settings file can't be read. Sign in again to make a new one."
 
 def explain(e):
     """(a sentence a person can act on, the kind of problem, the raw text) for an exception from
-    IMAP, SMTP or ragdoll. The sentence never carries the server's raw words (#58); the kind is
+    IMAP, SMTP or raymail. The sentence never carries the server's raw words (#58); the kind is
     "auth", "offline", "server" or "config" (#54)."""
     if isinstance(e, R.SendLater) and e.cause is not None:     # a send that stopped before anything left: say why
         return explain(e.cause)
@@ -418,7 +418,7 @@ def explain(e):
 
 
 def friendly(e):
-    """A sentence a person can act on, for an exception from IMAP, SMTP or ragdoll."""
+    """A sentence a person can act on, for an exception from IMAP, SMTP or raymail."""
     return explain(e)[0]
 
 
@@ -794,14 +794,15 @@ def left_out(p, light):
     own light cache can say so: the same header in a mail somebody sent means nothing."""
     if not light or p.is_multipart() or (p.get_payload() or "").strip():
         return None
-    sec = str(p["X-Ragdoll-Part"] or "").strip()
+    sec = str(R.light_header(p, "Part") or "").strip()
     return sec if R.SECTION_RE.fullmatch(sec) else None
 
 
 def part_info(k, p, light=False):
     name = R.fname(p) or "attachment"
     try:
-        size = int(p["X-Ragdoll-Size"]) if left_out(p, light) and p["X-Ragdoll-Size"] else len(R.part_bytes(p))
+        left = R.light_header(p, "Size")
+        size = int(left) if left_out(p, light) and left else len(R.part_bytes(p))
     except Exception:
         size = 0
     out = {"i": k, "name": name, "size": size, "type": mimetypes.guess_type(name)[0] or p.get_content_type()}
@@ -1587,7 +1588,7 @@ def rsvp_ics(cal, ev, partstat, me, name, note="", now=None):
     reply is made, so a later answer replaces an earlier one."""
     used = {p.get("TZID", "").strip() for n, p, _v, _l in ev["props"]
             if n in ("DTSTART", "DTEND", "RECURRENCE-ID") and p.get("TZID")}
-    lines = ["BEGIN:VCALENDAR", "PRODID:-//Ragdoll Mail//EN", "VERSION:2.0", "METHOD:REPLY"]
+    lines = ["BEGIN:VCALENDAR", "PRODID:-//Raymail//EN", "VERSION:2.0", "METHOD:REPLY"]
     for z in ics_find(cal, "VTIMEZONE"):
         if (ics_prop(z, "TZID") or ("", {}))[0].strip().strip('"') in used:
             lines += ics_lines(z)
@@ -1662,7 +1663,7 @@ def data_images(html):
             data = base64.b64decode(b64)
         except ValueError:
             return mo.group(0)
-        cid = make_msgid(domain="ragdoll")[1:-1]
+        cid = make_msgid(domain="raymail")[1:-1]
         found.append((cid, data, *ctype.split("/", 1)))
         return '%ssrc="cid:%s"' % (mo.group(1), cid)
     html = re.sub(r'(?i)(<img\b[^>]*?)src="data:(image/[\w.+-]+);base64,([A-Za-z0-9+/=\s]+)"', one, html or "")
@@ -1769,8 +1770,8 @@ DEMO = [
      "the wiring by Friday, and call me if anything is unclear.\n\nThanks,\nLi Ming",
      [("ABC_assembly_drawing_rev3.pdf", "pdf")], False, None, None),
     ("inbox", 130, ("GitHub", "noreply@github.com"), [ME], [],
-     "[ragdoll-mail] Release v0.5.0 published",
-     "A new release is out.\n\nragdoll-mail v0.5.0: the desktop app.\n\nView it on GitHub: "
+     "[raymail] Release v0.5.0 published",
+     "A new release is out.\n\nraymail v0.5.0: the desktop app.\n\nView it on GitHub: "
      "https://github.com/", [], True, None, None),
     ("inbox", 60 * 5, ("Sara Kim", "sara.kim@northwind.io"), [ME], [],
      "Lunch on Thursday?",
@@ -1873,8 +1874,8 @@ DEMO_ZH = [
      "林工你好，\n\n附件是北京ABC项目的最新图纸，请在周五前确认尺寸和接线方式。如有问题请随时联系我。\n\n谢谢！\n李明",
      [("ABC项目_总装图_rev3.pdf", "pdf")], False, None, None),
     ("inbox", 130, ("Gitee", "noreply@gitee.com"), [ME_ZH], [],
-     "[ragdoll-mail] 新版本 v0.5.0 已发布",
-     "新版本已发布。\n\nragdoll-mail v0.5.0：桌面版。\n\n在 Gitee 上查看：https://gitee.com/", [], True, None, None),
+     "[raymail] 新版本 v0.5.0 已发布",
+     "新版本已发布。\n\nraymail v0.5.0：桌面版。\n\n在 Gitee 上查看：https://gitee.com/", [], True, None, None),
     ("inbox", 60 * 5, SJ, [ME_ZH], [],
      "周四一起吃午饭？",
      "林晓，\n\n周四有空吗？公司附近新开了一家拉面店，一直想去试试。\n\n孙佳", [], False, "lunch", None),
@@ -1968,7 +1969,7 @@ def demo_ics(name, ts, event=DEMO_SETS["en"]["event"], to=()):
     u = d.astimezone(dt.timezone.utc)
     f = "%Y%m%dT%H%M%SZ"
     title, place, who, addr = event
-    return ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Ragdoll Mail demo//EN\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\n"
+    return ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Raymail demo//EN\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\n"
             "UID:training@demo\r\nSEQUENCE:0\r\nDTSTAMP:%s\r\nDTSTART:%s\r\nDTEND:%s\r\nSUMMARY:%s\r\n"
             "LOCATION:%s\r\nORGANIZER;CN=%s:mailto:%s\r\n%sEND:VEVENT\r\nEND:VCALENDAR\r\n"
             % (u.strftime(f), u.strftime(f), (u + dt.timedelta(hours=1)).strftime(f), title, place, who, addr,
@@ -2133,7 +2134,7 @@ class Backend:
         self.folder_status = {}                 # folder -> its STATUS when it was last synced (#39)
         self.news = []                          # new mail the page has yet to hear about
         self.news_n = 0
-        self.asks = []                          # hand-offs from ragdoll (open this mail, a draft is ready)
+        self.asks = []                          # hand-offs from raymail (open this mail, a draft is ready)
         self.asks_n = 0
         self.news_mark = None
         self.moved_in = {}                      # message-id -> when the app itself put it in the inbox
@@ -2177,7 +2178,7 @@ class Backend:
             with contextlib.suppress(Exception):
                 r = self.q("select v from meta where k='folders'")
                 self.found = [tuple(x) for x in json.loads(r[0]["v"])] if r else []
-            with contextlib.suppress(Exception):     # the last good sync, by the app or the ragdoll command
+            with contextlib.suppress(Exception):     # the last good sync, by the app or the raymail command
                 r = self.q("select v from meta where k='last_sync'")
                 self.sync["last"] = int(r[0]["v"]) if r else None
             threading.Thread(target=self.tidy_loop, daemon=True).start()
@@ -2816,7 +2817,7 @@ class Backend:
                     self.clear_error()
                     self.sync["last"] = int(time.time())
                 else:
-                    # the ragdoll command (or one that hangs) has the index: nothing was synced, so
+                    # the raymail command (or one that hangs) has the index: nothing was synced, so
                     # nothing says it was; ask again soon, and say so when it lasts (#53)
                     now = time.time()
                     self.lock_busy = self.lock_busy or now
@@ -2878,7 +2879,7 @@ class Backend:
             try:
                 c = own_db(c)
                 with R.file_lock("bodies", wait=False) as got:
-                    if got:                     # else the ragdoll command is at it
+                    if got:                     # else the raymail command is at it
                         self.fetch_bodies_now(c)
             except BaseException as e:          # noqa: B036 - R.imap() dies with SystemExit; the next pass tries again
                 print("mail text download stopped: %s" % friendly(e), file=sys.stderr)
@@ -2999,7 +3000,7 @@ class Backend:
         and from "Check for updates". A quiet check says nothing when it fails; a manual one says so."""
         try:
             if FROZEN:
-                req = urllib.request.Request(RELEASES_API, headers={"User-Agent": "ragdoll-mail",
+                req = urllib.request.Request(RELEASES_API, headers={"User-Agent": "raymail",
                                                                     "Accept": "application/vnd.github+json"})
                 with urllib.request.urlopen(req, timeout=15, context=R.tls_context()) as f:
                     d = json.load(f)
@@ -3031,7 +3032,7 @@ class Backend:
                 else:
                     R.maybe_check_later()
                 latest = R.update_waiting()
-                self.update = ({"version": latest.get("version"), "command": "ragdoll update"}
+                self.update = ({"version": latest.get("version"), "command": "raymail update"}
                                if latest else None)
             self.update_at = time.time()
         except Exception as e:      # noqa: BLE001 - offline, rate limit, a bad answer: try again later
@@ -3082,7 +3083,7 @@ class Backend:
         try:
             v = re.sub(r"[^0-9A-Za-z.-]", "", up["version"])
             mac = sys.platform == "darwin"
-            dest = os.path.join(self.update_dir(), "ragdoll-mail-%s%s" % (v, ".dmg" if mac else "-setup.exe"))
+            dest = os.path.join(self.update_dir(), "raymail-%s%s" % (v, ".dmg" if mac else "-setup.exe"))
             up.update(step="downloading", done=0, total=self.update_setup["size"])
             self.bump()
             shown = [0.0]
@@ -3095,10 +3096,10 @@ class Backend:
             download_setup(self.update_setup, dest, progress)
             if mac:
                 try:
-                    dest = mac_stage(dest, up["version"], os.path.join(self.update_dir(), "ragdoll-mail-%s" % v))
+                    dest = mac_stage(dest, up["version"], os.path.join(self.update_dir(), "raymail-%s" % v))
                 finally:
                     with contextlib.suppress(OSError):
-                        os.remove(os.path.join(self.update_dir(), "ragdoll-mail-%s.dmg" % v))
+                        os.remove(os.path.join(self.update_dir(), "raymail-%s.dmg" % v))
             self.update_file = dest
             up["step"] = "ready"
             return {"update": up}
@@ -3179,9 +3180,9 @@ class Backend:
         with contextlib.suppress(OSError):
             for n in os.listdir(d):
                 p = os.path.join(d, n)
-                if n.startswith("ragdoll-mail-") and os.path.isdir(p) and not os.path.islink(p):
+                if n.startswith("raymail-") and os.path.isdir(p) and not os.path.islink(p):
                     shutil.rmtree(p, ignore_errors=True)
-                elif n == "note.json" or (n.startswith("ragdoll-mail-") and n.endswith((".exe", ".dmg"))):
+                elif n == "note.json" or (n.startswith("raymail-") and n.endswith((".exe", ".dmg"))):
                     with contextlib.suppress(OSError):
                         os.remove(p)
         return {}
@@ -3297,8 +3298,6 @@ class Backend:
         # one change at a time, each on top of the one before: two at once lost the language (#61)
         with self.preflock:
             p = self.change_prefs(a)
-        if a.get("icon") in APP_ICONS:
-            set_app_icon(a["icon"])
         return p
 
     def change_prefs(self, a):
@@ -3319,8 +3318,6 @@ class Backend:
             p["undo"] = a["undo"]
         if a.get("font") in FONTS:
             p["font"] = a["font"]
-        if a.get("icon") in APP_ICONS:
-            p["icon"] = a["icon"]
         if a.get("font_size") in FONT_SIZES:
             p["font_size"] = a["font_size"]
         if a.get("text_size") in TEXT_SIZES:
@@ -3468,7 +3465,7 @@ class Backend:
         return {}
 
     def api_demo_ask(self, a):
-        """In the demo only: what an agent's `ragdoll draft --reply` and `ragdoll open` do, for the tour video:
+        """In the demo only: what an agent's `raymail draft --reply` and `raymail open` do, for the tour video:
         a reply draft is saved and, unless a["open"] is false, the app is asked to open it."""
         if not self.demo:
             fail("only in the demo")
@@ -4629,7 +4626,7 @@ class Backend:
 
     # ---- signatures: a list in the config, each with a name, and one default for new mail and one for
     # replies and forwards. Before there was a list, the one signature file is the list's only entry.
-    # The file stays the default for new mail, so the ragdoll command goes on using it.
+    # The file stays the default for new mail, so the raymail command goes on using it.
 
     def signatures(self):
         """[{id, name, html}]"""
@@ -5204,7 +5201,7 @@ class Backend:
     @contextlib.contextmanager
     def sched_edit(self):
         """The list to change in place; saved when it changed. Locked for this app's threads and for
-        other processes (the ragdoll command, a second copy of the app) alike, and only for as long as
+        other processes (the raymail command, a second copy of the app) alike, and only for as long as
         the list changes: never while a mail is going out."""
         with self.schedlock, R.file_lock("sched", True):
             items = self.sched_list()
@@ -5378,7 +5375,7 @@ class Backend:
     def upload(self, name, data):
         return self.keep_file(name or "file", data)
 
-    # ---- hand-offs from ragdoll in a terminal or an agent (ragdoll open, a new draft)
+    # ---- hand-offs from raymail in a terminal or an agent (raymail open, a new draft)
 
     def asks_loop(self):
         while not self.stopping.is_set():
@@ -5417,11 +5414,11 @@ class Backend:
             bring_front()
         poke_page()
 
-    # ---- the ragdoll command
+    # ---- the raymail command
 
     def api_cli_state(self, a):
-        launcher = os.path.join(os.environ.get("LOCALAPPDATA", ""), "ragdoll-mail", "bin", "ragdoll.cmd") \
-            if sys.platform == "win32" else os.path.expanduser("~/.local/bin/ragdoll")
+        launcher = os.path.join(os.environ.get("LOCALAPPDATA", ""), "raymail", "bin", "raymail.cmd") \
+            if sys.platform == "win32" else os.path.expanduser("~/.local/bin/raymail")
         return {"installed": os.path.exists(launcher), "launcher": launcher}
 
     def api_install_cli(self, a):
@@ -5617,7 +5614,7 @@ class Backend:
     # ---- demo
 
     def make_demo(self):
-        home = tempfile.mkdtemp(prefix="ragdoll-demo-")
+        home = tempfile.mkdtemp(prefix="raymail-demo-")
         self.demo_uids = {}
         atexit.register(shutil.rmtree, home, True)
         d = json.loads(json.dumps(R.DEFAULTS))
@@ -5715,7 +5712,7 @@ SEARCH_DAYS, search_day = R.SEARCH_DAYS, R.search_day     # the search box's dat
 
 
 def app_problems(msg, reply):
-    """ragdoll's pre-send check, worded for the app (no CLI flags; no table-layout rules)."""
+    """raymail's pre-send check, worded for the app (no CLI flags; no table-layout rules)."""
     out = []
     for p in R.check_message(msg, reply, blanks_ok=False, required_cc=False, attach_ok=False):
         if "table" in p or "no quoted history" in p or "signature" in p:
@@ -5982,13 +5979,13 @@ def mac_notice_delegate(UN):
     import objc
     from Foundation import NSObject
 
-    class RagdollNotices(NSObject, protocols=[objc.protocolNamed("UNUserNotificationCenterDelegate")]):
+    class RaymailNotices(NSObject, protocols=[objc.protocolNamed("UNUserNotificationCenterDelegate")]):
         def userNotificationCenter_willPresentNotification_withCompletionHandler_(self, center, note, done):
             done(UN.UNNotificationPresentationOptionBanner | UN.UNNotificationPresentationOptionList)
-    return RagdollNotices.alloc().init()
+    return RaymailNotices.alloc().init()
 
 
-# ---- new-mail sounds: Ragdoll Mail's own, made here from a few sine waves (no sound files, nothing from outside).
+# ---- new-mail sounds: Raymail's own, made here from a few sine waves (no sound files, nothing from outside).
 # A note is (start s, Hz, loudness, timbre[, glide]); a timbre is its partials, (times the note's pitch, share,
 # how fast it fades, per second). A glide (from, seconds) starts the note at that share of its pitch and slides up.
 FELT = ((1, 1.0, 5.5), (2, 0.22, 9), (3, 0.06, 14))                        # a soft mallet on a wooden bar
@@ -5997,13 +5994,13 @@ BELL = ((1, 1.0, 9), (2.0, 0.4, 14), (2.76, 0.35, 18), (5.4, 0.18, 26))    # a s
 GLASS = ((1, 1.0, 2.6), (1.002, 0.6, 2.6), (2.32, 0.18, 5), (4.25, 0.06, 9))  # two near pitches shimmer, like glass
 DROP = ((1, 1.0, 20), (2, 0.05, 30))
 SOUNDS = {      # name: (notes, length s, attack s, peak); the order is Settings' order
-    "ragdoll": (((0, 880.0, 0.8, FELT), (0.13, 1318.5, 1.0, FELT)), 1.0, 0.004, 0.5),
+    "raymail": (((0, 880.0, 0.8, FELT), (0.13, 1318.5, 1.0, FELT)), 1.0, 0.004, 0.5),
     "bell": (((0, 1568.0, 1.0, BELL), (0.085, 1615.0, 0.7, BELL)), 0.7, 0.0015, 0.4),
     "drop": (((0, 1250.0, 1.0, DROP, (0.45, 0.05)), (0.14, 1650.0, 0.8, DROP, (0.45, 0.05))), 0.45, 0.003, 0.5),
     "kalimba": (((0, 587.33, 0.8, TINE), (0.1, 739.99, 0.85, TINE), (0.2, 880.0, 1.0, TINE)), 1.1, 0.003, 0.5),
     "glass": (((0, 1318.5, 1.0, GLASS),), 1.5, 0.003, 0.38),
 }
-SOUND_DEFAULT = "ragdoll"
+SOUND_DEFAULT = "raymail"
 SOUND_RATE = 44100
 _SOUND_WAV = {}
 
@@ -6086,7 +6083,7 @@ def play_sound(name):
             ([p] for p in ("paplay", "pw-play", "aplay") if shutil.which(p)), None)
         if not player:
             return
-        path = os.path.join(tempfile.gettempdir(), "ragdoll-mail-%s.wav" % name)
+        path = os.path.join(tempfile.gettempdir(), "raymail-%s.wav" % name)
         if not os.path.exists(path) or os.path.getsize(path) != len(data):
             with open(path + ".part", "wb") as f:
                 f.write(data)
@@ -6117,7 +6114,7 @@ def system_notice(title, body):
         pass
 
 
-WIN_APP_ID = "io.github.erict16.ragdoll-mail"     # the Mac app's bundle id: Windows shows notices under it
+WIN_APP_ID = "io.github.erict16.raymail"     # the Mac app's bundle id: Windows shows notices under it
 _WIN_TOASTS = []        # the last notices shown: kept, so a click on one still reaches bring_front
 
 
@@ -6134,11 +6131,11 @@ def win_app_id():
     """Windows shows a notice under the name and icon of the id it is sent with. An app not installed from
     the Store gives them in the registry, under the current user (no admin needed). The icon is copied out of
     the app: a one-file .exe unpacks into a new temporary folder each time it starts. Windows keeps the picture
-    it once read from a path, so each picture gets a name of its own (from its bytes): a new pick, or a new
-    picture of the same pick, is a new path; the old copies go."""
+    it once read from a path, so each picture gets a name of its own (from its bytes): a new picture is a new
+    path; the old copies go."""
     import winreg
-    folder = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "ragdoll-mail")
-    src = os.path.join(STATIC, APP_ICONS.get(picked_icon(), APP_ICON)[0])     # the icon they picked
+    folder = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "raymail")
+    src = os.path.join(STATIC, APP_ICON[0])
     icon = None
     with contextlib.suppress(OSError):
         with open(src, "rb") as f:
@@ -6172,10 +6169,10 @@ def win_notice(title, body):
     except ImportError:
         script = ("$t=[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime];"
                   "$x=[Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime]::new();"
-                  "$x.LoadXml($env:RAGDOLL_TOAST);"
-                  "$t::CreateToastNotifier($env:RAGDOLL_APP_ID).Show([Windows.UI.Notifications.ToastNotification]::new($x))")
+                  "$x.LoadXml($env:RAYMAIL_TOAST);"
+                  "$t::CreateToastNotifier($env:RAYMAIL_APP_ID).Show([Windows.UI.Notifications.ToastNotification]::new($x))")
         subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], timeout=20, capture_output=True,
-                       env=dict(os.environ, RAGDOLL_TOAST=xml, RAGDOLL_APP_ID=WIN_APP_ID), creationflags=0x08000000)
+                       env=dict(os.environ, RAYMAIL_TOAST=xml, RAYMAIL_APP_ID=WIN_APP_ID), creationflags=0x08000000)
         return
     doc = XmlDocument()
     doc.load_xml(xml)
@@ -6201,7 +6198,7 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
 def make_handler(backend, token):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
-        server_version = "ragdoll"
+        server_version = "raymail"
 
         def log_message(self, *args):
             pass
@@ -6322,10 +6319,10 @@ def window_closing():
     held, active = b.send_state()
     if held and WINDOW.asked == 0:
         WINDOW.asked = 1
-        page_call("window.ragdollClosing && window.ragdollClosing()")
+        page_call("window.raymailClosing && window.raymailClosing()")
         return False
     if held and WINDOW.asked == 2:          # the page answers: it shows its question (again)
-        page_call("window.ragdollClosing && window.ragdollClosing()")
+        page_call("window.raymailClosing && window.raymailClosing()")
         return False
     # (asked before and the page never showed its question: it can't answer, so what it holds goes now)
     if held or active:
@@ -6397,13 +6394,13 @@ def drag_out(path):
     except ImportError:
         return False
     if _DRAG.source is None:
-        class RagdollDragSource(NSObject, protocols=[objc.protocolNamed("NSDraggingSource")]):
+        class RaymailDragSource(NSObject, protocols=[objc.protocolNamed("NSDraggingSource")]):
             def draggingSession_sourceOperationMaskForDraggingContext_(self, session, context):
                 return drag_mask(context)
 
             def draggingSession_endedAtPoint_operation_(self, session, point, operation):
                 drag_ended()
-        _DRAG.source = RagdollDragSource.alloc().init()
+        _DRAG.source = RaymailDragSource.alloc().init()
     done, ok = threading.Event(), []
 
     def go():
@@ -6436,7 +6433,7 @@ def poke_page():
             # run_js hands the line to the page as it is; evaluate_js wraps it in eval(), which the
             # page's Content-Security-Policy (script-src 'self') refuses
             run = getattr(WINDOW.w, "run_js", None) or WINDOW.w.evaluate_js
-            run("window.ragdollPoll && window.ragdollPoll()")
+            run("window.raymailPoll && window.raymailPoll()")
 
 
 def dock_badge(n):
@@ -6483,7 +6480,7 @@ def mac_full_frame_rate():
         import webview.platforms.cocoa as cocoa
         feat = next((f for f in WebKit.WKPreferences._features()
                      if f.key() == "PreferPageRenderingUpdatesNear60FPSEnabled"), None)
-        if feat is None or getattr(cocoa.WebKit, "_ragdoll", False):
+        if feat is None or getattr(cocoa.WebKit, "_raymail", False):
             return
 
         class Config:
@@ -6498,7 +6495,7 @@ def mac_full_frame_rate():
                 return c
 
         class Kit:
-            _ragdoll = True
+            _raymail = True
             WKWebViewConfiguration = Config
 
             def __getattr__(self, name):
@@ -6526,7 +6523,7 @@ def mac_titlebar(window):
         w.setTitleVisibility_(AppKit.NSWindowTitleHidden)
         w.setMovableByWindowBackground_(False)
         if w.toolbar() is None:
-            bar = AppKit.NSToolbar.alloc().initWithIdentifier_("ragdoll-mail")
+            bar = AppKit.NSToolbar.alloc().initWithIdentifier_("raymail")
             bar.setShowsBaselineSeparator_(False)
             w.setToolbar_(bar)
             w.setToolbarStyle_(AppKit.NSWindowToolbarStyleUnified)
@@ -6633,32 +6630,20 @@ def win_do(what):
     return {"max": bool(u32.IsZoomed(hwnd)), "frameless": WINDOW.frameless}
 
 
-# the app icons people pick from (Settings, Appearance, #88): the file for the page, the Mac and Windows
-# (packaging/make_icons.py makes the Windows ones). Classic is the one the app file itself is built with.
-APP_ICONS = {"classic": ("logo.png", "logo-mac.png", "logo.ico"),
-             "painted": ("logo-painted.png", "logo-painted-mac.png", "logo-painted.ico"),
-             "ginger": ("logo-ginger.png", "logo-ginger-mac.png", "logo-ginger.ico")}
-APP_ICON = APP_ICONS["classic"]     # also for a pick the app no longer has (Grey, until 0.14.0)
+# the app icon: the file for the page, the Mac and Windows (packaging/make_icons.py makes the Windows one)
+APP_ICON = ("logo.png", "logo-mac.png", "logo.ico")
 
 
-def picked_icon():
-    """The app icon the person picked, "classic" until they pick another."""
-    p = WINDOW.backend.prefs().get("icon") if WINDOW.backend else None
-    return p if p in APP_ICONS else "classic"
-
-
-def app_icon_file(name=None):
+def app_icon_file():
     """The icon file this system shows for the window, the taskbar or the Dock."""
-    page, mac, ico = APP_ICONS.get(name or picked_icon()) or APP_ICON
+    page, mac, ico = APP_ICON
     f = os.path.join(STATIC, mac if sys.platform == "darwin" else ico if sys.platform == "win32" else page)
     return f if os.path.exists(f) else None
 
 
-def set_app_icon(name=None):
-    """Show the picked icon now: the Dock on a Mac, the window and its taskbar button on Windows. The icon of the
-    app file itself (Finder, Explorer) stays the one it was built with."""
-    name = name if name in APP_ICONS else picked_icon()
-    f = app_icon_file(name)
+def set_app_icon():
+    """Show the app icon: the Dock on a Mac, the window and its taskbar button on Windows."""
+    f = app_icon_file()
     if not f or WINDOW.w is None:
         return
     try:
@@ -6679,9 +6664,9 @@ def set_app_icon(name=None):
                 if h:
                     u32.SendMessageW(WINDOW.hwnd, 0x0080, which, h)    # WM_SETICON
             # The copy Setup installed carries the id of its Start menu shortcut (run_window). Its taskbar button
-            # shows that shortcut's icon, not the window's: the shortcuts take the picked icon too ("" is the
-            # app file's own, as Setup made them), and the taskbar is made to look again.
-            if setup_installed() and win_shortcut_icons("" if name == "classic" else f):
+            # shows that shortcut's icon, not the window's: a shortcut an older copy gave a picked cat icon goes
+            # back to the app file's own ("" is the app file's own, as Setup made them), and the taskbar looks again.
+            if setup_installed() and win_shortcut_icons(""):
                 win_taskbar_refresh(WINDOW.hwnd)
     except Exception:       # noqa: BLE001 - the icon stays as it was
         traceback.print_exc(file=sys.stderr)
@@ -7059,14 +7044,14 @@ def run_window(url, home):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="ragdoll app", description="ragdoll-mail desktop app")
+    ap = argparse.ArgumentParser(prog="raymail app", description="raymail desktop app")
     ap.add_argument("--demo", action="store_true", help="a made-up mailbox; no account needed")
     ap.add_argument("--demo-lang", choices=sorted(DEMO_SETS), help="the demo mailbox in English or Chinese "
                     "(default: the system's language)")
     ap.add_argument("--browser", action="store_true", help="open in the default browser, not a window")
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--no-open", action="store_true", help=argparse.SUPPRESS)
-    ap.add_argument("--version", action="version", version="ragdoll-mail " + __version__)
+    ap.add_argument("--version", action="version", version="raymail " + __version__)
     a = ap.parse_args(argv)
     # a plain kill still closes the mailbox and removes the demo's temp folder
     with contextlib.suppress(ValueError, OSError):
@@ -7078,14 +7063,14 @@ def main(argv=None):
         instance = one_instance()
         if instance is None:
             ask_show()
-            print("Ragdoll Mail is already open; it was brought to the front.", file=sys.stderr)
+            print("Raymail is already open; it was brought to the front.", file=sys.stderr)
             return 0
     try:
         backend = Backend(demo=a.demo, demo_lang=demo_lang(a.demo_lang) if a.demo else "en")
     except R.IndexTooNew as e:
         return too_new(str(e), a.browser)
     WINDOW.backend = backend                # the window keeps its size and place in the prefs
-    token = os.environ.get("RAGDOLL_APP_TOKEN") or secrets.token_urlsafe(24)
+    token = os.environ.get("RAYMAIL_APP_TOKEN") or secrets.token_urlsafe(24)
     srv = Server(("127.0.0.1", a.port), make_handler(backend, token))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = "http://127.0.0.1:%d/#t=%s" % (srv.server_address[1], token)
@@ -7103,7 +7088,7 @@ def main(argv=None):
             if use_window:
                 run_window(url, R.CFG.home)
             else:
-                print("ragdoll-mail is running at http://127.0.0.1:%d  (Ctrl+C stops it)" % srv.server_address[1])
+                print("raymail is running at http://127.0.0.1:%d  (Ctrl+C stops it)" % srv.server_address[1])
                 if not a.no_open:
                     webbrowser.open(url)
                 while True:
@@ -7118,10 +7103,10 @@ def main(argv=None):
 
 
 def too_new(text, browser=False):
-    """This app is older than the ragdoll that last wrote the index: say so, and how to update."""
+    """This app is older than the raymail that last wrote the index: say so, and how to update."""
     print(text, file=sys.stderr)
     page = ("<!doctype html><meta charset=utf-8><body style='font:15px -apple-system,Segoe UI,sans-serif;"
-            "padding:40px;line-height:1.6'><h2 style='font-weight:500'>Please update Ragdoll Mail</h2>"
+            "padding:40px;line-height:1.6'><h2 style='font-weight:500'>Please update Raymail</h2>"
             "<p>%s</p>" % htmlmod.escape(text))
     if browser:
         return 1
@@ -7135,6 +7120,6 @@ def too_new(text, browser=False):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["cli"]:       # the built app is also the ragdoll command: <app> cli search ...
+    if sys.argv[1:2] == ["cli"]:       # the built app is also the raymail command: <app> cli search ...
         sys.exit(R.main(sys.argv[2:]))
     sys.exit(main())

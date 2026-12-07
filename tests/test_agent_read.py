@@ -3,10 +3,10 @@ import contextlib, io, json, os, shutil, sys, tempfile, unittest, unittest.mock
 
 sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import ragdoll  # noqa: E402
-from test_ragdoll import FakeIMAP  # noqa: E402     (also sets the test config)
+import raymail  # noqa: E402
+from test_raymail import FakeIMAP  # noqa: E402     (also sets the test config)
 
-SENT = ragdoll.CFG.folders["sent"]
+SENT = raymail.CFG.folders["sent"]
 
 
 def mail(msgid, subject, body, html=False, irt="", att=None):
@@ -48,7 +48,7 @@ class Server(FakeIMAP):
 
     def uid(self, cmd, *args):
         self.calls.append(("uid", cmd) + args)
-        folder = next((f for f in ("INBOX", SENT) if ragdoll.q(f) == self.sel), None)
+        folder = next((f for f in ("INBOX", SENT) if raymail.q(f) == self.sel), None)
         raw = self.mails.get((folder, int(args[0])))
         if cmd == "FETCH" and args[1] == "(BODY.PEEK[])" and raw:
             return "OK", [(b"1 (UID %s BODY[] {%d}" % (args[0].encode(), len(raw)), raw), b")"]
@@ -57,29 +57,29 @@ class Server(FakeIMAP):
 
 class ThreadFull(unittest.TestCase):
     def setUp(self):
-        self.old_dir, self.old_imap = ragdoll.CFG.d["data_dir"], ragdoll.imap
-        ragdoll.CFG.d["data_dir"] = tempfile.mkdtemp()
-        self.c = ragdoll.db()
+        self.old_dir, self.old_imap = raymail.CFG.d["data_dir"], raymail.imap
+        raymail.CFG.d["data_dir"] = tempfile.mkdtemp()
+        self.c = raymail.db()
         self.server = Server({("INBOX", 3): THIRD})
         self.connections = 0
 
         def connect(*a, **kw):
             self.connections += 1
             return self.server
-        ragdoll.imap = connect
+        raymail.imap = connect
         self.add("INBOX", 1, "<t1@x>", "", "Order 12", 1, atts="po.pdf", body="Order 12 Dear Eric")
         self.add(SENT, 2, "<t2@x>", "<t1@x>", "Re: Order 12", 2, body="Noted.")
         self.add("INBOX", 3, "<t3@x>", "<t2@x>", "Re: Order 12", 3, body="Thanks, see you. (indexed)")
         self.add("INBOX", 9, "<other@x>", "", "Something else", 4)
         self.c.commit()
-        ragdoll.cache_put(ragdoll.cache_path("INBOX", 1, 1), FIRST)
-        ragdoll.cache_put(ragdoll.cache_path(SENT, 1, 2), SECOND)
+        raymail.cache_put(raymail.cache_path("INBOX", 1, 1), FIRST)
+        raymail.cache_put(raymail.cache_path(SENT, 1, 2), SECOND)
 
     def tearDown(self):
         self.c.close()
-        ragdoll.imap = self.old_imap
-        shutil.rmtree(ragdoll.CFG.d["data_dir"], ignore_errors=True)
-        ragdoll.CFG.d["data_dir"] = self.old_dir
+        raymail.imap = self.old_imap
+        shutil.rmtree(raymail.CFG.d["data_dir"], ignore_errors=True)
+        raymail.CFG.d["data_dir"] = self.old_dir
 
     def add(self, folder, uid, msgid, irt, subject, ts, atts="", body=""):
         self.c.execute("insert into msgs(folder,uidv,uid,msgid,irt,refs,ts,frm,to_,cc,subject,atts,body,seen,"
@@ -90,7 +90,7 @@ class ThreadFull(unittest.TestCase):
     def run_cmd(self, *argv):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-            a = ragdoll.parser().parse_args(list(argv) + ["--no-sync"])
+            a = raymail.parser().parse_args(list(argv) + ["--no-sync"])
             a.fn(a)
         return out.getvalue()
 
@@ -117,12 +117,12 @@ class ThreadFull(unittest.TestCase):
         self.full()
         self.assertEqual(self.connections, 1)
         self.assertEqual(self.fetched(), ["3"])                       # the two cached mails are not asked for
-        self.assertEqual(ragdoll.cache_get(ragdoll.cache_path("INBOX", 1, 3)), THIRD)    # kept for next time
+        self.assertEqual(raymail.cache_get(raymail.cache_path("INBOX", 1, 3)), THIRD)    # kept for next time
         self.full()
         self.assertEqual(self.connections, 1)                         # all in the cache now: no server
 
     def test_many_missing_mails_share_one_connection(self):
-        for path in (ragdoll.cache_path("INBOX", 1, 1), ragdoll.cache_path(SENT, 1, 2)):
+        for path in (raymail.cache_path("INBOX", 1, 1), raymail.cache_path(SENT, 1, 2)):
             os.remove(path)
         self.server.mails.update({("INBOX", 1): FIRST, (SENT, 2): SECOND})
         got = self.full()
@@ -167,7 +167,7 @@ class ThreadFull(unittest.TestCase):
     def test_server_out_of_reach_falls_back_to_the_index(self):
         def offline(*a, **kw):
             raise OSError("network is unreachable")
-        ragdoll.imap = offline
+        raymail.imap = offline
         got = self.full()
         self.assertEqual(got[2]["text"], "Thanks, see you. (indexed)")
         self.assertIn("could not be reached", got[2]["note"])
@@ -181,10 +181,10 @@ class ThreadFull(unittest.TestCase):
 
     def test_light_copy_of_a_big_mail_is_used(self):
         light = FIRST.replace(b"QUFB" * 700, b"").replace(
-            b'filename="po.pdf"\r\n', b'filename="po.pdf"\r\nX-Ragdoll-Part: 2\r\nX-Ragdoll-Size: 5000000\r\n')
-        os.remove(ragdoll.cache_path("INBOX", 1, 1))
-        ragdoll.cache_put(ragdoll.light_path("INBOX", 1, 1), light)
-        ragdoll.cache_put(ragdoll.cache_path("INBOX", 1, 3), THIRD)
+            b'filename="po.pdf"\r\n', b'filename="po.pdf"\r\nX-Raymail-Part: 2\r\nX-Raymail-Size: 5000000\r\n')
+        os.remove(raymail.cache_path("INBOX", 1, 1))
+        raymail.cache_put(raymail.light_path("INBOX", 1, 1), light)
+        raymail.cache_put(raymail.cache_path("INBOX", 1, 3), THIRD)
         got = self.full()
         self.assertEqual(self.connections, 0)
         self.assertEqual(got[0]["attachments"][0]["kb"], 5000000 // 1024)
@@ -192,10 +192,10 @@ class ThreadFull(unittest.TestCase):
     def test_plain_thread_is_unchanged(self):
         def no_server(*a, **kw):
             raise AssertionError("plain thread must not connect")
-        ragdoll.imap = no_server
+        raymail.imap = no_server
         got = json.loads(self.run_cmd("thread", "inbox:3", "--json"))
-        rows = ragdoll.thread_rows(self.c, self.c.execute("select * from msgs where uid=3").fetchone())
-        self.assertEqual(got, [ragdoll.row_out(r) for r in rows])
+        rows = raymail.thread_rows(self.c, self.c.execute("select * from msgs where uid=3").fetchone())
+        self.assertEqual(got, [raymail.row_out(r) for r in rows])
         self.assertEqual(got[0]["attachments"], ["po.pdf"])
         out = self.run_cmd("thread", "inbox:3")
         self.assertIn("   [po.pdf]\n   Order 12 Dear Eric\n", out)
@@ -210,22 +210,22 @@ class ThreadFull(unittest.TestCase):
 
 class ReadMarkdown(unittest.TestCase):
     def setUp(self):
-        self.old_dir = ragdoll.CFG.d["data_dir"]
-        ragdoll.CFG.d["data_dir"] = tempfile.mkdtemp()
-        c = ragdoll.db()
+        self.old_dir = raymail.CFG.d["data_dir"]
+        raymail.CFG.d["data_dir"] = tempfile.mkdtemp()
+        c = raymail.db()
         c.execute("insert into msgs(folder,uidv,uid,msgid,subject) values('INBOX',1,1,'<t1@x>','Order 12')")
         c.commit()
         c.close()
-        ragdoll.cache_put(ragdoll.cache_path("INBOX", 1, 1), FIRST)
+        raymail.cache_put(raymail.cache_path("INBOX", 1, 1), FIRST)
 
     def tearDown(self):
-        shutil.rmtree(ragdoll.CFG.d["data_dir"], ignore_errors=True)
-        ragdoll.CFG.d["data_dir"] = self.old_dir
+        shutil.rmtree(raymail.CFG.d["data_dir"], ignore_errors=True)
+        raymail.CFG.d["data_dir"] = self.old_dir
 
     def read(self, *argv):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            a = ragdoll.parser().parse_args(["read", "inbox:1"] + list(argv))
+            a = raymail.parser().parse_args(["read", "inbox:1"] + list(argv))
             a.fn(a)
         return out.getvalue()
 
@@ -240,14 +240,14 @@ class ReadMarkdown(unittest.TestCase):
 
     def test_read_without_markdown_is_unchanged(self):
         d = json.loads(self.read("--json"))
-        self.assertEqual(d["text"], ragdoll.html_to_text(ORDER_HTML))
+        self.assertEqual(d["text"], raymail.html_to_text(ORDER_HTML))
         self.assertNotIn("|", d["text"])
         self.assertEqual(list(d), ["id", "date", "from", "to", "cc", "subject", "message_id", "attachments",
                                    "big_attachments", "text"])
 
 
 class HtmlToMarkdown(unittest.TestCase):
-    md = staticmethod(ragdoll.html_to_markdown)
+    md = staticmethod(raymail.html_to_markdown)
 
     def test_headings_emphasis_links(self):
         self.assertEqual(self.md("<h1>Title</h1><p><strong>bold</strong> and <em>soft</em> <i> </i>x</p>"),
@@ -284,15 +284,15 @@ class HtmlToMarkdown(unittest.TestCase):
                   "<a href='https://x.example'>open", "</table></td></a>", "", None, "<" * 5000):
             self.assertIsInstance(self.md(h), str)
         self.assertEqual(self.md("<table><tr><td>a<td>b<tr><td>1<td>2"), "| a | b |\n| --- | --- |\n| 1 | 2 |")
-        with unittest.mock.patch.object(ragdoll, "_markdown", side_effect=ValueError("odd")):
+        with unittest.mock.patch.object(raymail, "_markdown", side_effect=ValueError("odd")):
             self.assertEqual(self.md("<div>a</div><div>b</div>"), "a\nb")     # html_to_text instead
 
     def test_new_text_finds_a_bold_quote_header(self):
         md = self.md("<div>Noted.</div><div><b>From:</b> Jane &lt;jane@x.com&gt;<br><b>Sent:</b> Monday<br>"
                      "<b>To:</b> me<br><b>Subject:</b> PO</div><div>old</div>")
         self.assertIn("**From:** Jane", md)
-        self.assertEqual(ragdoll.md_new_text(md), "Noted.")
-        self.assertEqual(ragdoll.md_new_text("> just a quote"), "> just a quote")
+        self.assertEqual(raymail.md_new_text(md), "Noted.")
+        self.assertEqual(raymail.md_new_text("> just a quote"), "> just a quote")
 
 
 if __name__ == "__main__":

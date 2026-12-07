@@ -1,4 +1,4 @@
-/* ragdoll-mail: one quiet look, light and dark. Grey everywhere; the logo's teal marks the one main action. */
+/* raymail: one quiet look, light and dark. Grey everywhere; the logo's indigo-violet marks the one main action. */
 :root {
   --bg: #ffffff;
   --side: #f9f9f8;
@@ -15,17 +15,17 @@
   --mark: #bcbcc1;          /* the list's replied / forwarded arrows: a shade softer than the text */
   --star: #7e7e83;
   --star-on: #3d3d40;       /* on a selected row */
-  --dot: #3f8784;
-  --accent: #2f7671;
-  --accent-hover: #286864;
+  --dot: #6d52f6;
+  --accent: #5b3df5;
+  --accent-hover: #4b2ee0;
   --accent-text: #ffffff;
-  --accent-ink: #2f7671;
+  --accent-ink: #5b3df5;
   --danger: #c4372c;
   --warn-bg: #fbf3e6;
   --warn-text: #8a5a12;
   --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 28px rgba(0,0,0,.10);
   --shadow-lg: 0 2px 6px rgba(0,0,0,.05), 0 24px 64px rgba(0,0,0,.18);
-  --focus: rgba(47, 118, 113, .2);
+  --focus: rgba(91, 61, 245, .20);
   --ease: cubic-bezier(.2, .8, .2, 1);
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
           "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
@@ -50,17 +50,17 @@
   --mark: #5a5a5a;
   --star: #969696;
   --star-on: #c8c8c8;
-  --dot: #62aca8;
-  --accent: #3a8580;
-  --accent-hover: #44918c;
+  --dot: #9d85ff;
+  --accent: #7c5cff;
+  --accent-hover: #8c70ff;
   --accent-text: #ffffff;
-  --accent-ink: #6bb5b0;
+  --accent-ink: #a994ff;
   --danger: #ef6b5f;
   --warn-bg: #2f2718;
   --warn-text: #e3b366;
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.45);
   --shadow-lg: 0 2px 6px rgba(0,0,0,.3), 0 24px 64px rgba(0,0,0,.6);
-  --focus: rgba(107, 181, 176, .25);
+  --focus: rgba(124, 92, 255, .28);
   color-scheme: dark;
 }
 
@@ -80,7 +80,7 @@ input, textarea, select { font: inherit; color: inherit; }
 .i.i-wide { width: auto !important; aspect-ratio: 25.3 / 21.8; }
 .i.small { width: 14px; height: 14px; }
 .i.big { width: 20px; height: 20px; }
-::selection { background: rgba(63, 135, 132, .22); }
+::selection { background: color-mix(in srgb, var(--dot) 22%, transparent); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 /* as on the Mac, a scrollbar shows while its box scrolls (app.js marks it .scrolling) and under the pointer,
    darker there, and is gone a moment after; its 10px stays, so nothing shifts */
@@ -242,11 +242,11 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .row.on.on-next { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .row.on + .row.on { border-top-left-radius: 0; border-top-right-radius: 0; }
 .row.on::before, .row.on::after, .row:hover::before, .row:hover::after, .row.on + .row::before, .row:hover + .row::before { opacity: 0; }
-.row .dot { grid-column: 1; grid-row: 1; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); align-self: center; justify-self: center; opacity: 0; transform: scale(.4); transition: opacity .2s, transform .25s var(--ease); }
+.row .dot { grid-column: 1; grid-row: 1; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); align-self: baseline; position: relative; top: -1px; justify-self: center; opacity: 0; transform: scale(.4); transition: opacity .2s, transform .25s var(--ease); }
 .row.unread .dot { opacity: 1; transform: none; }
 .row .who { grid-column: 2; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13.5px; }
 /* a short date (Wed) ends on the same line as a long one: the column is as wide as the hover buttons */
-.row .meta { grid-column: 3; grid-row: 1; justify-self: end; display: flex; align-items: center; gap: 5px; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row .meta { grid-column: 3; grid-row: 1; justify-self: end; align-self: baseline; display: flex; align-items: baseline; gap: 5px; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .row .subj { grid-column: 2 / 4; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 1px; }
 .row.unread .subj { font-weight: 500; }
 .row .snip { grid-column: 2 / 4; color: var(--text-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 1px; }
@@ -265,16 +265,21 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .row .who { grid-row: 1; }
 .row .subj { grid-row: 2; }
 .row .snip { grid-row: 3; }
-.row .mk { grid-column: 1; grid-row: 1; justify-self: center; align-self: center; display: inline-flex; color: var(--mark); }
+.row .mk { grid-column: 1; grid-row: 1; justify-self: center; align-self: baseline; position: relative; top: 1px; display: inline-flex; color: var(--mark); }
 .row .mk svg.arrowshape { fill: currentColor; }    /* replied / forwarded: small solid gray arrows */
 .row .mk .i { width: 12px; height: 12px; }
-/* the line box centre sits a little above the middle of the capitals (and of a Chinese character): the dot and the
-   arrows come down 0.5px, onto that middle. 3px put them on the middle of the small letters, low beside a name */
-.row .dot, .row .mk { margin-top: 1px; }
-/* The Mac's fonts (SF, PingFang) sit the text about 1px higher in its line than Windows' (Segoe UI, YaHei) do, so
-   there the dot, the arrows, the paperclip and the time go up by 1px too (#159; measured in the app's own window) */
-.mac .row .dot, .mac .row .mk { margin-top: -1px; }
-.mac .row .meta > .i, .mac .row .meta > .when { position: relative; top: -1px; }
+/* The marks hang on the baseline of the text beside them (name, subject or snippet), not on the middle of its line.
+   Where the glyphs sit inside a line differs by engine and font (WebKit drew the text about 1px lower than Chromium
+   with the same fonts, and the Mac's fonts sit higher than Windows'), but their height above the baseline does not:
+   so the dot, the arrows, the paperclip and the star land on the capitals' middle in WebKit and WebView2 alike, with
+   no per-platform nudge (#159). A box without text stands with its bottom on the baseline; the offsets are whole
+   pixels and the text lines are whole pixels tall, so every row snaps the same way (measured in WebKit and Edge,
+   1x and 2x, English and Chinese: within 0.5px). The time shares the name's line and sits on its middle. */
+.row .who, .row .subj, .row .snip { align-self: baseline; }
+.row .who { line-height: 20px; }
+.row .subj, .row .snip { line-height: 19px; }
+.row .meta > .i, .row .meta > .flag-ic { position: relative; top: 2px; }
+.row .meta > .when { position: relative; top: -1px; }
 .row.unread .mk-a, .row.has-a .mk-f { grid-row: 2; }
 .row.unread.has-a .mk-f { grid-row: 3; }
 .icon-btn.on { color: var(--text); }
@@ -504,7 +509,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .sheet ul { margin: 12px 0 0; padding: 0 0 0 18px; color: var(--text); user-select: text; }
 .sheet li { margin: 4px 0; }
 .sheet-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
-/* the update window and what's new (#76): the app's icon, one line, what changed as a list with teal ticks,
+/* the update window and what's new (#76): the app's icon, one line, what changed as a list with accent ticks,
    the download's bar under it */
 .upd-head { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .upd-logo { width: 48px; height: 48px; border-radius: 11px; display: block; }
@@ -568,26 +573,17 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .disclose.open .i { transform: rotate(90deg); }
 .sig-edit { min-height: 120px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line-2); outline: 0; user-select: text; background: var(--bg); line-height: 1.5; }
 /* a segmented control: 2px padding + 1px border = 3px around the picked item, so its corners are 9 - 3 = 6px.
-   The picked item is drawn by a thumb (app.js segmented) that slides to the next pick; until it is placed,
-   the button itself carries the same look. The shadow is even all round, so the gap looks the same above and below. */
-/* the app icon picker (Settings, Appearance): four to pick from (#88) */
-.icon-pick { display: flex; flex-wrap: wrap; gap: 10px; }
-.icon-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 88px; padding: 10px 6px 8px; border-radius: 10px;
-  border: 1px solid var(--line); background: var(--raised); color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer;
-  transition: border-color .15s, box-shadow .15s, color .15s; }
-.icon-opt img { width: 56px; height: 56px; border-radius: 13px; -webkit-user-drag: none; }
-.icon-opt:hover { color: var(--text); }
-.icon-opt.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--text); font-weight: 600; }
-.seg { position: relative; display: inline-flex; padding: 2px; border-radius: 9px; background: var(--sunk); border: 1px solid var(--line); width: fit-content; }
-.seg button { position: relative; z-index: 1; height: 28px; padding: 0 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); transition: background-color .18s, color .18s, box-shadow .18s; }
+   The picked item is drawn by a thumb (app.js segmented) that sits inside the picked button and fills it, so it
+   is always on the button's own box (WebKit too, #159); a pick slides it over. The control is its own stack: the
+   sliding thumb passes under every label. The signature list (no thumb) keeps the button's own look. */
+.seg { position: relative; isolation: isolate; display: inline-flex; padding: 2px; border-radius: 9px; background: var(--sunk); border: 1px solid var(--line); width: fit-content; }
+.seg button { position: relative; height: 28px; padding: 0 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); transition: background-color .18s, color .18s, box-shadow .18s; }
+.seg button > :not(.seg-thumb) { position: relative; z-index: 1; }
 .seg button:not(.on):hover { color: var(--text); }
 .seg button.on { background: var(--seg-on); color: var(--text); box-shadow: var(--seg-shadow); }
-.seg-thumb { position: absolute; top: 2px; left: 0; height: 28px; width: var(--seg-w, 0); transform: translateX(var(--seg-x, 0)); border-radius: 6px;
-  background: var(--seg-on); box-shadow: var(--seg-shadow); opacity: 0; pointer-events: none; }
-.seg.seg-ready .seg-thumb { opacity: 1; }
-.seg.seg-ready button.on { background: transparent; box-shadow: none; }
+.seg-thumb { position: absolute; inset: 0; z-index: 0; border-radius: 6px; background: var(--seg-on); box-shadow: var(--seg-shadow); pointer-events: none; }
+.seg.seg-thumbed button.on { background: transparent; box-shadow: none; }
 .sound-pick .seg button { padding: 0 10px; }      /* six choices fit the sheet in every language */
-.seg.seg-slide .seg-thumb { transition: transform .24s var(--ease), width .24s var(--ease); }
 .settings-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .settings { display: grid; grid-template-columns: 188px 1fr; flex: 1; min-height: 0; }
 .settings-nav { padding: 18px 10px; border-right: 1px solid var(--line); background: var(--side); border-radius: 14px 0 0 0; display: flex; flex-direction: column; gap: 2px; }
@@ -866,7 +862,7 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 
 .imgs-bar { flex-wrap: wrap; row-gap: 4px; }
 .imgs-bar .link-btn { white-space: nowrap; }
 .imgs-bar .link-btn + .link-btn { margin-left: 4px; }
-.theming .seg-thumb { transition: transform .24s var(--ease), width .24s var(--ease), background-color .3s ease, box-shadow .3s ease !important; }
+.theming .seg-thumb { transition: background-color .3s ease, box-shadow .3s ease !important; }
 
 
 /* ---- 0.11 group D_SYNC: new rules for this group only ---- */

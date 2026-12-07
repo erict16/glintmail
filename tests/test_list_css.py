@@ -45,8 +45,18 @@ def read(*p):
 
 class ListAndCompose(unittest.TestCase):
     def test_marks_sit_on_the_letters_middle(self):
-        """The unread dot and the reply arrows on the middle of the capitals, not of the small letters."""
-        self.assertEqual(dict(rules()).get(".row .dot, .row .mk", "").strip(), "margin-top: 1px;")
+        """The unread dot and the reply arrows on the middle of the capitals, not of the small letters: hung on the
+        text's baseline, whole-pixel offsets, the same on every platform (#159: no Mac-only nudge)."""
+        r = {}
+        for sel, body in rules():
+            r[sel] = r.get(sel, "") + body
+        for sel in (".row .dot", ".row .mk", ".row .meta"):
+            self.assertIn("align-self: baseline", r.get(sel, ""), sel)
+        self.assertIn("top: -1px", r[".row .dot"])
+        self.assertIn("top: 1px", r[".row .mk"])
+        self.assertIn("align-self: baseline", r.get(".row .who, .row .subj, .row .snip", ""))
+        self.assertIn("line-height: 20px", r.get(".row .who", ""))
+        self.assertFalse([s for s, _ in rules() if s.startswith(".mac .row")])
 
     def test_save_all_sits_on_the_right(self):
         """Save all to Downloads stands at the right edge under the files (Eric, 30th Nov 2026)."""

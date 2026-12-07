@@ -2,7 +2,7 @@
 import os, re, sys, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import ragdoll_app as A  # noqa: E402
+import raymail_app as A  # noqa: E402
 
 APP = os.path.join(os.path.dirname(A.__file__), "app")
 

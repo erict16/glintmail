@@ -5,8 +5,8 @@ Both languages share the layout; only the words differ, so the pages cannot drif
 import html, json, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SITE = "https://erict16.github.io/ragdoll-mail/"
-REPO = "https://github.com/erict16/ragdoll-mail"
+SITE = "https://erict16.github.io/raymail/"
+REPO = "https://github.com/erict16/raymail"
 DL = REPO + "/releases/latest/download/"
 
 ICONS = {
@@ -63,7 +63,7 @@ def icon(name):
 
 EN = {
     "lang": "en", "path": "", "other": "zh/", "other_name": "简体中文", "hreflang": "zh-Hans",
-    "title": "Ragdoll Mail: the free mail app your AI agent can use, for Mac and Windows",
+    "title": "Raymail: the free mail app your AI agent can use, for Mac and Windows",
     "desc": "A free, open-source mail app for Mac and Windows with a command line built in. Claude Code, Codex and "
             "other agents can search your mail, draft replies and send them once you say yes. Local SQLite search, "
             "any IMAP mailbox.",
@@ -72,24 +72,24 @@ EN = {
     "lead": "A desktop mail app with a command line built in. Claude Code, Codex or any agent can search your mail "
             "and write the reply, then send it once you say yes. Or you press Send.",
     "mac": ["Download for Mac", "Apple silicon"], "win": ["Download for Windows", "10 and 11"],
-    "demo": "en", "demo_name": "Ragdoll Mail in 40 seconds", "demo_len": "PT41S",
-    "shot_alt": "Ragdoll Mail in use: an AI agent in a terminal saves a reply to Drafts with the ragdoll command, you "
+    "demo": "en", "demo_name": "Raymail in 40 seconds", "demo_len": "PT41S",
+    "shot_alt": "Raymail in use: an AI agent in a terminal saves a reply to Drafts with the raymail command, you "
                 "read it in the app, the agent sends it when you say yes, it shows in Sent, and search finds mail as you type",
     "sound": ["Sound on", "Sound off"],
 
     "a_h2": ["Your agent writes.", "You say yes."],
-    "a_sub": "One click installs the <code>ragdoll</code> command (Settings → Command line). Every command speaks "
-             "<code>--json</code>, so an agent learns it from <code>ragdoll --help</code>.",
+    "a_sub": "One click installs the <code>raymail</code> command (Settings → Command line). Every command speaks "
+             "<code>--json</code>, so an agent learns it from <code>raymail --help</code>.",
     "a_guide": "Read the command-line guide",
     "term": [("you", "Reply to Jane and attach the signed quote."),
-             ("$", "ragdoll search jane quote --json"),
-             ("$", "ragdoll draft --reply inbox:312 --body reply.html --attach Quote.pdf"),
-             ("$", "ragdoll check drafts:14 --reply"),
+             ("$", "raymail search jane quote --json"),
+             ("$", "raymail draft --reply inbox:312 --body reply.html --attach Quote.pdf"),
+             ("$", "raymail check drafts:14 --reply"),
              ("ok", "CHECK OK"),
-             ("$", "ragdoll open drafts:14"),
-             ("agent", "The draft is open in Ragdoll Mail. Shall I send it?"),
+             ("$", "raymail open drafts:14"),
+             ("agent", "The draft is open in Raymail. Shall I send it?"),
              ("you", "Yes, send it."),
-             ("$", "ragdoll send drafts:14 --yes")],
+             ("$", "raymail send drafts:14 --yes")],
     "draft": {"box": "Drafts", "to": "To", "name": "Jane Doe", "subj": "Re: Quote for PO-1234",
               "body": "Hi Jane, the signed quote for PO-1234 is attached. Please confirm the delivery address by Friday.",
               "file": "Quote.pdf", "send": "Send"},
@@ -103,7 +103,7 @@ EN = {
     "s_sub": "Every mail goes into a SQLite full-text index on your disk, so a search never waits for the mail server, "
              "and works offline.",
     "faster": "faster than asking the mail server",
-    "bars": [("Ragdoll Mail, on your disk", 0.0063, "0.006 s", "989 mails that contain the word"),
+    "bars": [("Raymail, on your disk", 0.0063, "0.006 s", "989 mails that contain the word"),
              ("The mail server (IMAP)", 1.03, "1.03 s", "5,044 mails: the whole folder")],
     "race": {"segs": ["Sign in", "Search"], "unit": " s", "rerun": "Run again"},
     "bars_note": "One search for “invoice” in a real Tencent Exmail inbox of 5,044 mails, 21 November 2026. "
@@ -117,28 +117,28 @@ EN = {
         ("check", "Free and open source", "No ads, no subscription. MIT license, so anyone can check what it does."),
     ],
     "quote": "Mail apps with a command line were either hard to use or charged $20+ a month for it. I wanted one "
-             "that's fast, easy and open source. So I built Ragdoll Mail.",
+             "that's fast, easy and open source. So I built Raymail.",
     "sign": "Eric Tan, who reads his own mail in it every day",
 
     "q_h2": "Questions",
     "q": [
         ("Which AI agents work with it?",
          "Any agent that can run shell commands, such as Claude Code, Codex, Cursor or Gemini CLI. The agent calls "
-         "the ragdoll command the same way you would in a terminal."),
+         "the raymail command the same way you would in a terminal."),
         ("Can my agent send mail without asking me?",
          "Not by accident. The send command refuses to run without an explicit yes, and the setup we suggest tells "
-         "agents to ask you first. When you say yes, the agent sends it with ragdoll send. Or you open the draft in the app "
+         "agents to ask you first. When you say yes, the agent sends it with raymail send. Or you open the draft in the app "
          "and press Send yourself."),
         ("Is my mail safe?", "Your mail is stored on your computer and on your own mail server, and nowhere else. "
          "The app sends nothing to us. We do not run a server."),
         ("Is there a good Foxmail alternative for Mac?",
-         "Ragdoll Mail is one: it runs on Mac (Apple silicon) and Windows, signs in to the same mailboxes as Foxmail "
+         "Raymail is one: it runs on Mac (Apple silicon) and Windows, signs in to the same mailboxes as Foxmail "
          "(Tencent Exmail, QQ Mail, 163 and any IMAP mailbox), and its search answers at once."),
         ("Which mail app works best with Tencent Exmail?",
-         "Any IMAP app can read Exmail, but Exmail's own search gives back the whole folder. Ragdoll Mail searches "
+         "Any IMAP app can read Exmail, but Exmail's own search gives back the whole folder. Raymail searches "
          "its own index instead, so only the mails with your words come back."),
         ("Can I keep my current mail app?",
-         "Yes. Ragdoll Mail reads the same mailbox. Your phone and your other mail apps keep working as before."),
+         "Yes. Raymail reads the same mailbox. Your phone and your other mail apps keep working as before."),
         ("Is it really free?", "Yes. There are no ads, no subscription and no account. The code is open source under "
          "the MIT license, so anyone can check what it does."),
     ],
@@ -148,31 +148,31 @@ EN = {
 
 ZH = dict(EN, **{
     "lang": "zh-Hans", "path": "zh/", "og": "og-zh.png", "other": "../", "other_name": "English", "hreflang": "en",
-    "title": "Ragdoll Mail：AI 助手也能用的免费邮件软件（Mac / Windows）",
+    "title": "Raymail：AI 助手也能用的免费邮件软件（Mac / Windows）",
     "desc": "免费开源的 Mac 和 Windows 邮件软件，自带命令行。Claude Code、Codex 这类 AI 助手可以帮你搜邮件、写回复，"
             "你点头后它还能直接帮你发。本地 SQLite 搜索，支持任何 IMAP 邮箱。",
     "pill": ["免费", "开源", "Mac 和 Windows"],
     "h1": "让 AI 助手<em>真正用得上</em>的邮件软件。",
     "lead": "一个自带命令行的桌面邮件软件。Claude Code、Codex 或任何 AI 助手，都能帮你搜邮件、写回复，你点头后还能直接帮你发。",
     "mac": ["下载 Mac 版", "M 系列芯片"], "win": ["下载 Windows 版", "Windows 10 / 11"],
-    "demo": "zh", "demo_name": "40 秒看懂 Ragdoll Mail", "demo_len": "PT41S",
-    "shot_alt": "Ragdoll Mail 使用演示：AI 助手在终端里用 ragdoll 命令把回复存进草稿箱，你在软件里看过，说可以，AI 就发出去，"
+    "demo": "zh", "demo_name": "40 秒看懂 Raymail", "demo_len": "PT41S",
+    "shot_alt": "Raymail 使用演示：AI 助手在终端里用 raymail 命令把回复存进草稿箱，你在软件里看过，说可以，AI 就发出去，"
                 "在“已发送”里能看到；最后边打字边搜到邮件",
     "sound": ["打开声音", "关闭声音"],
 
     "a_h2": ["AI 来写，", "你来点头。"],
-    "a_sub": "<code>ragdoll</code> 命令在软件里一键安装（设置 → 命令行）。每条命令都能输出 <code>--json</code>，"
-             "AI 看一遍 <code>ragdoll --help</code> 就会用。",
+    "a_sub": "<code>raymail</code> 命令在软件里一键安装（设置 → 命令行）。每条命令都能输出 <code>--json</code>，"
+             "AI 看一遍 <code>raymail --help</code> 就会用。",
     "a_guide": "看命令行说明（英文）",
     "term": [("you", "回复 Jane，附上签好的报价单。"),
-             ("$", "ragdoll search jane quote --json"),
-             ("$", "ragdoll draft --reply inbox:312 --body reply.html --attach Quote.pdf"),
-             ("$", "ragdoll check drafts:14 --reply"),
+             ("$", "raymail search jane quote --json"),
+             ("$", "raymail draft --reply inbox:312 --body reply.html --attach Quote.pdf"),
+             ("$", "raymail check drafts:14 --reply"),
              ("ok", "CHECK OK"),
-             ("$", "ragdoll open drafts:14"),
-             ("agent", "草稿已经在 Ragdoll Mail 里打开了，要发吗？"),
+             ("$", "raymail open drafts:14"),
+             ("agent", "草稿已经在 Raymail 里打开了，要发吗？"),
              ("you", "发吧。"),
-             ("$", "ragdoll send drafts:14 --yes")],
+             ("$", "raymail send drafts:14 --yes")],
     "draft": {"box": "草稿箱", "to": "收件人", "name": "Jane Doe", "subj": "Re: Quote for PO-1234",
               "body": "Jane 你好，PO-1234 签好的报价单见附件。麻烦周五前确认一下收货地址。",
               "file": "Quote.pdf", "send": "发送"},
@@ -185,7 +185,7 @@ ZH = dict(EN, **{
     "s_h2": ["搜索全在", "你自己的电脑上。"],
     "s_sub": "每封邮件都存进你电脑上的 SQLite 全文索引，搜索不用等邮件服务器，断网也能搜。",
     "faster": "比让邮件服务器去搜快这么多",
-    "bars": [("Ragdoll Mail，你的硬盘上", 0.0063, "0.006 秒", "989 封，都含这个词"),
+    "bars": [("Raymail，你的硬盘上", 0.0063, "0.006 秒", "989 封，都含这个词"),
              ("邮件服务器（IMAP）", 1.03, "1.03 秒", "5,044 封，也就是整个文件夹")],
     "race": {"segs": ["登录", "搜索"], "unit": " 秒", "rerun": "再跑一次"},
     "bars_note": "2026 年 11 月 21 日实测：在一个有 5,044 封邮件的腾讯企业邮箱收件箱里搜“invoice”。"
@@ -197,23 +197,23 @@ ZH = dict(EN, **{
         ("lock", "邮件只在你手里", "软件只和你自己的邮件服务器打交道，中间没有别家的云，也不用注册账号。"),
         ("check", "免费，开源", "没有广告，不用订阅。代码按 MIT 许可开源，谁都可以查它做了什么。"),
     ],
-    "quote": "能用命令行的邮件软件，要么难用，要么每月收 20 多美元。我想要一个又快又好用、代码开源的，所以自己做了 Ragdoll Mail。",
+    "quote": "能用命令行的邮件软件，要么难用，要么每月收 20 多美元。我想要一个又快又好用、代码开源的，所以自己做了 Raymail。",
     "sign": "Eric Tan，每天都用它收发自己的邮件",
 
     "q_h2": "常见问题",
     "q": [
-        ("哪些 AI 助手能用？", "能执行终端命令的都可以，比如 Claude Code、Codex、Cursor、Gemini CLI。AI 调用 ragdoll 命令的方式，"
+        ("哪些 AI 助手能用？", "能执行终端命令的都可以，比如 Claude Code、Codex、Cursor、Gemini CLI。AI 调用 raymail 命令的方式，"
          "跟你自己在终端里敲是一样的。"),
         ("AI 会不会不问我就把邮件发出去？", "不会误发。发送命令必须带上明确的确认才会执行，我们推荐的设置也会让 AI 先问你。"
-         "你说可以，AI 就用 ragdoll send 帮你发；你也可以在软件里打开草稿，自己点发送。"),
+         "你说可以，AI 就用 raymail send 帮你发；你也可以在软件里打开草稿，自己点发送。"),
         ("我的邮件安全吗？", "邮件只存在两个地方：你的电脑，和你自己的邮件服务器。软件不会把任何东西发给我们，我们也没有服务器。"),
         ("Mac 上有好用的 Foxmail 替代吗？",
-         "Ragdoll Mail 就是一个：支持 Mac（M 系列芯片）和 Windows，能登录 Foxmail 能登录的邮箱"
+         "Raymail 就是一个：支持 Mac（M 系列芯片）和 Windows，能登录 Foxmail 能登录的邮箱"
          "（腾讯企业邮箱、QQ 邮箱、163 和任何 IMAP 邮箱），而且搜索秒出结果。"),
         ("腾讯企业邮箱用哪个客户端好？",
          "任何支持 IMAP 的软件都能收企业邮箱，但企业邮箱自带的搜索会把整个文件夹都返回。"
-         "Ragdoll Mail 搜的是自己的本地索引，只返回真正含这些词的邮件。"),
-        ("能和现在用的邮件软件一起用吗？", "能。Ragdoll Mail 读的是同一个邮箱，手机和其他邮件软件照常用。"),
+         "Raymail 搜的是自己的本地索引，只返回真正含这些词的邮件。"),
+        ("能和现在用的邮件软件一起用吗？", "能。Raymail 读的是同一个邮箱，手机和其他邮件软件照常用。"),
         ("真的免费吗？", "真的。没有广告，不用订阅，也不用注册。代码按 MIT 许可开源，谁都可以查它做了什么。"),
     ],
     "e_h2": "给你的 AI 一个邮箱。", "e_sub": "免费开源，不用注册，没有广告。",
@@ -239,7 +239,7 @@ def page(L):
     url = SITE + L["path"]
     other_url = SITE + ("" if L["path"] else "zh/")
     ld = [
-        {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Ragdoll Mail",
+        {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Raymail",
          "operatingSystem": "macOS, Windows", "applicationCategory": "CommunicationApplication",
          "description": L["desc"], "url": url, "downloadUrl": REPO + "/releases/latest",
          "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": True, "image": SITE + "img/og.png",
@@ -253,7 +253,7 @@ def page(L):
 
     def tline(who, text):
         if who == "$":
-            land = ' land' if text.startswith("ragdoll open") else ''   # the draft card lands after this line
+            land = ' land' if text.startswith("raymail open") else ''   # the draft card lands after this line
             return '<span class="ln%s"><span class="p">$</span> <span class="tx" data-t="%s">%s</span></span>' % (land, e(text), e(text))
         if who == "ok":
             return '<span class="ln">  <span class="ok">%s</span></span>' % e(text)
@@ -264,7 +264,7 @@ def page(L):
 
     d = L["draft"]
     draft = ('<div class="draft"><div class="draft-top"><span>%s%s</span><span><img src="%simg/icon.webp" alt="" width="18" '
-             'height="18" loading="lazy">Ragdoll Mail</span></div>'
+             'height="18" loading="lazy">Raymail</span></div>'
              '<div class="draft-to"><span>%s</span><b>%s</b></div><div class="draft-subj">%s</div><p>%s</p>'
              '<div class="draft-foot"><span class="att">%s%s</span><span class="btn primary">%s%s</span></div></div>'
              % (icon("file-text"), e(d["box"]), up, e(d["to"]), e(d["name"]), e(d["subj"]), e(d["body"]),
@@ -288,7 +288,7 @@ def page(L):
     facts = "".join('<div class="fact reveal"><span class="ic">%s</span><h3>%s</h3><p>%s</p></div>' % (icon(i), e(h), e(t))
                     for i, h, t in L["facts"])
     dl = lambda os_, cls: ('<a class="btn %s" data-os="%s" href="%s">%s%s <small>%s</small></a>' % (  # noqa: E731
-        cls, os_, DL + ("ragdoll-mail-mac.dmg" if os_ == "mac" else "ragdoll-mail-windows-x64-setup.exe"),
+        cls, os_, DL + ("raymail-mac.dmg" if os_ == "mac" else "raymail-windows-x64-setup.exe"),
         icon("download"), e(L[os_][0]), e(L[os_][1])))
     return f"""<!doctype html>
 <html lang="{L['lang']}">
@@ -304,7 +304,7 @@ def page(L):
 <link rel="icon" href="{up}img/icon-256.png">
 <link rel="apple-touch-icon" href="{up}img/icon-256.png">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111312" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0d0c14" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{e(L['title'])}">
 <meta property="og:description" content="{e(L['desc'])}">
@@ -321,7 +321,7 @@ def page(L):
 </head>
 <body class="home">
 <header class="top"><div class="wrap">
-  <a class="brand" href="{up or './'}"><img src="{up}img/icon.webp" alt="" width="30" height="30">Ragdoll Mail</a>
+  <a class="brand" href="{up or './'}"><img src="{up}img/icon.webp" alt="" width="30" height="30">Raymail</a>
   <nav>
     {top_right(L['lang'], L['other'], L['hreflang'])}
   </nav>
@@ -395,7 +395,7 @@ def page(L):
 </main>
 
 <footer><div class="wrap">
-  <span class="grow">Ragdoll Mail · MIT</span>
+  <span class="grow">Raymail · MIT</span>
   <a href="{REPO}">{e(L['foot'][0])}</a>
   <a href="{REPO}/blob/main/docs/command-line.md">{e(L['foot'][1])}</a>
   <a href="{REPO}/issues">{e(L['foot'][2])}</a>
@@ -422,7 +422,7 @@ GUIDE_EN = {
             "SMTP smtp.exmail.qq.com:465, the client password, and a local search that finds the right mail.",
     "kick": "Guide",
     "h1": "Tencent Exmail on a Mac or a Windows PC",
-    "lead": "Sign in with your address and password. Ragdoll Mail sees that your company's mail is on Tencent "
+    "lead": "Sign in with your address and password. Raymail sees that your company's mail is on Tencent "
             "Exmail and fills in the servers itself.",
     "steps_h": "Three steps",
     "steps": [
@@ -432,12 +432,12 @@ GUIDE_EN = {
         ("Make a client password if you need one",
          "If you sign in to Exmail with WeChat or a dynamic code, mail apps need a client password "
          "instead of your web password. You make it in the account security part of the settings."),
-        ("Sign in to Ragdoll Mail",
+        ("Sign in to Raymail",
          "Type your address and that password. The first time, it reads your mail into a local index; "
          "after that, search answers at once, also offline."),
     ],
     "srv_h": "Server settings",
-    "srv_sub": "For Ragdoll Mail these are filled in for you. They are the same in any other mail app.",
+    "srv_sub": "For Raymail these are filled in for you. They are the same in any other mail app.",
     "srv_cols": ["", "Server", "Port", "Security"],
     "srv": [("Incoming (IMAP)", "imap.exmail.qq.com", "993", "SSL/TLS"),
             ("Outgoing (SMTP)", "smtp.exmail.qq.com", "465", "SSL/TLS")],
@@ -447,7 +447,7 @@ GUIDE_EN = {
         "Exmail does not search inside mails when a mail app asks it to: it gives back the whole folder. "
         "On a real Exmail mailbox with 6,442 mails, a search returned 4,988 mails for any word, even for a "
         "word we made up.",
-        "Ragdoll Mail keeps its own full-text index on your computer. It returns only the mails with your words, "
+        "Raymail keeps its own full-text index on your computer. It returns only the mails with your words, "
         "in under a tenth of a second, in Chinese and English, also with no network.",
     ],
     "q_h": "Questions",
@@ -464,7 +464,7 @@ GUIDE_EN = {
     ],
     "cta_h": "Try it on your Exmail",
     "mac": ["Download for Mac", "Apple silicon"], "win": ["Download for Windows", "10 and 11"],
-    "nav_home": "Ragdoll Mail", "foot": ["Source code", "Command line", "Report a problem"],
+    "nav_home": "Raymail", "foot": ["Source code", "Command line", "Report a problem"],
 }
 
 GUIDE_ZH = {
@@ -476,7 +476,7 @@ GUIDE_ZH = {
             "客户端专用密码怎么用，以及企业邮箱自带搜索为什么搜不准、怎么秒搜。",
     "kick": "使用指南",
     "h1": "腾讯企业邮箱，在 Mac 和 Windows 上用",
-    "lead": "填邮箱地址和密码就能登录。Ragdoll Mail 会自己认出你公司的邮箱在腾讯企业邮箱上，服务器不用手填。",
+    "lead": "填邮箱地址和密码就能登录。Raymail 会自己认出你公司的邮箱在腾讯企业邮箱上，服务器不用手填。",
     "steps_h": "三步",
     "steps": [
         ("确认 IMAP 已开启",
@@ -484,11 +484,11 @@ GUIDE_ZH = {
         ("需要的话，生成客户端专用密码",
          "如果你登录网页版用微信扫码或动态密码，邮件软件就要用“客户端专用密码”，不是网页登录的密码。"
          "在设置的账户安全里生成。"),
-        ("登录 Ragdoll Mail",
+        ("登录 Raymail",
          "填邮箱地址和这个密码。第一次会把邮件建成本地索引，之后搜索不用等，断网也能搜。"),
     ],
     "srv_h": "服务器设置",
-    "srv_sub": "用 Ragdoll Mail 不用手填。其它邮件软件（Foxmail、Outlook、苹果邮件）也是这几项。",
+    "srv_sub": "用 Raymail 不用手填。其它邮件软件（Foxmail、Outlook、苹果邮件）也是这几项。",
     "srv_cols": ["", "服务器", "端口", "加密"],
     "srv": [("收信（IMAP）", "imap.exmail.qq.com", "993", "SSL/TLS"),
             ("发信（SMTP）", "smtp.exmail.qq.com", "465", "SSL/TLS")],
@@ -497,7 +497,7 @@ GUIDE_ZH = {
     "why": [
         "邮件软件让腾讯企业邮箱按内容搜索时，它并不真的搜，而是把整个文件夹都返回。"
         "在一个有 6,442 封邮件的真实企业邮箱里，随便搜什么词都返回 4,988 封，连编出来的词也一样。",
-        "Ragdoll Mail 在你电脑上自己建全文索引，只返回真正含这些词的邮件，0.1 秒以内，中文英文都行，断网也能搜。",
+        "Raymail 在你电脑上自己建全文索引，只返回真正含这些词的邮件，0.1 秒以内，中文英文都行，断网也能搜。",
     ],
     "q_h": "常见问题",
     "q": [
@@ -511,7 +511,7 @@ GUIDE_ZH = {
     ],
     "cta_h": "用你的企业邮箱试试",
     "mac": ["下载 Mac 版", "M 系列芯片"], "win": ["下载 Windows 版", "Windows 10 / 11"],
-    "nav_home": "Ragdoll Mail", "foot": ["源代码", "命令行", "反馈问题"],
+    "nav_home": "Raymail", "foot": ["源代码", "命令行", "反馈问题"],
 }
 
 
@@ -522,9 +522,9 @@ GUIDE_ZH = {
 YES = "Yes"
 COMPARE_EN = {
     "cmp_h": "How it compares",
-    "lead": "Ragdoll Mail does one thing: your own mailbox, with a search that finds the mail. Here it is next to "
+    "lead": "Raymail does one thing: your own mailbox, with a search that finds the mail. Here it is next to "
             "the apps you may know, the good parts and the gaps.",
-    "cmp_cols": ["", "Ragdoll Mail", "Apple Mail", "Outlook (new)", "Thunderbird", "Foxmail", "Spark"],
+    "cmp_cols": ["", "Raymail", "Apple Mail", "Outlook (new)", "Thunderbird", "Foxmail", "Spark"],
     "cmp": [
         ("Price", "Free", "Free", "Free with ads, or paid", "Free", "Free", "Free plan; Plus and Pro are paid"),
         ("Mac and Windows", "Both", "Mac only", "Both", "Both", "Both", "Both"),
@@ -544,9 +544,9 @@ COMPARE_EN = {
 SHI = "有"
 COMPARE_ZH = {
     "cmp_h": "和其他邮件软件比",
-    "lead": "Ragdoll Mail 只做一件事：用你自己的邮箱收发邮件，而且一搜就到。下面把它和常见的邮件软件放在一起，"
+    "lead": "Raymail 只做一件事：用你自己的邮箱收发邮件，而且一搜就到。下面把它和常见的邮件软件放在一起，"
             "优点和不足都写清楚。",
-    "cmp_cols": ["", "Ragdoll Mail", "苹果“邮件”", "新版 Outlook", "Thunderbird", "Foxmail", "Spark"],
+    "cmp_cols": ["", "Raymail", "苹果“邮件”", "新版 Outlook", "Thunderbird", "Foxmail", "Spark"],
     "cmp": [
         ("价格", "免费", "免费", "免费版有广告，或付费", "免费", "免费", "有免费版，Plus 和 Pro 收费"),
         ("Mac 和 Windows", "都有", "只有 Mac", "都有", "都有", "都有", "都有"),
@@ -575,11 +575,11 @@ def guide(G):
         {"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": G["lang"],
          "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in G["q"]]},
         {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "Ragdoll Mail", "item": SITE + ("" if G["lang"] == "en" else "zh/")},
+            {"@type": "ListItem", "position": 1, "name": "Raymail", "item": SITE + ("" if G["lang"] == "en" else "zh/")},
             {"@type": "ListItem", "position": 2, "name": G["kick"], "item": url}]},
     ]
     dl = lambda os_, cls: ('<a class="btn %s" data-os="%s" href="%s">%s%s <small>%s</small></a>' % (  # noqa: E731
-        cls, os_, DL + ("ragdoll-mail-mac.dmg" if os_ == "mac" else "ragdoll-mail-windows-x64-setup.exe"),
+        cls, os_, DL + ("raymail-mac.dmg" if os_ == "mac" else "raymail-windows-x64-setup.exe"),
         icon("download"), e(G[os_][0]), e(G[os_][1])))
     body = ""
     if G.get("cmp"):
@@ -625,8 +625,8 @@ def guide(G):
 <link rel="alternate" hreflang="x-default" href="{SITE}{G['en_path']}">
 <link rel="icon" href="{up}img/icon-256.png">
 <link rel="apple-touch-icon" href="{up}img/icon-256.png">
-<meta name="theme-color" content="#fbf9f6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161615" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0c14" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
 <meta property="og:title" content="{e(G['title'])}">
 <meta property="og:description" content="{e(G['desc'])}">
@@ -640,7 +640,7 @@ def guide(G):
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="{G['home']}"><img src="{up}img/icon.webp" alt="" width="30" height="30">Ragdoll Mail</a>
+  <a class="brand" href="{G['home']}"><img src="{up}img/icon.webp" alt="" width="30" height="30">Raymail</a>
   <nav>
     {top_right(G['lang'], G['other'], G['hreflang'])}
   </nav>
@@ -667,7 +667,7 @@ def guide(G):
 </main>
 
 <footer><div class="wrap">
-  <span class="grow"><a href="{G['home']}">Ragdoll Mail</a> · MIT</span>
+  <span class="grow"><a href="{G['home']}">Raymail</a> · MIT</span>
   <a href="{REPO}">{e(G['foot'][0])}</a>
   <a href="{REPO}/blob/main/docs/command-line.md">{e(G['foot'][1])}</a>
   <a href="{REPO}/issues">{e(G['foot'][2])}</a>

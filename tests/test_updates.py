@@ -2,7 +2,7 @@
 import io, json, os, ssl, sys, types, unittest, unittest.mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import ragdoll_app as A  # noqa: E402
+import raymail_app as A  # noqa: E402
 
 R = A.R
 
@@ -105,7 +105,7 @@ class UpdateCheck(unittest.TestCase):
 
     def test_homebrew_gets_the_brew_command(self):
         b, _, _ = self.run_check("v0.12.0", brew=True)
-        self.assertEqual(b.update["command"], "brew upgrade --cask ragdoll-mail")
+        self.assertEqual(b.update["command"], "brew upgrade --cask raymail")
 
     def test_quiet_check_says_nothing_offline(self):
         b, out, _ = self.run_check(error=OSError("offline"))
