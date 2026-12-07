@@ -4261,35 +4261,35 @@ const SOUNDS = ["raymail", "bell", "drop", "kalimba", "glass"];
 const mailSound = () => (PREFS.sound === "off" || SOUNDS.includes(PREFS.sound) ? PREFS.sound : SOUNDS[0]);
 
 // a segmented control: [value, label, icon?] items; the picked one sits on a thumb that slides to the next pick
-// (the control is changed in place, never drawn again, so the slide can be seen)
+// (the control is changed in place, never drawn again, so the slide can be seen).
+// The thumb lives inside the picked button and fills it (inset: 0), so the browser lays it out on exactly the
+// button's box: nothing is measured or rounded, and it lines up in WebKit at any scale, while the window is
+// still zooming in too. Measured and rounded on its own (#159) it missed the button's fractional edges by up to 1px.
+// Only a pick moves it: into the new button, then it slides over from where it was.
 function segmented(items, value, pick, again) {
   const thumb = el("span", { class: "seg-thumb", "aria-hidden": "true" });
-  const seg = el("div", { class: "seg", role: "radiogroup" }, thumb);
-  const place = (slide) => {
-    const on = $("button.on", seg);
-    if (!on || !on.offsetWidth) return;
-    seg.classList.toggle("seg-slide", slide && !REDUCED.matches);
-    // exact, not rounded like offsetLeft; divided by the scale an opening window may still have (its zoom-in
-    // animation), and put on whole device pixels: WebKit draws the moved thumb on its own layer and would round a
-    // fraction differently from the buttons beside it (#159)
-    const a = seg.getBoundingClientRect(), b = on.getBoundingClientRect();
-    const k = a.width / seg.offsetWidth || 1, px = (v) => Math.round(v * devicePixelRatio) / devicePixelRatio;
-    seg.style.setProperty("--seg-x", px((b.left - a.left) / k - seg.clientLeft) + "px");
-    seg.style.setProperty("--seg-w", px(b.width / k) + "px");
-    seg.classList.add("seg-ready");
+  const seg = el("div", { class: "seg", role: "radiogroup" });
+  seg.classList.add("seg-thumbed");
+  const moveTo = (b) => {
+    const was = thumb.isConnected && thumb.getBoundingClientRect();   // where it is now, mid-slide too
+    for (const a of thumb.getAnimations?.() || []) a.cancel();
+    b.prepend(thumb);
+    if (!was?.width || REDUCED.matches || !thumb.animate) return;
+    const now = b.getBoundingClientRect();
+    thumb.animate([{ left: was.left - now.left + "px", right: now.right - was.right + "px" }, { left: "0px", right: "0px" }],
+      { duration: 240, easing: EASE });
   };
   for (const [v, label, ic] of items) {
     const b = el("button", { class: v === value ? "on" : "", role: "radio", "aria-checked": String(v === value),
-      html: (ic ? icon(ic, "small") : "") + esc(label), onclick: () => {
+      html: (ic ? icon(ic, "small") : "") + `<span>${esc(label)}</span>`, onclick: () => {
         if (b.classList.contains("on")) { again?.(v); return; }
         for (const x of $$("button", seg)) { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); }
-        place(true);
+        moveTo(b);
         pick(v);
       } });
+    if (v === value) b.prepend(thumb);
     seg.append(b);
   }
-  // placed once it is laid out (it is made before it is shown), and again when its size changes
-  if (window.ResizeObserver) new ResizeObserver(() => place(false)).observe(seg);
   return seg;
 }
 
