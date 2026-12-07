@@ -6688,9 +6688,7 @@ def win_do(what):
 APP_ICONS = {
     "default": ("logo.png", "logo-mac.png", "logo.ico"),
     "plane": ("logo-plane.png", "logo-plane-mac.png", "logo-plane.ico"),
-    "prism": ("logo-prism.png", "logo-prism-mac.png", "logo-prism.ico"),
     "ribbon": ("logo-ribbon.png", "logo-ribbon-mac.png", "logo-ribbon.ico"),
-    "sky": ("logo-sky.png", "logo-sky-mac.png", "logo-sky.ico"),
     "noir": ("logo-noir.png", "logo-noir-mac.png", "logo-noir.ico"),
     "ragdoll": ("logo-ragdoll.png", "logo-ragdoll-mac.png", "logo-ragdoll.ico"),
     "painted": ("logo-painted.png", "logo-painted-mac.png", "logo-painted.ico"),

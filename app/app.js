@@ -4305,9 +4305,7 @@ const mailSound = () => (PREFS.sound === "off" || SOUNDS.includes(PREFS.sound) ?
 const APP_ICONS = [
   ["default", "logo.png", "icon_default"],
   ["plane", "logo-plane.png", "icon_plane"],
-  ["prism", "logo-prism.png", "icon_prism"],
   ["ribbon", "logo-ribbon.png", "icon_ribbon"],
-  ["sky", "logo-sky.png", "icon_sky"],
   ["noir", "logo-noir.png", "icon_noir"],
   ["ragdoll", "logo-ragdoll.png", "icon_ragdoll"],
   ["painted", "logo-painted.png", "icon_painted"],

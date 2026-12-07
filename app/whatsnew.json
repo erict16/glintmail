@@ -14,14 +14,14 @@
           "de": "Ragdoll Mail heißt jetzt Glintmail und hat ein neues blaues Symbol. Einstellungen, Mails und das gespeicherte Passwort bleiben, wie sie sind; der Befehl heißt jetzt glintmail (der alte Befehl ragdoll funktioniert weiter)."
         },
         {
-          "en": "Nine app icons to pick from: Settings › Appearance › App icon. The Dock or the taskbar follows your pick.",
-          "zh-Hans": "有九个应用图标可选：设置 › 外观 › 应用图标。程序坞或任务栏会跟着换。",
-          "zh-Hant": "有九個應用程式圖示可選：設定 › 外觀 › 應用程式圖示。Dock 或工作列會跟著換。",
-          "ja": "アプリアイコンを 9 種類から選べます：設定 › 外観 › アプリアイコン。Dock やタスクバーも選んだものに変わります。",
-          "ko": "앱 아이콘 9가지 중에서 고를 수 있습니다: 설정 › 모양 › 앱 아이콘. Dock이나 작업 표시줄도 따라 바뀝니다.",
-          "es": "Nueve iconos de app para elegir: Ajustes › Apariencia › Icono de la app. El Dock o la barra de tareas lo siguen.",
-          "fr": "Neuf icônes d’app au choix : Réglages › Apparence › Icône de l’app. Le Dock ou la barre des tâches suit votre choix.",
-          "de": "Neun App-Symbole zur Auswahl: Einstellungen › Darstellung › App-Symbol. Dock oder Taskleiste übernehmen die Wahl."
+          "en": "Seven app icons to pick from: Settings › Appearance › App icon. The Dock or the taskbar follows your pick.",
+          "zh-Hans": "有七个应用图标可选：设置 › 外观 › 应用图标。程序坞或任务栏会跟着换。",
+          "zh-Hant": "有七個應用程式圖示可選：設定 › 外觀 › 應用程式圖示。Dock 或工作列會跟著換。",
+          "ja": "アプリアイコンを 7 種類から選べます：設定 › 外観 › アプリのアイコン。Dock やタスクバーも選んだものに変わります。",
+          "ko": "앱 아이콘 7가지 중에서 고를 수 있습니다: 설정 › 화면 스타일 › 앱 아이콘. Dock이나 작업 표시줄도 따라 바뀝니다.",
+          "es": "Siete iconos de app para elegir: Ajustes › Apariencia › Icono de la app. El Dock o la barra de tareas lo siguen.",
+          "fr": "Sept icônes d’app au choix : Réglages › Apparence › Icône de l’app. Le Dock ou la barre des tâches suit votre choix.",
+          "de": "Sieben App-Symbole zur Auswahl: Einstellungen › Erscheinungsbild › App-Symbol. Dock oder Taskleiste übernehmen die Wahl."
         },
         {
           "en": "Pick an accent color in Settings › Appearance: blue, sky, teal, green, orange, pink, purple or graphite.",
