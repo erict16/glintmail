@@ -57,6 +57,20 @@ def top_right(lang, other, hreflang):
             f'<span class="stars" data-stars hidden>{icon("star")}<b></b></span></a>')
 
 
+# the glints in the night sky: (left %, top %, size px, colour, delay s, period s); "far" ones hide on phones
+HERO_GLINTS = [(8, 16, 14, "gold", 0.2, 4.6), (17, 46, 9, "", 1.4, 3.8), (26, 9, 7, "blue", 2.6, 5.2),
+               (78, 13, 12, "", 0.8, 4.2), (88, 38, 16, "gold", 2.0, 5.0), (70, 52, 8, "blue far", 3.1, 4.4),
+               (93, 8, 7, "far", 1.1, 3.6), (4, 62, 10, "blue far", 2.4, 4.8), (58, 6, 8, "gold far", 3.6, 5.4)]
+END_GLINTS = [(12, 30, 12, "gold", 0.5, 4.4), (24, 70, 8, "blue", 1.8, 3.9), (84, 26, 10, "", 1.0, 4.8),
+              (76, 64, 14, "gold far", 2.6, 5.2), (50, 12, 7, "blue far", 3.2, 4.1)]
+
+
+def sky(glints):
+    return '<div class="sky" aria-hidden="true">%s</div>' % "".join(
+        '<i class="glint %s" style="--x:%s%%;--y:%s%%;--s:%spx;--d:%ss;--t:%ss"></i>' % (c, x, y, sz, d, t)
+        for x, y, sz, c, d, t in glints)
+
+
 def icon(name):
     return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">%s</svg>' % ICONS[name]
 
@@ -142,7 +156,7 @@ EN = {
         ("Is it really free?", "Yes. There are no ads, no subscription and no account. The code is open source under "
          "the MIT license, so anyone can check what it does."),
     ],
-    "e_h2": "Give your agent a mailbox.", "e_sub": "Free and open source. No account, no ads.",
+    "e_h2": "Give your agent <em>a mailbox</em>.", "e_sub": "Free and open source. No account, no ads.",
     "foot": ["Source code", "Command line", "Report a problem", "Tencent Exmail setup", "Compare mail apps"],
 }
 
@@ -216,7 +230,7 @@ ZH = dict(EN, **{
         ("能和现在用的邮件软件一起用吗？", "能。Glintmail 读的是同一个邮箱，手机和其他邮件软件照常用。"),
         ("真的免费吗？", "真的。没有广告，不用订阅，也不用注册。代码按 MIT 许可开源，谁都可以查它做了什么。"),
     ],
-    "e_h2": "给你的 AI 一个邮箱。", "e_sub": "免费开源，不用注册，没有广告。",
+    "e_h2": "给你的 AI <em>一个邮箱</em>。", "e_sub": "免费开源，不用注册，没有广告。",
     "foot": ["源代码", "命令行", "反馈问题", "腾讯企业邮箱设置", "邮件软件对比"],
 })
 
@@ -303,8 +317,7 @@ def page(L):
 <link rel="alternate" hreflang="x-default" href="{SITE}">
 <link rel="icon" href="{up}img/icon-256.png">
 <link rel="apple-touch-icon" href="{up}img/icon-256.png">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0e17" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#050a1a">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{e(L['title'])}">
 <meta property="og:description" content="{e(L['desc'])}">
@@ -328,10 +341,11 @@ def page(L):
 </div></header>
 
 <main>
-<section class="hero">
+<section class="hero night">
+  {sky(HERO_GLINTS)}
   <div class="wrap">
     <div class="pill">{'<b></b>'.join(e(x) for x in L['pill'])}</div>
-    <h1>{L['h1']}</h1>
+    <h1>{L['h1']}<span class="spark" aria-hidden="true"></span></h1>
     <p class="lead">{e(L['lead'])}</p>
     <div class="cta">{dl('mac', 'primary')}{dl('win', '')}</div>
   </div>
@@ -387,8 +401,11 @@ def page(L):
   </div>
 </div></section>
 
-<section class="finale"><div class="wrap reveal">
-  <h2>{e(L['e_h2'])}</h2>
+<section class="finale night">
+  {sky(END_GLINTS)}
+  <div class="wrap reveal">
+  <img src="{up}img/icon.webp" alt="" width="76" height="76" loading="lazy">
+  <h2>{L['e_h2']}</h2>
   <p class="sub">{e(L['e_sub'])}</p>
   <div class="cta">{dl('mac', 'primary')}{dl('win', '')}</div>
 </div></section>
@@ -625,8 +642,7 @@ def guide(G):
 <link rel="alternate" hreflang="x-default" href="{SITE}{G['en_path']}">
 <link rel="icon" href="{up}img/icon-256.png">
 <link rel="apple-touch-icon" href="{up}img/icon-256.png">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0e17" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#050a1a">
 <meta property="og:type" content="article">
 <meta property="og:title" content="{e(G['title'])}">
 <meta property="og:description" content="{e(G['desc'])}">
