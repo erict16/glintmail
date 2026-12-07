@@ -381,6 +381,7 @@ def fail(msg, detail=None):
 
 LANGS = ("system", "en", "zh-Hans", "zh-Hant", "ja", "ko", "es", "fr", "de")
 UNDO_SECONDS = (0, 5, 10, 20, 30)
+ACCENTS = ("blue", "sky", "teal", "green", "orange", "pink", "purple", "graphite")   # Settings, Appearance
 FONTS = ("system", "arial", "helvetica", "georgia", "times", "verdana", "courier", "yahei", "pingfang", "simsun")
 # what each font is in CSS, as the page writes it (app.js FONTS, SAFE_FONT for "system")
 FONT_CSS = {
@@ -3356,6 +3357,8 @@ class Backend:
             p["font"] = a["font"]
         if a.get("icon") in APP_ICONS:
             p["icon"] = a["icon"]
+        if a.get("accent") in ACCENTS:
+            p["accent"] = a["accent"]
         if a.get("font_size") in FONT_SIZES:
             p["font_size"] = a["font_size"]
         if a.get("text_size") in TEXT_SIZES:
@@ -6685,10 +6688,7 @@ def win_do(what):
 APP_ICONS = {
     "default": ("logo.png", "logo-mac.png", "logo.ico"),
     "plane": ("logo-plane.png", "logo-plane-mac.png", "logo-plane.ico"),
-    "prism": ("logo-prism.png", "logo-prism-mac.png", "logo-prism.ico"),
     "ribbon": ("logo-ribbon.png", "logo-ribbon-mac.png", "logo-ribbon.ico"),
-    "sky": ("logo-sky.png", "logo-sky-mac.png", "logo-sky.ico"),
-    "noir": ("logo-noir.png", "logo-noir-mac.png", "logo-noir.ico"),
     "ragdoll": ("logo-ragdoll.png", "logo-ragdoll-mac.png", "logo-ragdoll.ico"),
     "painted": ("logo-painted.png", "logo-painted-mac.png", "logo-painted.ico"),
     "ginger": ("logo-ginger.png", "logo-ginger-mac.png", "logo-ginger.ico"),

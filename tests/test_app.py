@@ -164,6 +164,22 @@ class AppServer(unittest.TestCase):
         self.assertEqual((out["font"], out["font_size"], out["text_size"], out["fmt_bar"]), ("georgia", 16, 15, True))
         self.api("prefs", {"font": "system", "font_size": 14, "text_size": 14, "fmt_bar": False})
 
+    def test_accent_pref_is_checked(self):
+        self.assertEqual(self.api("prefs", {"accent": "teal"})[1]["data"]["accent"], "teal")
+        self.assertEqual(self.api("prefs", {"accent": "#ff0000"})[1]["data"]["accent"], "teal")
+        self.assertEqual(self.api("boot")[1]["data"]["prefs"]["accent"], "teal")
+        self.api("prefs", {"accent": "blue"})
+        # every accent but blue (the stylesheet's own) has light and dark values and a swatch, and the page knows them all
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app")
+        css = open(os.path.join(root, "style.css"), encoding="utf-8").read()
+        js = open(os.path.join(root, "app.js"), encoding="utf-8").read()
+        self.assertIn("const ACCENTS = %s;" % json.dumps(list(A.ACCENTS)), js)
+        for k in A.ACCENTS:
+            self.assertIn('.accent-opt[data-k="%s"]' % k, css)
+            if k != "blue":
+                self.assertIn(':root[data-accent="%s"] {' % k, css)
+                self.assertIn(':root[data-theme="dark"][data-accent="%s"] {' % k, css)
+
     def test_folded_folders_pref_is_checked(self):
         out = self.api("prefs", {"folded": ["@mine", "Projects"]})[1]["data"]
         self.assertEqual(out["folded"], ["@mine", "Projects"])
