@@ -4,7 +4,7 @@ from email import policy
 from types import SimpleNamespace
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import raymail as R  # noqa: E402
+import glintmail as R  # noqa: E402
 
 
 def parse(raw):

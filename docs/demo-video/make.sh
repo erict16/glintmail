@@ -13,7 +13,7 @@ REPO=$(cd "$HERE/../.." && pwd)
 PY=${PY:-$(command -v python3 >/dev/null 2>&1 && python3 -c "" 2>/dev/null && echo python3 || echo python)}
 FF=${FF:-ffmpeg}
 PORT=${PORT:-8795}
-WORK=${WORK:-${TMPDIR:-/tmp}/raymail-demo-video}
+WORK=${WORK:-${TMPDIR:-/tmp}/glintmail-demo-video}
 mkdir -p "$WORK/out"
 cd "$WORK"
 export PORT
@@ -25,7 +25,7 @@ stop() {     # whatever listens on the port (lsof on a Mac, PowerShell on Window
 server() {   # a fresh demo mailbox for each take
   stop
   sleep 1
-  (cd "$REPO" && RAYMAIL_APP_TOKEN=devtok $PY raymail_app.py --demo --demo-lang "$1" --browser --no-open --port "$PORT" > "$WORK/server.log" 2>&1 &)
+  (cd "$REPO" && GLINTMAIL_APP_TOKEN=devtok $PY glintmail_app.py --demo --demo-lang "$1" --browser --no-open --port "$PORT" > "$WORK/server.log" 2>&1 &)
   for i in $(seq 1 40); do sleep 0.5; curl -s -o /dev/null "http://127.0.0.1:$PORT/" && return 0; done
   echo "the demo server did not start"; exit 1
 }

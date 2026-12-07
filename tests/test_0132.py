@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
-import raymail as R  # noqa: E402
-import raymail_app as A  # noqa: E402
+import glintmail as R  # noqa: E402
+import glintmail_app as A  # noqa: E402
 from test_group_b import DemoBackend, compose, outlook_mail  # noqa: E402
 
 APP = os.path.join(os.path.dirname(A.__file__), "app")

@@ -1,6 +1,6 @@
 name: site
 
-# The website (site/) on GitHub Pages: https://erict16.github.io/raymail/
+# The website (site/) on GitHub Pages: https://erict16.github.io/glintmail/
 # The pages are made by site/build.py and kept in the repo, so this only publishes them.
 
 on:

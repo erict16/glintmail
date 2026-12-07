@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""raymail: a mail CLI for one IMAP/SMTP mailbox, made to be driven by an AI agent and checked by a person.
+"""glintmail: a mail CLI for one IMAP/SMTP mailbox, made to be driven by an AI agent and checked by a person.
 
 Some servers (Tencent Exmail among them) ignore IMAP text search and return
-every mail, so raymail keeps a local SQLite index and searches that. The index
+every mail, so glintmail keeps a local SQLite index and searches that. The index
 is filled in two passes: headers and attachment names for every mail first
 (fast), then the start of each body, newest first.
 
@@ -44,26 +44,26 @@ is filled in two passes: headers and attachment names for every mail first
   move <id ...> --to FOLDER                 a short name (inbox, archive, junk) or a
                                             folder name from `folders`
   trash <id ...> --yes                      move to the trash folder
-  open <id>                                 show it in the Raymail app (starts the app)
+  open <id>                                 show it in the Glintmail app (starts the app)
   schedule <draft id> --at WHEN --yes       send later: "2026-11-22 09:00", "09:00" or "+2h";
   schedule --list | <draft id> --cancel     the app sends it at that time while it is open
-  update [--check] [--rollback] [--json]    get the newest raymail from GitHub (see below)
+  update [--check] [--rollback] [--json]    get the newest glintmail from GitHub (see below)
 
 Ids look like inbox:9255, sent:1420, drafts:3 (folder short name and IMAP UID).
 Dates are YYYY-MM-DD in the configured time zone.
 
-Config: ~/.config/raymail/config.json (or $RAYMAIL_CONFIG); see config.example.json.
+Config: ~/.config/glintmail/config.json (or $GLINTMAIL_CONFIG); see config.example.json.
 The password is read from the environment variable named by "password_env"
-(on Windows also from that user variable in the registry). raymail never prints it.
+(on Windows also from that user variable in the registry). glintmail never prints it.
 
-Updates: every few hours raymail looks for a newer version in the background and, when there
+Updates: every few hours glintmail looks for a newer version in the background and, when there
 is one, prints one line on stderr. It never replaces itself on its own: `update` does that,
-refuses while another raymail command runs or the clone has local changes, runs the offline
+refuses while another glintmail command runs or the clone has local changes, runs the offline
 tests on the new version and puts the old one back if they fail. `update --rollback` goes
 back one version. Steps are logged to <data dir>/logs/update.log. Off: "update_check": false
-in the config or RAYMAIL_NO_UPDATE_CHECK=1.
+in the config or GLINTMAIL_NO_UPDATE_CHECK=1.
 """
-import argparse, base64, contextlib, datetime as dt, email, email.header, hashlib, html as htmlmod, imaplib, itertools
+import argparse, base64, contextlib, datetime as dt, email, email.header, hashlib, html as htmlmod, imaplib, io, itertools
 import json, mimetypes, os, re, shlex, shutil, smtplib, sqlite3, ssl, subprocess, sys, threading, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from email import policy
@@ -71,8 +71,8 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, getaddresses, make_msgid, parsedate_to_datetime
 import encodings.aliases, unicodedata
 
-__version__ = "0.15.0"
-FROZEN = bool(getattr(sys, "frozen", False))      # inside the built Raymail app
+__version__ = "0.16.0"
+FROZEN = bool(getattr(sys, "frozen", False))      # inside the built Glintmail app
 
 # Chinese mail clients label text GB2312 but use GBK characters (e.g. 喆 in 陈喆). Strict GB2312
 # turns those into "�B", and a reply then carried the broken name (16th Nov 2026). GB18030 is a
@@ -92,11 +92,11 @@ DEFAULTS = {
     "name": "",
     "imap": {"host": "", "port": 993},
     "smtp": {"host": "", "port": 465},
-    "password_env": "RAYMAIL_PASSWORD",
+    "password_env": "GLINTMAIL_PASSWORD",
     "folders": {"inbox": "INBOX", "sent": "Sent Messages", "drafts": "Drafts",
                 "trash": "Deleted Messages", "junk": "Junk", "archive": "Archive"},
     "sync_folders": ["INBOX", "Sent Messages", "Drafts"],
-    "data_dir": "~/.local/share/raymail",
+    "data_dir": "~/.local/share/glintmail",     # or Ragdoll Mail's folder while it is there (legacy_dir)
     "utc_offset_hours": None,       # None: the computer's time zone
     "signature": "",
     "signature_marks": [],
@@ -214,14 +214,29 @@ class Cfg:
         return folder
 
 
+# Glintmail was Ragdoll Mail until 0.15.0. Its settings, index, saved password and RAGDOLL_* variables are
+# used as they are, never moved: an older `ragdoll` command on the same computer keeps working beside this one.
+LEGACY = "ragdoll-mail"
+
+
 def env(name):
-    """$RAYMAIL_<name>."""
-    return os.environ.get("RAYMAIL_" + name)
+    """$GLINTMAIL_<name>, else Ragdoll Mail's $RAGDOLL_<name>."""
+    return os.environ.get("GLINTMAIL_" + name) or os.environ.get("RAGDOLL_" + name)
+
+
+def legacy_dir(new, old):
+    """Ragdoll Mail's folder while there is no Glintmail one yet, so nothing has to be moved."""
+    return old if not os.path.exists(os.path.expanduser(new)) and os.path.exists(os.path.expanduser(old)) else new
 
 
 def config_path(path=None):
-    """The settings file: the given path, $RAYMAIL_CONFIG, or ~/.config/raymail/config.json."""
-    return path or env("CONFIG") or os.path.join(os.path.expanduser("~"), ".config", "raymail", "config.json")
+    """The settings file: the given path, $GLINTMAIL_CONFIG, or ~/.config/glintmail/config.json (Ragdoll
+    Mail's ~/.config/ragdoll-mail/config.json while that is the one there)."""
+    if path or env("CONFIG"):
+        return path or env("CONFIG")
+    home = os.path.expanduser("~")
+    new, old = (os.path.join(home, ".config", n, "config.json") for n in ("glintmail", LEGACY))
+    return legacy_dir(new, old)
 
 
 CONFIG_ERROR = None     # {"path", "error"} when the settings file could not be read (#49)
@@ -234,6 +249,7 @@ def load_config(path=None):
     global CONFIG_ERROR
     path = config_path(path)
     d = json.loads(json.dumps(DEFAULTS))
+    d["data_dir"] = legacy_dir(d["data_dir"], "~/.local/share/" + LEGACY)
     CONFIG_ERROR = None
     if os.path.exists(path):
         try:
@@ -296,11 +312,17 @@ def shell_env(name):
 
 
 def find_password():
-    """The mailbox password, or None: the environment variable named by password_env (on Windows also
-    that user variable in the registry, elsewhere also what the login shell or launchd sets), else
-    the system keychain (what the app saves)."""
-    name = CFG.password_env
-    names = [name]
+    """The mailbox password, or None. The system keychain first (what the app saves, so a password typed in
+    Settings counts at once, #174), then the environment variable named by password_env (on Windows also that
+    user variable in the registry, elsewhere also what the login shell or launchd sets). Ragdoll Mail's saved
+    password and its RAGDOLL_PASSWORD still count."""
+    if CFG.user:
+        p = keychain_get(CFG.user) or keychain_get(CFG.user, LEGACY)
+        if p:
+            return p
+    names = [CFG.password_env]
+    if CFG.password_env == DEFAULTS["password_env"]:
+        names.append("RAGDOLL_PASSWORD")
     p = next((os.environ[n] for n in names if os.environ.get(n)), None)
     if not p and sys.platform == "win32":
         import winreg
@@ -312,8 +334,6 @@ def find_password():
                 pass
             if p:
                 break
-    if not p and CFG.user:
-        p = keychain_get(CFG.user)
     if not p and FROZEN:            # a terminal already has the shell's variables; only the app lacks them
         p = next(filter(None, map(shell_env, names)), None)
     return p or None
@@ -331,7 +351,7 @@ def password():
 # The app saves the password here (macOS Keychain, Windows Credential Manager), so nobody has to
 # set an environment variable. ctypes only, no extra packages.
 
-KEYCHAIN_SERVICE = "raymail"
+KEYCHAIN_SERVICE = "glintmail"
 
 
 def _mac_security():
@@ -447,7 +467,7 @@ def keychain_set(account, pw, service=KEYCHAIN_SERVICE):
         return
     if shutil.which("secret-tool"):
         try:
-            r = subprocess.run(["secret-tool", "store", "--label", "Raymail (%s)" % account,
+            r = subprocess.run(["secret-tool", "store", "--label", "Glintmail (%s)" % account,
                                 "service", service, "account", account],
                                input=pw, capture_output=True, text=True, timeout=60)
         except (OSError, subprocess.SubprocessError) as e:
@@ -467,7 +487,7 @@ def need_account():
         die("the settings file %s can't be read (%s): fix it, or move it away and set up again"
             % (CONFIG_ERROR["path"], CONFIG_ERROR["error"]))
     if not (CFG.user and CFG.imap["host"]):
-        die("no account yet: run  raymail setup  (or sign in with the Raymail app)")
+        die("no account yet: run  glintmail setup  (or sign in with the Glintmail app)")
 
 
 # ------------------------------------------------------------------ IMAP helpers
@@ -733,12 +753,12 @@ LIGHT_MIN = 1536 * 1024     # a mail this big is opened light
 LEAVE_OUT = 256 * 1024      # a file part this big stays on the server until it is opened
 SHOWN_MAX = 11 * 1024 * 1024    # an image shown in the body comes with the mail up to this size
 SECTION_RE = re.compile(r"[0-9]+(\.[0-9]+)*")       # an IMAP body section: 2, 1.3, ...
-OURS_RE = re.compile(rb"(?im)^X-Raymail-[^\r\n]*\r?\n(?:[ \t][^\r\n]*\r?\n)*")
+OURS_RE = re.compile(rb"(?im)^X-Glintmail-[^\r\n]*\r?\n(?:[ \t][^\r\n]*\r?\n)*")
 
 
 def light_header(p, name):
-    """X-Raymail-<name> of a part the light cache left on the server, or None."""
-    return p.get("X-Raymail-" + name)
+    """X-Glintmail-<name> of a part the light cache left on the server, or None."""
+    return p.get("X-Glintmail-" + name)
 
 
 def imap_parse(data):
@@ -829,7 +849,7 @@ def cid_refs(html):
 
 def fetch_light(m, folder, uid):
     """The mail with its big file parts left empty, or None when that would not help. A part left out
-    keeps its own headers and gains X-Raymail-Part (its IMAP section) and X-Raymail-Size (its bytes)."""
+    keeps its own headers and gains X-Glintmail-Part (its IMAP section) and X-Glintmail-Size (its bytes)."""
     try:
         return light_mail(m, folder, uid)
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
@@ -863,7 +883,7 @@ def light_mail(m, folder, uid):
     leaf = {p[0] for p in parts}
 
     def hdr_block(h, extra=b""):
-        # an X-Raymail header that came with the mail is not ours: only the ones added here count
+        # an X-Glintmail header that came with the mail is not ours: only the ones added here count
         return OURS_RE.sub(b"", h.rstrip(b"\r\n") + b"\r\n") + extra + b"\r\n"
 
     def build(sec):
@@ -872,7 +892,7 @@ def light_mail(m, folder, uid):
             if sec in left:
                 p = left[sec]
                 n = int(p[5] * 57 / 78) if p[4] == "base64" else p[5]
-                return hdr_block(mime, b"X-Raymail-Part: %s\r\nX-Raymail-Size: %d\r\n" % (sec.encode(), n))
+                return hdr_block(mime, b"X-Glintmail-Part: %s\r\nX-Glintmail-Size: %d\r\n" % (sec.encode(), n))
             return hdr_block(mime) + item("BODY[%s]" % sec)
         h = head[sec]
         b = email.message_from_bytes(hdr_block(h)).get_boundary()
@@ -1620,12 +1640,12 @@ def day_start(s, add_days=0):
 
 # ------------------------------------------------------------------ index
 
-# The index's own version, kept in meta 'schema'. Raise it only when an older raymail could no
+# The index's own version, kept in meta 'schema'. Raise it only when an older glintmail could no
 # longer read the index safely; that older copy (the app or the command line, which update apart)
 # then stops with a clear message instead of reading it wrong.
 # 3: the atts table (a row per file) and the people tables; an older copy would add mail without them.
 SCHEMA_VERSION = 3
-RELEASES_PAGE = "https://github.com/erict16/raymail/releases/latest"
+RELEASES_PAGE = "https://github.com/erict16/glintmail/releases/latest"
 
 
 class IndexTooNew(LookupError):
@@ -1671,9 +1691,9 @@ def db():
     have = int(r[0]) if r and str(r[0]).isdigit() else 0
     if have > SCHEMA_VERSION:
         c.close()
-        raise IndexTooNew("This mail index was made by a newer Raymail (index version %d; this copy "
+        raise IndexTooNew("This mail index was made by a newer Glintmail (index version %d; this copy "
                           "reads up to %d). Update this copy: the app from %s, the command line with "
-                          "`raymail update`." % (have, SCHEMA_VERSION, RELEASES_PAGE))
+                          "`glintmail update`." % (have, SCHEMA_VERSION, RELEASES_PAGE))
     cols = {r[1] for r in c.execute("pragma table_info(msgs)")}
     if "has_body" not in cols:     # index made by the first version: every row had its body
         c.execute("alter table msgs add column size int default 0")
@@ -2419,7 +2439,7 @@ def quick_sync(also=None):
         return c
     with file_lock("headers", wait=False) as got:
         if not got:
-            print("(another raymail is syncing; showing the index as it is)", file=sys.stderr)
+            print("(another glintmail is syncing; showing the index as it is)", file=sys.stderr)
             return c
         try:
             with session() as m:
@@ -2647,7 +2667,7 @@ def search_total(c, words, a):
     return c.execute("select count(*) from msgs m %s" % where, params).fetchone()[0]
 
 
-# the search box's words and operators, as the app reads them and `raymail people` / `raymail files` too:
+# the search box's words and operators, as the app reads them and `glintmail people` / `glintmail files` too:
 # from: to: in: (folder:), since: after: before: until: (#118), is:unread, has:attachment, type:, filename:,
 # -word, "a phrase". A month (2026-11) or a year (2026) is its first day; for until:, its last.
 SEARCH_DAYS = {"since": "since", "after": "since", "before": "before", "until": "until"}
@@ -2855,7 +2875,7 @@ def cmd_sync(a):
         c.execute("insert or replace into meta values('last_sync', ?)", (str(int(time.time())),))
         c.commit()
     with file_lock("bodies", wait=False) as got:
-        if got:                 # else the app (or a background raymail) is at it
+        if got:                 # else the app (or a background glintmail) is at it
             fill_atts(c)
     if a.bodies:
         with file_lock("bodies", wait=True):
@@ -2879,7 +2899,7 @@ def cmd_search(a):
 
 
 def query_args(a):
-    """(words, filters) of `raymail people` / `raymail files`: the search box's operators in the words
+    """(words, filters) of `glintmail people` / `glintmail files`: the search box's operators in the words
     (from:hoa type:pdf ...), and the flags `search` takes."""
     words, ns = parse_query(" ".join('"%s"' % w if " " in w and '"' not in w else w for w in a.words))
     for k in ("from_", "to", "since", "until", "folder"):
@@ -2981,7 +3001,7 @@ def cmd_list(a):
 
 
 def cmd_folders(a):
-    """The folders on the server, the short name raymail has for each, and what the index holds."""
+    """The folders on the server, the short name glintmail has for each, and what the index holds."""
     with session() as m:
         names = all_folders(m)
     n = {r["folder"]: (r["n"], r["u"]) for r in db().execute(
@@ -3060,7 +3080,7 @@ def thread_rows(c, row):
 
 
 def part_kb(p):
-    """A file's size in KB; a file a light mail left on the server (empty here) says its size in X-Raymail-Size."""
+    """A file's size in KB; a file a light mail left on the server (empty here) says its size in X-Glintmail-Size."""
     n = len(part_bytes(p))
     left = str(light_header(p, "Size") or "").strip()
     return int(left) // 1024 if not n and left.isdigit() else n // 1024
@@ -3283,7 +3303,7 @@ def mark_downloaded(path):
             libc = ctypes.CDLL("/usr/lib/libc.dylib", use_errno=True)
             libc.setxattr.argtypes = (ctypes.c_char_p, ctypes.c_char_p, ctypes.c_void_p, ctypes.c_size_t,
                                       ctypes.c_uint32, ctypes.c_int)
-            v = ("0081;%08x;Raymail;" % int(time.time())).encode()
+            v = ("0081;%08x;Glintmail;" % int(time.time())).encode()
             libc.setxattr(os.fsencode(path), b"com.apple.quarantine", v, len(v), 0, 0)
     except (OSError, AttributeError, ValueError):
         pass
@@ -3646,6 +3666,22 @@ def append_draft(m, raw):
     return max(new) if new else 0
 
 
+def keep_draft(m, uid, raw):
+    """A draft just saved goes into the index and the mail cache the app shares, so the app opens it at once
+    instead of waiting for its next sync and fetching it again (#175). Best effort: the next sync catches up."""
+    sel = getattr(m, "_sel", None)
+    folder = CFG.folders["drafts"]
+    if not uid or not sel or sel[0] != folder:
+        return
+    cache_put(cache_path(folder, sel[2], uid), raw)
+    with contextlib.suppress(Exception), contextlib.redirect_stderr(io.StringIO()):
+        c = db()
+        try:
+            sync_headers(m, c, folder)
+        finally:
+            c.close()
+
+
 def delete_uid(m, folder, uid):
     """Remove one mail. UID EXPUNGE when the server has UIDPLUS, so other mails another client
     marked deleted in the same folder are not wiped with it."""
@@ -3712,7 +3748,8 @@ def cmd_draft(a):
             die("give --subject")
         msg = build_message(body, to, cc, subject, orig, mode, parse_people(a.bcc), a.attach or [], sig, a.high,
                             lang=getattr(a, "lang", None))
-        new_uid = append_draft(m, msg.as_bytes(policy=OUT_POLICY))
+        raw = msg.as_bytes(policy=OUT_POLICY)
+        new_uid = append_draft(m, raw)
         if a.replace:
             f2, u2 = drafts_only(a.replace, "--replace")
             delete_uid(m, f2, u2)
@@ -3729,6 +3766,7 @@ def cmd_draft(a):
                         changed = True
                 if changed:
                     sched_write(items)
+        keep_draft(m, new_uid, raw)
     os.makedirs(os.path.join(CFG.home, "drafts"), exist_ok=True)
     preview = os.path.join(CFG.home, "drafts", "%d.html" % new_uid)
     with open(preview, "w", encoding="utf-8") as f:
@@ -4195,7 +4233,7 @@ def send_draft(folder, uid, wait=3):
                        "check Sent and remove the draft with delete-draft" % e)
     return {"sent": True, "to": hdr(msg, "To"), "cc": hdr(msg, "Cc"), "subject": hdr(msg, "Subject"),
             "refused": refused, "attachments": [fname(p) for p in attachments(msg)],
-            "copy_in_sent": "server" if saved else ("added by raymail" if not cleanup else "unknown"),
+            "copy_in_sent": "server" if saved else ("added by glintmail" if not cleanup else "unknown"),
             "problems_after_sending": cleanup}
 
 
@@ -4307,7 +4345,7 @@ def move_dest(m, name):
     """The server folder for a short name or a folder name. Only the archive folder is made when missing."""
     key = (name or "").strip()
     if not key:
-        die("say where to: --to FOLDER (see `raymail folders`)")
+        die("say where to: --to FOLDER (see `glintmail folders`)")
     names = all_folders(m)
     dest = CFG.folders.get(key.lower())
     if not dest and key.lower() == "archive":
@@ -4329,13 +4367,13 @@ def cmd_move(a):
     """Move mails to another folder of the same mailbox. Nothing is deleted; move back to undo."""
     to = "archive" if a.cmd == "archive" else a.to
     if (to or "").strip().lower() == "trash" or to == CFG.folders.get("trash"):
-        die("to the trash: raymail trash <ids> --yes (only after the owner approved the list)")
+        die("to the trash: glintmail trash <ids> --yes (only after the owner approved the list)")
     ids, by_folder = ids_by_folder(a)
     moved_by = {}
     with session() as m:
         dest = move_dest(m, to)
         if dest == CFG.folders.get("trash"):
-            die("to the trash: raymail trash <ids> --yes (only after the owner approved the list)")
+            die("to the trash: glintmail trash <ids> --yes (only after the owner approved the list)")
         by_folder.pop(dest, None)
         total = 0
         try:
@@ -4353,7 +4391,7 @@ def cmd_move(a):
                 forget_rows(db(), moved_by)
     print("moved %d mail%s to %s" % (total, "" if total == 1 else "s", dest))
     if total and dest not in CFG.sync_folders:
-        print("(see them with: raymail list --folder %s)" % (CFG.short(dest) if " " not in CFG.short(dest)
+        print("(see them with: glintmail list --folder %s)" % (CFG.short(dest) if " " not in CFG.short(dest)
                                                              else '"%s"' % dest))
 
 
@@ -4405,16 +4443,16 @@ def cmd_delete_draft(a):
 
 # ------------------------------------------------------------------ update
 # Modelled on S2Arm's updater: look in the background and only tell; replace only when asked
-# (`update`), never while another raymail command runs or the clone has local changes; test the
+# (`update`), never while another glintmail command runs or the clone has local changes; test the
 # new version before keeping it and put the old one back by itself when the test fails; say
 # what changed; log every step. A failed check shows nothing (no network = no noise).
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 # installed with pip or pipx (no git clone to pull): the package manager updates it
 PIP_INSTALL = not os.path.isdir(os.path.join(APP_DIR, ".git")) and "-packages" in APP_DIR
-# installed with Homebrew (brew install erict16/tap/raymail): Homebrew updates it
+# installed with Homebrew (brew install erict16/tap/glintmail): Homebrew updates it
 BREW_INSTALL = not os.path.isdir(os.path.join(APP_DIR, ".git")) and "/Cellar/" in APP_DIR.replace(os.sep, "/")
-UPDATE_REF = "refs/raymail/update"
+UPDATE_REF = "refs/glintmail/update"
 UPDATE_EVERY = 6 * 3600
 
 
@@ -4488,7 +4526,7 @@ def last_line(text):
 
 
 def version_at(repo, rev):
-    code, out, _ = git(repo, "show", rev + ":raymail.py")
+    code, out, _ = git(repo, "show", rev + ":glintmail.py")
     m = re.search(r'^__version__ = "([^"]+)"', out, re.M) if code == 0 else None
     if m:
         return m.group(1)
@@ -4500,7 +4538,7 @@ def fetch_latest(repo, quiet=False):
     """Fetch main from the remote into UPDATE_REF and compare it with HEAD."""
     code, top, err = git(repo, "rev-parse", "--show-toplevel")
     if code or os.path.realpath(top) != os.path.realpath(repo):
-        return {"error": "%s is not a git clone of raymail, so it cannot update itself" % repo}
+        return {"error": "%s is not a git clone of glintmail, so it cannot update itself" % repo}
     code, _, err = git(repo, "fetch", "--quiet", "--no-tags", update_remote(), "+main:" + UPDATE_REF,
                        timeout=90, quiet=quiet)
     if code:
@@ -4517,7 +4555,7 @@ def fetch_latest(repo, quiet=False):
 
 @contextlib.contextmanager
 def running(cmd):
-    """Mark this command as running, so `update` does not swap raymail under it."""
+    """Mark this command as running, so `update` does not swap glintmail under it."""
     f = path = None
     try:
         d = os.path.join(CFG.home, "run")
@@ -4558,7 +4596,7 @@ def pid_running(pid, cmd="app"):
 
 
 def busy_commands():
-    """Other raymail commands running now (their run marker is still locked)."""
+    """Other glintmail commands running now (their run marker is still locked)."""
     d = os.path.join(CFG.home, "run")
     mine = "%d-" % os.getpid()
     out = []
@@ -4584,7 +4622,7 @@ def busy_commands():
 
 
 def update_gate(repo):
-    """Why raymail must not be replaced right now, or None."""
+    """Why glintmail must not be replaced right now, or None."""
     code, branch, _ = git(repo, "symbolic-ref", "--short", "-q", "HEAD")
     if branch != "main":
         return "this clone is on %s, not main" % (branch or "a detached commit")
@@ -4594,14 +4632,14 @@ def update_gate(repo):
             re.sub(r"^[ MADRCU?!]{1,2}\s+", "", x) for x in dirty.splitlines()[:5])
     busy = busy_commands()
     if busy:
-        return "another raymail command is running (%s); update when it is done" % ", ".join(busy)
+        return "another glintmail command is running (%s); update when it is done" % ", ".join(busy)
     return None
 
 
 def self_test(repo):
     """Run the new version before keeping it: --version, then the offline tests."""
-    env = dict(os.environ, RAYMAIL_NO_UPDATE_CHECK="1")
-    steps = [[sys.executable, "-I", "-B", "raymail.py", "--version"]]
+    env = dict(os.environ, GLINTMAIL_NO_UPDATE_CHECK="1")
+    steps = [[sys.executable, "-I", "-B", "glintmail.py", "--version"]]
     if os.path.isdir(os.path.join(repo, "tests")):
         steps.append([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", "tests"])
     for cmd in steps:
@@ -4636,7 +4674,7 @@ def do_update(repo, check_only=False):
         return dict(base, state="refused", reason=why)
     with file_lock("update", wait=False) as got:
         if not got:
-            return dict(base, state="refused", reason="another raymail update is running")
+            return dict(base, state="refused", reason="another glintmail update is running")
         old = info["head"]
         update_log("updating %s (%s) -> %s (%s)" % (info["current"], old[:8], info["version"], info["sha"][:8]))
         code, _, err = git(repo, "merge", "--ff-only", "--quiet", info["sha"])
@@ -4660,9 +4698,9 @@ def do_rollback(repo):
     st = update_state()
     prev = st.get("previous")
     if not prev:
-        return {"state": "refused", "reason": "raymail has not been updated on this computer, nothing to go back to"}
-    if git(repo, "cat-file", "-e", prev["sha"] + ":raymail.py")[0]:
-        return {"state": "refused", "reason": "the version before has no raymail.py; going back is not possible"}
+        return {"state": "refused", "reason": "glintmail has not been updated on this computer, nothing to go back to"}
+    if git(repo, "cat-file", "-e", prev["sha"] + ":glintmail.py")[0]:
+        return {"state": "refused", "reason": "the version before has no glintmail.py; going back is not possible"}
     why = update_gate(repo)
     if why:
         return {"state": "refused", "reason": why}
@@ -4714,7 +4752,7 @@ def maybe_check_later():
 
 
 def update_waiting():
-    """What the last check found, when a newer raymail is waiting for this clone as it is now; else None.
+    """What the last check found, when a newer glintmail is waiting for this clone as it is now; else None.
     A check made before the clone moved (another branch, an update) says nothing about it."""
     st = update_state()
     latest = st.get("latest") or {}
@@ -4725,12 +4763,12 @@ def update_waiting():
 
 
 def update_notice():
-    """One line on stderr when a newer raymail is waiting (stdout stays clean for --json)."""
+    """One line on stderr when a newer glintmail is waiting (stdout stays clean for --json)."""
     if not update_enabled():
         return
     latest = update_waiting()
     if latest:
-        print("raymail %s is out (%d change(s); this is %s). Run: raymail update"
+        print("glintmail %s is out (%d change(s); this is %s). Run: glintmail update"
               % (latest.get("version"), latest["behind"], __version__), file=sys.stderr)
 
 
@@ -4738,25 +4776,25 @@ def cmd_update(a):
     if a.background_check:
         return update_check_background()
     if FROZEN:
-        die("this raymail comes with the Raymail app: get the newest app from " + RELEASES_PAGE)
+        die("this glintmail comes with the Glintmail app: get the newest app from " + RELEASES_PAGE)
     if PIP_INSTALL:
-        line = os.path.join(sys.prefix, "raymail-install")      # left by the one-line installer
+        line = os.path.join(sys.prefix, "glintmail-install")      # left by the one-line installer
         if os.path.isfile(line):
             with open(line, encoding="utf-8-sig") as f:
                 die("to update, run the install line again:  " + f.read().strip())
-        die("this raymail was installed with pip: run  pipx upgrade raymail  (or  pip install -U raymail)")
+        die("this glintmail was installed with pip: run  pipx upgrade glintmail  (or  pip install -U glintmail)")
     if BREW_INSTALL:
-        die("this raymail was installed with Homebrew: run  brew upgrade raymail")
+        die("this glintmail was installed with Homebrew: run  brew upgrade glintmail")
     r = do_rollback(APP_DIR) if a.rollback else do_update(APP_DIR, check_only=a.check)
     if a.json:
         print(json.dumps(r, ensure_ascii=False, indent=1))
     else:
         notes = "".join("\n  - " + x for x in r.get("notes") or [])
-        print({"current": "raymail %(current)s is the newest version.",
-               "available": "raymail %(version)s is out (this is %(current)s). What changed:" + notes
-                            + "\nRun: raymail update",
-               "updated": "Updated raymail %(current)s -> %(version)s; the self-test passed. What changed:" + notes,
-               "rolled_back": "Back on raymail %(current)s (was %(was)s). It will not offer %(was)s again.",
+        print({"current": "glintmail %(current)s is the newest version.",
+               "available": "glintmail %(version)s is out (this is %(current)s). What changed:" + notes
+                            + "\nRun: glintmail update",
+               "updated": "Updated glintmail %(current)s -> %(version)s; the self-test passed. What changed:" + notes,
+               "rolled_back": "Back on glintmail %(current)s (was %(was)s). It will not offer %(was)s again.",
                "refused": "NOT UPDATED: %(reason)s",
                "failed": "NOT UPDATED: %(reason)s"}[r["state"]] % r)
         if r.get("by_hand"):
@@ -4766,21 +4804,21 @@ def cmd_update(a):
 
 
 # ------------------------------------------------------------------ the app and the command line
-# The app and raymail share one config, one keychain entry and one index. What is here joins them
-# for a person who has only the app: the `raymail` command made from the app, a hand-off from an
+# The app and glintmail share one config, one keychain entry and one index. What is here joins them
+# for a person who has only the app: the `glintmail` command made from the app, a hand-off from an
 # agent to the app (`open`, and a note when a draft is ready), and sending later.
 
-OURS = "made by Raymail"
+OURS = "made by Glintmail"
 
 
 def cli_argv():
-    """How a shell starts this raymail: the built app's own program, or Python and this file."""
+    """How a shell starts this glintmail: the built app's own program, or Python and this file."""
     if FROZEN:
         exe = sys.executable
         if sys.platform == "win32":
-            # the window program has no console, so the release ships raymail.exe beside it
-            if os.path.basename(exe).lower() != "raymail.exe":
-                exe = os.path.join(os.path.dirname(exe), "raymail.exe")
+            # the window program has no console, so the release ships glintmail.exe beside it
+            if os.path.basename(exe).lower() != "glintmail.exe":
+                exe = os.path.join(os.path.dirname(exe), "glintmail.exe")
             return [exe]
         return [exe, "cli"]
     return [sys.executable or "python3", "-I", os.path.abspath(__file__)]
@@ -4797,24 +4835,24 @@ def shell_profiles(home):
 
 
 def install_cli(home=None):
-    """Make the `raymail` command for this copy. It writes a small launcher, never over one it did
+    """Make the `glintmail` command for this copy. It writes a small launcher, never over one it did
     not make, and puts its folder on the PATH of new terminals. Returns what it did."""
     home = home or os.path.expanduser("~")
     argv = cli_argv()
     if FROZEN and sys.platform == "darwin":
         b = mac_bundle() or ""
         if b.startswith("/Volumes/") or "/AppTranslocation/" in b:
-            raise OSError("Move Raymail into Applications, open it from there, then try again.")
+            raise OSError("Move Glintmail into Applications, open it from there, then try again.")
     if FROZEN and not os.path.exists(argv[0]):
-        raise OSError("raymail.exe is missing next to the app. Unpack the whole download again.")
+        raise OSError("glintmail.exe is missing next to the app. Unpack the whole download again.")
     if sys.platform == "win32":
         d = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.join(home, "AppData", "Local"),
-                         "raymail", "bin")
-        path = os.path.join(d, "raymail.cmd")
+                         "glintmail", "bin")
+        path = os.path.join(d, "glintmail.cmd")
         body = "@echo off\r\nrem %s\r\n%s %%*\r\n" % (OURS, subprocess.list2cmdline(argv))
     else:
         d = os.path.join(home, ".local", "bin")
-        path = os.path.join(d, "raymail")
+        path = os.path.join(d, "glintmail")
         body = "#!/bin/sh\n# %s\nexec %s \"$@\"\n" % (OURS, " ".join(shlex.quote(x) for x in argv))
     out = {"path": path, "command": argv, "made": False, "kept": False, "path_added": None}
     old = None
@@ -4864,7 +4902,7 @@ def add_to_path(d, home):
     p = os.path.join(home, ".zprofile" if shell == "zsh" else ".bash_profile" if sys.platform == "darwin"
                      else ".profile")
     with open(p, "a", encoding="utf-8") as f:
-        f.write('\n# %s: the raymail command\nexport PATH="%s:$PATH"\n' % (OURS, rel))
+        f.write('\n# %s: the glintmail command\nexport PATH="%s:$PATH"\n' % (OURS, rel))
     return p
 
 
@@ -4913,19 +4951,19 @@ def start_app():
     quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     if sys.platform == "darwin":
         b = mac_bundle() if FROZEN else None
-        if not b and os.path.isdir("/Applications/Raymail.app"):
-            b = "/Applications/Raymail.app"
+        if not b and os.path.isdir("/Applications/Glintmail.app"):
+            b = "/Applications/Glintmail.app"
         if b:
             subprocess.Popen(["open", b], **quiet)
             return
     if FROZEN and sys.platform == "win32":
-        exe = os.path.join(os.path.dirname(sys.executable), "Raymail.exe")
+        exe = os.path.join(os.path.dirname(sys.executable), "Glintmail.exe")
         if os.path.exists(exe):
             subprocess.Popen([exe], creationflags=0x00000008, **quiet)      # DETACHED_PROCESS
             return
-    app = os.path.join(APP_DIR, "raymail_app.py")
+    app = os.path.join(APP_DIR, "glintmail_app.py")
     if not os.path.exists(app):
-        raise OSError("the app is not here; open Raymail yourself")
+        raise OSError("the app is not here; open Glintmail yourself")
     kw = {"creationflags": 0x00000008} if sys.platform == "win32" else {"start_new_session": True}
     subprocess.Popen([sys.executable, "-I", app], **quiet, **kw)
 
@@ -5003,7 +5041,7 @@ def cmd_schedule(a):
         return
     folder, uid = drafts_only(a.id, "schedule")
     if a.cancel:
-        with file_lock("sched", True):      # the app changes the list too (raymail_app.sched_edit)
+        with file_lock("sched", True):      # the app changes the list too (glintmail_app.sched_edit)
             items = sched_read()
             keep = [x for x in items if x["id"] != a.id]
             if len(keep) == len(items):
@@ -5041,7 +5079,7 @@ def cmd_schedule(a):
         items = [x for x in cur if x["id"] != a.id] + [{"id": a.id, "at": at}]
         sched_write(items)
     print(json.dumps({"id": a.id, "at": local_time(at), "app_running": app_running(),
-                      "note": "Raymail sends it at that time while the app is open; if the app is "
+                      "note": "Glintmail sends it at that time while the app is open; if the app is "
                               "closed then, it goes out when the app next starts."}, ensure_ascii=False, indent=1))
 
 
@@ -5154,13 +5192,13 @@ def cmd_setup(a):
         f.write("\n")
     atomic_replace(tmp, path)
     print("Signed in as %s. Settings saved in %s%s." % (user, path, ", password in " + where if where else ""))
-    print("Next: raymail sync   (the first time it reads your mail into the local index)")
+    print("Next: glintmail sync   (the first time it reads your mail into the local index)")
 
 
 def parser():
-    ap = argparse.ArgumentParser(prog="raymail", description=__doc__,
+    ap = argparse.ArgumentParser(prog="glintmail", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--version", action="version", version="raymail " + __version__)
+    ap.add_argument("--version", action="version", version="glintmail " + __version__)
     sp = ap.add_subparsers(dest="cmd", required=True)
     p = sp.add_parser("setup", help="sign in to your mailbox (asks for the address and password)")
     p.add_argument("--user", help="your email address")
@@ -5303,7 +5341,7 @@ def parser():
     p.add_argument("id")
     p.add_argument("--yes", action="store_true")
     p.set_defaults(fn=cmd_delete_draft)
-    p = sp.add_parser("open", help="show a mail or draft in the Raymail app (starts it when closed)")
+    p = sp.add_parser("open", help="show a mail or draft in the Glintmail app (starts it when closed)")
     p.add_argument("id")
     p.set_defaults(fn=cmd_open)
     p = sp.add_parser("schedule", help="send a draft later (the app sends it); --list shows what is waiting")
@@ -5314,8 +5352,8 @@ def parser():
     p.add_argument("--yes", action="store_true")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_schedule)
-    sp.add_parser("app", help="open the desktop app (raymail app --help)", add_help=False)
-    p = sp.add_parser("update", help="get the newest raymail from GitHub, test it, keep it")
+    sp.add_parser("app", help="open the desktop app (glintmail app --help)", add_help=False)
+    p = sp.add_parser("update", help="get the newest glintmail from GitHub, test it, keep it")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--check", action="store_true", help="only say whether there is a newer version")
     g.add_argument("--rollback", action="store_true", help="go back to the version before the last update")
@@ -5332,10 +5370,10 @@ def main(argv=None):
         if here not in sys.path:
             sys.path.insert(0, here)            # python -I leaves the script folder off the path
         try:
-            import raymail_app
+            import glintmail_app
         except ImportError:
-            die("the desktop app needs the full clone (raymail_app.py and app/ next to raymail.py)")
-        return raymail_app.main(argv[1:])
+            die("the desktop app needs the full clone (glintmail_app.py and app/ next to glintmail.py)")
+        return glintmail_app.main(argv[1:])
     a = parser().parse_args(argv)
     if a.cmd == "update":
         return a.fn(a)

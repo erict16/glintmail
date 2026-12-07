@@ -1,32 +1,33 @@
-<p align="center"><img src="assets/icon-256.png" width="108" alt="Raymail icon"></p>
+<p align="center"><img src="assets/icon-256.png" width="108" alt="Glintmail icon"></p>
 
-<h1 align="center">Raymail</h1>
+<h1 align="center">Glintmail</h1>
 
-<p align="center"><b>The mail app built for AI agents.</b><br>A fast, local-first email app and CLI for Mac and Windows. Let Claude Code, Codex, or any agent search, read, and draft replies — nothing goes out until you say Send.</p>
+<p align="center"><b>The mail app your AI agent can actually use.</b><br>A fast, local-first email app and CLI for Mac and Windows. Claude Code, Codex, or any agent can search, read, and draft replies — nothing goes out until you say yes.</p>
 
 <p align="center">
-  <a href="https://github.com/erict16/raymail/releases/latest"><img src="https://img.shields.io/github/v/release/erict16/raymail" alt="Latest release"></a>
-  <a href="https://github.com/erict16/raymail/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/erict16/raymail/build.yml?label=tests" alt="Tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/erict16/raymail" alt="MIT license"></a>
+  <a href="https://github.com/erict16/glintmail/releases/latest"><img src="https://img.shields.io/github/v/release/erict16/glintmail" alt="Latest release"></a>
+  <a href="https://github.com/erict16/glintmail/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/erict16/glintmail/build.yml?label=tests" alt="Tests"></a>
+  <a href="https://pypi.org/project/glintmail/"><img src="https://img.shields.io/pypi/v/glintmail?label=pypi" alt="PyPI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/erict16/glintmail" alt="MIT license"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/erict16/raymail/releases/latest/download/raymail-mac.dmg"><b>Download for Mac</b></a> ·
-  <a href="https://github.com/erict16/raymail/releases/latest/download/raymail-windows-x64-setup.exe"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/erict16/glintmail/releases/latest/download/glintmail-mac.dmg"><b>Download for Mac</b></a> ·
+  <a href="https://github.com/erict16/glintmail/releases/latest/download/glintmail-windows-x64-setup.exe"><b>Download for Windows</b></a> ·
   <a href="#cli-only-no-app"><b>CLI only</b></a> ·
-  <a href="https://erict16.github.io/raymail/">Website</a> ·
+  <a href="https://erict16.github.io/glintmail/">Website</a> ·
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<p align="center"><img src="docs/demo.gif" width="860" alt="An AI agent in a terminal searches mail and drafts a reply with raymail, you review the draft in the app, confirm send, and search results appear as you type"></p>
+<p align="center"><img src="docs/demo.gif" width="860" alt="An AI agent in a terminal searches mail and drafts a reply with glintmail, you review the draft in the app, confirm send, and search results appear as you type"></p>
 
-## Why Raymail
+## Why Glintmail
 
 <table>
 <tr>
 <td width="33%" valign="top">
 <h3>Agent-native by design</h3>
-Give Claude Code, Codex, or any CLI agent structured access to your inbox via <code>raymail</code>. Drafts are saved and verified first; nothing leaves your outbox without your approval.
+Give Claude Code, Codex, or any CLI agent structured access to your inbox via <code>glintmail</code>. Drafts are saved and verified first; nothing leaves your outbox without your approval.
 </td>
 <td width="33%" valign="top">
 <h3>Instant local search</h3>
@@ -34,7 +35,7 @@ Every message is indexed locally in SQLite. Search people, order numbers, attach
 </td>
 <td width="33%" valign="top">
 <h3>Zero middlemen</h3>
-Raymail talks directly to your IMAP/SMTP server. No cloud proxy, no telemetry, no Raymail account. Credentials stay in your OS keychain.
+Glintmail talks directly to your IMAP/SMTP server. No cloud proxy, no telemetry, no Glintmail account. Credentials stay in your OS keychain.
 </td>
 </tr>
 <tr>
@@ -55,19 +56,19 @@ Clean desktop app for Mac and Windows with shortcuts for everything, light &amp;
 
 ## Built for AI agents
 
-The `raymail` CLI gives your agent the exact same capabilities as the desktop app — with hard safety rails built in:
+The `glintmail` CLI gives your agent the exact same capabilities as the desktop app — with hard safety rails built in:
 
 ```console
 you    › Reply to Jane and attach the signed quote.
-agent  $ raymail search Jane quote --json
-agent  $ raymail thread inbox:312 --full --json
-agent  $ raymail draft --reply inbox:312 --body reply.html --attach Quote.pdf
+agent  $ glintmail search Jane quote --json
+agent  $ glintmail thread inbox:312 --full --json
+agent  $ glintmail draft --reply inbox:312 --body reply.html --attach Quote.pdf
 agent  › Draft saved and checked in Drafts. Ready to send?
 you    › Send it.
-agent  $ raymail send drafts:14 --yes
+agent  $ glintmail send drafts:14 --yes
 ```
 
-Every outbound message lands in **Drafts** first and passes `raymail check`. `send` refuses to fire without `--yes`, and built-in idempotency ensures the same draft is never sent twice. Prefer to review visually? Open the draft in the desktop app and hit Send yourself.
+Every outbound message lands in **Drafts** first and passes `glintmail check`. `send` refuses to fire without `--yes`, and built-in idempotency ensures the same draft is never sent twice. Prefer to review visually? Open the draft in the desktop app and hit Send yourself.
 
 See the full **[CLI reference](docs/command-line.md)**.
 
@@ -75,45 +76,53 @@ See the full **[CLI reference](docs/command-line.md)**.
 
 | Target | How to install |
 |---|---|
-| **macOS** (Apple Silicon) | [raymail-mac.dmg](https://github.com/erict16/raymail/releases/latest/download/raymail-mac.dmg), or `brew install --cask erict16/tap/raymail` |
-| **Windows 10 / 11** | [raymail-windows-x64-setup.exe](https://github.com/erict16/raymail/releases/latest/download/raymail-windows-x64-setup.exe) (no admin required) |
+| **macOS** (Apple silicon) | [glintmail-mac.dmg](https://github.com/erict16/glintmail/releases/latest/download/glintmail-mac.dmg), or `brew install --cask erict16/tap/glintmail` |
+| **Windows 10 / 11** | [glintmail-windows-x64-setup.exe](https://github.com/erict16/glintmail/releases/latest/download/glintmail-windows-x64-setup.exe) (no admin required) |
 | **CLI only** (Mac / Linux / Windows) | One-line installer below ([CLI only](#cli-only-no-app)) |
 
-The desktop app bundles the `raymail` CLI — enable it anytime under **Settings → Command line → Install**.
+The desktop app bundles the `glintmail` CLI — enable it anytime under **Settings → Command line → Install**.
 
 ### First launch
 
-1. **Open Raymail.** The app is not yet code-signed with Apple/Microsoft certificates, so your OS will ask once:
+1. **Open Glintmail.** The app is not yet code-signed with Apple/Microsoft certificates, so your OS will ask once:
    - **Mac:** **System Settings → Privacy & Security** → scroll down → **Open Anyway**.
    - **Windows:** **More info** → **Run anyway**.
 2. **Sign in** with your email address and password. Server settings are auto-detected for major providers and business mail (Tencent Exmail, Google Workspace, Alibaba Mail, NetEase).
-3. **Initial sync.** Raymail indexes your mailbox locally in the background — you can read, search, and compose right away.
+3. **Initial sync.** Glintmail indexes your mailbox locally in the background — you can read, search, and compose right away.
 
 > **Which password?** Most providers require an app-specific password instead of your web login: *App Password* (Gmail, iCloud, Fastmail), *Client Password* (Tencent Exmail), or *Authorization Code* (QQ Mail, 163).
 
 ### CLI only (no app)
 
-Run `raymail` headless on macOS, Linux, or Windows servers (requires Python 3.10+):
+Run `glintmail` headless on macOS, Linux, or Windows servers (requires Python 3.10+):
 
 **macOS / Linux:**
 ```sh
-curl -fsSL https://erict16.github.io/raymail/install.sh | sh
+curl -fsSL https://erict16.github.io/glintmail/install.sh | sh
 ```
 
 **Windows (PowerShell):**
 ```powershell
-irm https://erict16.github.io/raymail/install.ps1 | iex
+irm https://erict16.github.io/glintmail/install.ps1 | iex
 ```
 
 Sign in and build your local index:
 ```sh
-raymail setup
-raymail sync
+glintmail setup
+glintmail sync
 ```
 
 `setup` auto-detects your mail servers, verifies the connection, and stores your password in macOS Keychain, Windows Credential Manager, or Linux Secret Service. Re-run the install script anytime to update.
 
-Also available via `pipx install raymail` or `brew install erict16/tap/raymail`.
+Also available via `pipx install glintmail` ([PyPI](https://pypi.org/project/glintmail/)) or `brew install erict16/tap/glintmail`.
+
+### Coming from Ragdoll Mail?
+
+Glintmail is Ragdoll Mail with a new name. Nothing to move:
+
+- **The app updates itself** from Ragdoll Mail 0.15.0 like any other update. On a Mac, the app in Applications takes the name Glintmail the first time you quit it.
+- **Your settings, mail index and saved password stay** where they are (`~/.config/ragdoll-mail`, `~/.local/share/ragdoll-mail`, the `ragdoll-mail` keychain entry), and `RAGDOLL_*` variables still work.
+- **The command is now `glintmail`.** An older `ragdoll` command keeps working beside it on the same data. The PyPI package is now [`glintmail`](https://pypi.org/project/glintmail/) (was `ragdoll-mail`); with Homebrew, `brew upgrade` moves you over.
 
 ## Everyday mail, done right
 
@@ -124,18 +133,18 @@ Also available via `pipx install raymail` or `brew install erict16/tap/raymail`.
 
 <table>
 <tr>
-<td><img src="docs/hero-light.png" alt="Raymail inbox and conversation view"></td>
+<td><img src="docs/hero-light.png" alt="Glintmail inbox and conversation view"></td>
 <td><img src="docs/search-light.png" alt="Instant local search results"></td>
 </tr>
 <tr>
 <td><img src="docs/compose-light.png" alt="Compose window with rich text and signature"></td>
-<td><img src="docs/hero-dark.png" alt="Raymail dark mode"></td>
+<td><img src="docs/hero-dark.png" alt="Glintmail dark mode"></td>
 </tr>
 </table>
 
 ## How it compares
 
-|  | **Raymail** | Apple Mail | Outlook (new) | Thunderbird | Foxmail | Spark |
+|  | **Glintmail** | Apple Mail | Outlook (new) | Thunderbird | Foxmail | Spark |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | Price | Free | Free | Ads or paid | Free | Free | Freemium (Pro paid) |
 | Mac & Windows | Both | Mac only | Both | Both | Both | Both |
@@ -145,14 +154,14 @@ Also available via `pipx install raymail` or `brew install erict16/tap/raymail`.
 | Mobile app | No | ✅ | ✅ | Android | No | ✅ |
 | Multiple accounts in one window | Not yet | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-Raymail focuses on what matters most for power users and AI workflows: instant local search, strict privacy, pre-send safety, and rock-solid CJK/Exmail support. It stays purely synced via standard IMAP, so you can run it alongside any other mail app without touching your mailbox structure.
+Glintmail focuses on what matters most for power users and AI workflows: instant local search, strict privacy, pre-send safety, and rock-solid CJK/Exmail support. It stays purely synced via standard IMAP, so you can run it alongside any other mail app without touching your mailbox structure.
 
-<sub>Compared from public product pages (Nov 2026). Spot something outdated? <a href="https://github.com/erict16/raymail/issues">Open an issue</a>.</sub>
+<sub>Compared from public product pages (Nov 2026). Spot something outdated? <a href="https://github.com/erict16/glintmail/issues">Open an issue</a>.</sub>
 
 ## FAQ
 
 **Is my mail private?**
-Yes. Messages live only on your machine and your own mail server. Raymail has no backend server and never phones home.
+Yes. Messages live only on your machine and your own mail server. Glintmail has no backend server and never phones home.
 
 **Where is my password stored?**
 In your OS credential vault: macOS Keychain, Windows Credential Manager, or Linux keyring — never in plain text.
@@ -161,22 +170,22 @@ In your OS credential vault: macOS Keychain, Windows Credential Manager, or Linu
 Reading and searching indexed mail works completely offline. Syncing and sending require an internet connection.
 
 **Does search actually work on Tencent Exmail?**
-Yes. Exmail's server-side IMAP search returns nearly the entire folder for any query (in testing on a 6,442-message mailbox, it returned 4,988 results for every keyword). Raymail searches its local SQLite index instead and returns exact matches in under 100ms. See the [Exmail setup guide](https://erict16.github.io/raymail/exmail/).
+Yes. Exmail's server-side IMAP search returns nearly the entire folder for any query (in testing on a 6,442-message mailbox, it returned 4,988 results for every keyword). Glintmail searches its local SQLite index instead and returns exact matches in under 100ms. See the [Exmail setup guide](https://erict16.github.io/glintmail/exmail/).
 
 **Can I try it without connecting my real account?**
-Yes. Clone the repo and run `python raymail.py app --demo` to explore a local sandbox mailbox. Nothing is sent.
+Yes. Clone the repo and run `python glintmail.py app --demo` to explore a local sandbox mailbox. Nothing is sent.
 
 ## Contributing & License
 
-Found a bug or want to add a feature or translation? [Open an issue](https://github.com/erict16/raymail/issues) or read [CONTRIBUTING.md](CONTRIBUTING.md).
+Found a bug or want to add a feature or translation? [Open an issue](https://github.com/erict16/glintmail/issues) or read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 MIT License. UI icons from [Lucide](https://lucide.dev) (ISC); file-type icons from [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache-2.0).
 
 ## Star history
 
-<a href="https://star-history.com/#erict16/raymail&Date">
+<a href="https://star-history.com/#erict16/glintmail&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=erict16/raymail&type=Date&theme=dark">
-    <img alt="Star history of Raymail" src="https://api.star-history.com/svg?repos=erict16/raymail&type=Date">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=erict16/glintmail&type=Date&theme=dark">
+    <img alt="Star history of Glintmail" src="https://api.star-history.com/svg?repos=erict16/glintmail&type=Date">
   </picture>
 </a>

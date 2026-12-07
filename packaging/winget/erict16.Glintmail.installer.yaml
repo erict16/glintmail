@@ -1,4 +1,4 @@
-PackageIdentifier: erict16.Raymail
+PackageIdentifier: erict16.Glintmail
 PackageVersion: 0.15.0
 InstallerType: inno
 Scope: user
@@ -9,10 +9,10 @@ InstallModes:
 UpgradeBehavior: install
 ProductCode: '{ACF4B70E-6C44-4492-8827-7EE1429EEEEA}_is1'
 Commands:
-  - raymail
+  - glintmail
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/erict16/raymail/releases/download/v0.15.0/raymail-windows-x64-setup.exe
+    InstallerUrl: https://github.com/erict16/glintmail/releases/download/v0.15.0/glintmail-windows-x64-setup.exe
     InstallerSha256: 7DBC7573DCB1878714D419C4E59C998AAD93BC2D945487B5EA642B3DFA621B3D
 ManifestType: installer
 ManifestVersion: 1.6.0

@@ -2,7 +2,7 @@
 import json, os, shutil, subprocess, sys, time, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import raymail_app as A  # noqa: E402
+import glintmail_app as A  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 NODE = shutil.which("node")

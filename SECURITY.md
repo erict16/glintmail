@@ -2,13 +2,13 @@
 
 ## Supported versions
 
-Only the newest release gets security fixes. Update with **Check for updates** in the app, `brew upgrade --cask raymail`, or the [latest release](https://github.com/erict16/raymail/releases/latest).
+Only the newest release gets security fixes. Update with **Check for updates** in the app, `brew upgrade --cask glintmail`, or the [latest release](https://github.com/erict16/glintmail/releases/latest).
 
 ## Report a vulnerability
 
 Please do not open a public issue for a security problem.
 
-Report it privately: open the repository's **Security** tab and press **Report a vulnerability** ([direct link](https://github.com/erict16/raymail/security/advisories/new)). Only the maintainer can see the report.
+Report it privately: open the repository's **Security** tab and press **Report a vulnerability** ([direct link](https://github.com/erict16/glintmail/security/advisories/new)). Only the maintainer can see the report.
 
 Please include:
 
@@ -20,7 +20,7 @@ You get an answer within 7 days. When the fix is released, the advisory is publi
 
 ## What is in scope
 
-- The Raymail app and the `raymail` command in this repository
+- The Glintmail app and the `glintmail` command in this repository
 - How they handle mail from strangers: HTML, attachments, calendar invitations, headers
 - Where the app keeps your password and your mail on disk
 - The website in `site/`

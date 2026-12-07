@@ -22,13 +22,12 @@ LANGS.en = {
   show_images: "Show images", problems: "Check before sending", send_anyway: "Send anyway",
   keep_editing: "Keep editing", settings: "Settings", sync_now: "Sync now", demo: "Demo mailbox",
   account: "Account", signature: "Signature", appearance: "Appearance", name: "Your name",
-  email: "Email address", password: "Password", pw_saved: "Saved in the system keychain",
+  email: "Email address", password: "Password",
   incoming: "Incoming server (IMAP)", outgoing: "Outgoing server (SMTP)", 
   test: "Test connection", testing: "Testing…", test_ok: "Signed in to both servers.",
   save: "Save", cancel: "Cancel", system: "System", light: "Light", dark: "Dark",
   setup_title: "Add your mail account", servers: "Server settings", sign_in: "Sign in", signing_in: "Signing in…",
   update_to: "Update to %s", yesterday: "Yesterday", tomorrow: "Tomorrow",
-  pw_env: "This app is using the password saved on this computer as %s. A password you type here is used only if that one is removed.",
   remove: "Remove", open: "Open", download: "Save to Downloads", drop_files: "Drop files to attach",
   sig_none: "No signature", remove_sig: "Leave out the signature", 
   error: "Something went wrong", recipients_more: "and %s more", version: "Version %s", uploading: "Uploading…",
@@ -39,7 +38,7 @@ LANGS.en = {
   tomorrow_afternoon: "Tomorrow afternoon", monday_morning: "Monday morning", pick_time: "Pick a date and time…",
   schedule: "Schedule", scheduled_for: "Scheduled for %s", sends_at: "Sends %s", send_now: "Send now", edit: "Edit",
   dont_send: "Don't send", moved_to_drafts: "Moved to Drafts", not_sent: "Not sent: %s", date: "Date", time: "Time",
-  pick_future: "Pick a time in the future.", keep_open: "raymail sends it while the app is open.",
+  pick_future: "Pick a time in the future.", keep_open: "glintmail sends it while the app is open.",
   undo_send: "Undo send", undo_off: "Off", seconds: "%s s",
   undo_note: "How long you can stop a mail after you press Send. Once it has gone out, a mail can't be called back.",
 
@@ -47,7 +46,7 @@ LANGS.en = {
   region: "Language & time", language: "Language", time_zone: "Time zone", system_x: "System (%s)",
 
   // messages from the mail server and checks before sending
-  err_bg: "The app's background service is not answering. Reopen raymail.",
+  err_bg: "The app's background service is not answering. Reopen glintmail.",
   err_signin: "Sign-in failed. Check the email address and password in Settings.",
   err_no_pw: "No password saved. Add it in Settings.", err_no_account: "No account yet. Add one in Settings.",
   err_dns: "Can't find the mail server. Check the server name and the internet connection.",
@@ -76,12 +75,12 @@ LANGS["zh-Hans"] = {
   images_hidden: "已隐藏网络图片。", show_images: "显示图片", problems: "发送前请检查",
   send_anyway: "仍然发送", keep_editing: "继续编辑", settings: "设置", sync_now: "立即同步",
   demo: "演示邮箱", account: "账户", signature: "签名", appearance: "外观", name: "你的名字",
-  email: "邮箱地址", password: "密码", pw_saved: "已存在系统钥匙串", incoming: "收信服务器（IMAP）",
+  email: "邮箱地址", password: "密码", incoming: "收信服务器（IMAP）",
   outgoing: "发信服务器（SMTP）", test: "测试连接",
   testing: "测试中…", test_ok: "两个服务器都登录成功。", save: "保存", cancel: "取消", system: "跟随系统",
   light: "浅色", dark: "深色", setup_title: "添加邮箱账户", servers: "服务器设置", sign_in: "登录",
   signing_in: "登录中…", update_to: "更新到 %s", 
-  yesterday: "昨天", tomorrow: "明天", pw_env: "软件正在用这台电脑上保存的密码（名字是 %s）。只有删掉那个密码，这里填的密码才会生效。",
+  yesterday: "昨天", tomorrow: "明天",
   remove: "移除", open: "打开", download: "存到“下载”", drop_files: "松开即可添加附件",
   sig_none: "没有签名", remove_sig: "这封不带签名", error: "出错了",
   recipients_more: "等 %s 人", version: "版本 %s", uploading: "上传中…", show_quote: "显示引用内容",
@@ -97,7 +96,7 @@ LANGS["zh-Hans"] = {
 
   region: "语言和时间", language: "语言", time_zone: "时区", system_x: "跟随系统（%s）",
 
-  err_bg: "app 的后台没有响应。请重新打开 raymail。",
+  err_bg: "app 的后台没有响应。请重新打开 glintmail。",
   err_signin: "登录失败。请在“设置”里检查邮箱地址和密码。",
   err_no_pw: "还没有保存密码。请在“设置”里添加。", err_no_account: "还没有账户。请在“设置”里添加。",
   err_dns: "找不到邮件服务器。请检查服务器名称和网络。",
@@ -127,13 +126,12 @@ LANGS["zh-Hant"] = {
   show_images: "顯示圖片", problems: "寄出前請檢查", send_anyway: "仍要寄出",
   keep_editing: "繼續編輯", settings: "設定", sync_now: "立即同步", demo: "示範信箱",
   account: "帳號", signature: "簽名檔", appearance: "外觀", name: "你的名字",
-  email: "電子郵件地址", password: "密碼", pw_saved: "已存在系統鑰匙圈",
+  email: "電子郵件地址", password: "密碼",
   incoming: "內送伺服器（IMAP）", outgoing: "外寄伺服器（SMTP）", 
   test: "測試連線", testing: "測試中…", test_ok: "兩個伺服器都已登入成功。",
   save: "儲存", cancel: "取消", system: "跟隨系統", light: "淺色", dark: "深色",
   setup_title: "新增郵件帳號", servers: "伺服器設定", sign_in: "登入", signing_in: "登入中…",
   update_to: "更新到 %s", yesterday: "昨天", tomorrow: "明天",
-  pw_env: "軟體正在使用這台電腦上儲存的密碼（名稱是 %s）。只有刪除那個密碼，這裡填的密碼才會生效。",
   remove: "移除", open: "打開", download: "儲存到「下載項目」", drop_files: "放開即可附加檔案",
   sig_none: "沒有簽名檔", remove_sig: "這封不加簽名檔", 
   error: "發生錯誤", recipients_more: "等 %s 人", version: "版本 %s", uploading: "上傳中…",
@@ -143,13 +141,13 @@ LANGS["zh-Hant"] = {
   tomorrow_afternoon: "明天下午", monday_morning: "週一上午", pick_time: "選擇日期和時間…",
   schedule: "排程", scheduled_for: "排定於 %s 寄出", sends_at: "%s 寄出", send_now: "立即寄出", edit: "編輯",
   dont_send: "不要寄出", moved_to_drafts: "已移到草稿匣", not_sent: "未寄出：%s", date: "日期", time: "時間",
-  pick_future: "請選擇未來的時間。", keep_open: "App 開啟時，raymail 才會寄出。",
+  pick_future: "請選擇未來的時間。", keep_open: "App 開啟時，glintmail 才會寄出。",
   undo_send: "復原寄件", undo_off: "關閉", seconds: "%s 秒",
   undo_note: "按下「寄出」後，在這段時間內可以取消寄件。郵件一旦寄出，就無法收回。",
 
   region: "語言與時間", language: "語言", time_zone: "時區", system_x: "跟隨系統（%s）",
 
-  err_bg: "App 的背景服務沒有回應。請重新開啟 raymail。",
+  err_bg: "App 的背景服務沒有回應。請重新開啟 glintmail。",
   err_signin: "登入失敗。請在「設定」中檢查電子郵件地址和密碼。",
   err_no_pw: "尚未儲存密碼。請在「設定」中新增。", err_no_account: "尚未有帳號。請在「設定」中新增。",
   err_dns: "找不到郵件伺服器。請檢查伺服器名稱和網路連線。",
@@ -179,13 +177,12 @@ LANGS.ja = {
   show_images: "画像を表示", problems: "送信前に確認してください", send_anyway: "このまま送信",
   keep_editing: "編集を続ける", settings: "設定", sync_now: "今すぐ同期", demo: "デモ用メールボックス",
   account: "アカウント", signature: "署名", appearance: "外観", name: "名前",
-  email: "メールアドレス", password: "パスワード", pw_saved: "システムのキーチェーンに保存済み",
+  email: "メールアドレス", password: "パスワード",
   incoming: "受信サーバ（IMAP）", outgoing: "送信サーバ（SMTP）", 
   test: "接続をテスト", testing: "テスト中…", test_ok: "両方のサーバにサインインできました。",
   save: "保存", cancel: "キャンセル", system: "システム", light: "ライト", dark: "ダーク",
   setup_title: "メールアカウントを追加", servers: "サーバ設定", sign_in: "サインイン", signing_in: "サインイン中…",
   update_to: "%s にアップデート", yesterday: "昨日", tomorrow: "明日",
-  pw_env: "このパソコンに %s という名前で保存されたパスワードを使っています。ここで入力したパスワードは、そちらを削除したときだけ使われます。",
   remove: "削除", open: "開く", download: "ダウンロードに保存", drop_files: "ドロップして添付",
   sig_none: "署名なし", remove_sig: "署名を付けない", 
   error: "問題が発生しました", recipients_more: "ほか %s 件", version: "バージョン %s", uploading: "アップロード中…",
@@ -195,13 +192,13 @@ LANGS.ja = {
   tomorrow_afternoon: "明日の午後", monday_morning: "月曜の朝", pick_time: "日時を選択…",
   schedule: "予約", scheduled_for: "%s に送信予定", sends_at: "%s に送信", send_now: "今すぐ送信", edit: "編集",
   dont_send: "送信しない", moved_to_drafts: "下書きに移動しました", not_sent: "送信されませんでした: %s", date: "日付", time: "時刻",
-  pick_future: "未来の日時を選んでください。", keep_open: "アプリを開いている間に raymail が送信します。",
+  pick_future: "未来の日時を選んでください。", keep_open: "アプリを開いている間に glintmail が送信します。",
   undo_send: "送信を取り消す", undo_off: "オフ", seconds: "%s 秒",
   undo_note: "「送信」を押してから、メールの送信を止められる時間です。送信されたメールは取り消せません。",
 
   region: "言語と時刻", language: "言語", time_zone: "タイムゾーン", system_x: "システム（%s）",
 
-  err_bg: "アプリのバックグラウンドサービスが応答しません。raymail を開き直してください。",
+  err_bg: "アプリのバックグラウンドサービスが応答しません。glintmail を開き直してください。",
   err_signin: "サインインに失敗しました。設定でメールアドレスとパスワードを確認してください。",
   err_no_pw: "パスワードが保存されていません。設定で追加してください。", err_no_account: "アカウントがありません。設定で追加してください。",
   err_dns: "メールサーバが見つかりません。サーバ名とインターネット接続を確認してください。",
@@ -215,7 +212,7 @@ LANGS.ja = {
   p_no_subject: "件名が空です。", p_garbled: "文字化け（�）があります: %s",
   p_holes: "本文にプレースホルダが残っています: %s", p_att: "本文に添付の記載がありますが、ファイルが添付されていません。",
   p_img: "メール内の画像 %s 件が見つかりません。",
-  b_pw_sub: "保存するまで新しいメールは届きません。", b_acct_title: "アカウントがまだありません", b_acct_btn: "アカウントを追加", b_signin_sub: "アドレスとパスワードを確認してください。", cli_command: "raymail コマンド", cli_done: "インストールしました：%s。", cli_kept: "%s はご自身で作ったものなので、そのままにしました。", cli_new_terminal: "新しいターミナルウィンドウを開くと使えます。",
+  b_pw_sub: "保存するまで新しいメールは届きません。", b_acct_title: "アカウントがまだありません", b_acct_btn: "アカウントを追加", b_signin_sub: "アドレスとパスワードを確認してください。", cli_command: "glintmail コマンド", cli_done: "インストールしました：%s。", cli_kept: "%s はご自身で作ったものなので、そのままにしました。", cli_new_terminal: "新しいターミナルウィンドウを開くと使えます。",
 };
 
 LANGS.ko = {
@@ -232,13 +229,12 @@ LANGS.ko = {
   show_images: "이미지 표시", problems: "보내기 전에 확인하세요", send_anyway: "그래도 보내기",
   keep_editing: "계속 편집", settings: "설정", sync_now: "지금 동기화", demo: "데모 메일함",
   account: "계정", signature: "서명", appearance: "화면 스타일", name: "이름",
-  email: "이메일 주소", password: "비밀번호", pw_saved: "시스템 키체인에 저장됨",
+  email: "이메일 주소", password: "비밀번호",
   incoming: "수신 서버(IMAP)", outgoing: "발신 서버(SMTP)", 
   test: "연결 테스트", testing: "테스트 중…", test_ok: "두 서버에 모두 로그인했습니다.",
   save: "저장", cancel: "취소", system: "시스템", light: "라이트", dark: "다크",
   setup_title: "메일 계정 추가", servers: "서버 설정", sign_in: "로그인", signing_in: "로그인 중…",
   update_to: "%s(으)로 업데이트", yesterday: "어제", tomorrow: "내일",
-  pw_env: "이 컴퓨터에 %s(이)라는 이름으로 저장된 비밀번호를 쓰고 있습니다. 여기에 입력한 비밀번호는 그 비밀번호를 지웠을 때만 쓰입니다.",
   remove: "제거", open: "열기", download: "다운로드에 저장", drop_files: "파일을 놓아 첨부",
   sig_none: "서명 없음", remove_sig: "서명 넣지 않기", 
   error: "문제가 발생했습니다", recipients_more: "외 %s명", version: "버전 %s", uploading: "업로드 중…",
@@ -248,13 +244,13 @@ LANGS.ko = {
   tomorrow_afternoon: "내일 오후", monday_morning: "월요일 오전", pick_time: "날짜 및 시간 선택…",
   schedule: "예약", scheduled_for: "%s에 보내도록 예약됨", sends_at: "%s에 발송", send_now: "지금 보내기", edit: "편집",
   dont_send: "보내지 않기", moved_to_drafts: "임시보관함으로 이동했습니다", not_sent: "보내지 못했습니다: %s", date: "날짜", time: "시간",
-  pick_future: "미래의 시간을 선택하세요.", keep_open: "앱이 열려 있는 동안 raymail이 보냅니다.",
+  pick_future: "미래의 시간을 선택하세요.", keep_open: "앱이 열려 있는 동안 glintmail이 보냅니다.",
   undo_send: "보내기 취소", undo_off: "끔", seconds: "%s초",
   undo_note: "보내기를 누른 뒤 메일 발송을 멈출 수 있는 시간입니다. 이미 발송된 메일은 되돌릴 수 없습니다.",
 
   region: "언어 및 시간", language: "언어", time_zone: "시간대", system_x: "시스템(%s)",
 
-  err_bg: "앱의 백그라운드 서비스가 응답하지 않습니다. raymail을 다시 여세요.",
+  err_bg: "앱의 백그라운드 서비스가 응답하지 않습니다. glintmail을 다시 여세요.",
   err_signin: "로그인하지 못했습니다. 설정에서 이메일 주소와 비밀번호를 확인하세요.",
   err_no_pw: "저장된 비밀번호가 없습니다. 설정에서 추가하세요.", err_no_account: "계정이 없습니다. 설정에서 추가하세요.",
   err_dns: "메일 서버를 찾을 수 없습니다. 서버 이름과 인터넷 연결을 확인하세요.",
@@ -268,7 +264,7 @@ LANGS.ko = {
   p_no_subject: "제목이 비어 있습니다.", p_garbled: "깨진 문자(�)가 있습니다: %s",
   p_holes: "본문에 채우지 않은 자리표시자가 있습니다: %s", p_att: "본문에 첨부 파일이 언급되어 있지만 첨부된 파일이 없습니다.",
   p_img: "메일의 이미지 %s개가 없습니다.",
-  b_pw_sub: "저장해야 새 메일을 받을 수 있습니다.", b_acct_title: "아직 계정이 없습니다", b_acct_btn: "계정 추가", b_signin_sub: "주소와 비밀번호를 확인하세요.", cli_command: "raymail 명령", cli_done: "설치됨: %s.", cli_kept: "%s 은(는) 직접 만든 파일이라 그대로 두었습니다.", cli_new_terminal: "새 터미널 창을 열면 사용할 수 있습니다.",
+  b_pw_sub: "저장해야 새 메일을 받을 수 있습니다.", b_acct_title: "아직 계정이 없습니다", b_acct_btn: "계정 추가", b_signin_sub: "주소와 비밀번호를 확인하세요.", cli_command: "glintmail 명령", cli_done: "설치됨: %s.", cli_kept: "%s 은(는) 직접 만든 파일이라 그대로 두었습니다.", cli_new_terminal: "새 터미널 창을 열면 사용할 수 있습니다.",
 };
 
 LANGS.es = {
@@ -285,13 +281,12 @@ LANGS.es = {
   show_images: "Mostrar imágenes", problems: "Revisa antes de enviar", send_anyway: "Enviar de todos modos",
   keep_editing: "Seguir editando", settings: "Ajustes", sync_now: "Sincronizar ahora", demo: "Buzón de demostración",
   account: "Cuenta", signature: "Firma", appearance: "Apariencia", name: "Tu nombre",
-  email: "Dirección de correo", password: "Contraseña", pw_saved: "Guardada en el llavero del sistema",
+  email: "Dirección de correo", password: "Contraseña",
   incoming: "Servidor de entrada (IMAP)", outgoing: "Servidor de salida (SMTP)", 
   test: "Probar conexión", testing: "Probando…", test_ok: "Sesión iniciada en ambos servidores.",
   save: "Guardar", cancel: "Cancelar", system: "Sistema", light: "Claro", dark: "Oscuro",
   setup_title: "Añade tu cuenta de correo", servers: "Ajustes del servidor", sign_in: "Iniciar sesión", signing_in: "Iniciando sesión…",
   update_to: "Actualizar a %s", yesterday: "Ayer", tomorrow: "Mañana",
-  pw_env: "La app usa la contraseña guardada en este equipo como %s. La que escribas aquí solo se usa si borras esa.",
   remove: "Quitar", open: "Abrir", download: "Guardar en Descargas", drop_files: "Suelta los archivos para adjuntarlos",
   sig_none: "Sin firma", remove_sig: "Omitir la firma", 
   error: "Algo salió mal", recipients_more: "y %s más", version: "Versión %s", uploading: "Subiendo…",
@@ -301,13 +296,13 @@ LANGS.es = {
   tomorrow_afternoon: "Mañana por la tarde", monday_morning: "El lunes por la mañana", pick_time: "Elegir fecha y hora…",
   schedule: "Programar", scheduled_for: "Programado para %s", sends_at: "Se envía %s", send_now: "Enviar ahora", edit: "Editar",
   dont_send: "No enviar", moved_to_drafts: "Movido a Borradores", not_sent: "No enviado: %s", date: "Fecha", time: "Hora",
-  pick_future: "Elige una hora futura.", keep_open: "raymail lo envía mientras la app esté abierta.",
+  pick_future: "Elige una hora futura.", keep_open: "glintmail lo envía mientras la app esté abierta.",
   undo_send: "Deshacer envío", undo_off: "No", seconds: "%s s",
   undo_note: "Tiempo que tienes para detener un correo después de pulsar Enviar. Una vez enviado, un correo no se puede recuperar.",
 
   region: "Idioma y hora", language: "Idioma", time_zone: "Zona horaria", system_x: "Sistema (%s)",
 
-  err_bg: "El servicio en segundo plano de la app no responde. Vuelve a abrir raymail.",
+  err_bg: "El servicio en segundo plano de la app no responde. Vuelve a abrir glintmail.",
   err_signin: "No se pudo iniciar sesión. Revisa la dirección de correo y la contraseña en Ajustes.",
   err_no_pw: "No hay contraseña guardada. Añádela en Ajustes.", err_no_account: "Aún no hay ninguna cuenta. Añade una en Ajustes.",
   err_dns: "No se encuentra el servidor de correo. Revisa el nombre del servidor y la conexión a internet.",
@@ -321,7 +316,7 @@ LANGS.es = {
   p_no_subject: "El asunto está vacío.", p_garbled: "Caracteres ilegibles (�) en: %s",
   p_holes: "Quedan marcadores de posición en el texto: %s", p_att: "El texto menciona un archivo adjunto, pero no hay ninguno.",
   p_img: "Faltan %s imagen(es) del correo.",
-  b_pw_sub: "No llegará correo nuevo hasta que la guardes.", b_acct_title: "Todavía no hay ninguna cuenta", b_acct_btn: "Añadir cuenta", b_signin_sub: "Revisa la dirección y la contraseña.", cli_command: "El comando raymail", cli_done: "Instalado: %s.", cli_kept: "%s es tuyo; se ha dejado como estaba.", cli_new_terminal: "Abre una ventana de terminal nueva para usarlo.",
+  b_pw_sub: "No llegará correo nuevo hasta que la guardes.", b_acct_title: "Todavía no hay ninguna cuenta", b_acct_btn: "Añadir cuenta", b_signin_sub: "Revisa la dirección y la contraseña.", cli_command: "El comando glintmail", cli_done: "Instalado: %s.", cli_kept: "%s es tuyo; se ha dejado como estaba.", cli_new_terminal: "Abre una ventana de terminal nueva para usarlo.",
 };
 
 LANGS.fr = {
@@ -338,13 +333,12 @@ LANGS.fr = {
   show_images: "Afficher les images", problems: "À vérifier avant l’envoi", send_anyway: "Envoyer quand même",
   keep_editing: "Continuer la rédaction", settings: "Réglages", sync_now: "Synchroniser", demo: "Boîte de démonstration",
   account: "Compte", signature: "Signature", appearance: "Apparence", name: "Votre nom",
-  email: "Adresse e-mail", password: "Mot de passe", pw_saved: "Enregistré dans le trousseau du système",
+  email: "Adresse e-mail", password: "Mot de passe",
   incoming: "Serveur entrant (IMAP)", outgoing: "Serveur sortant (SMTP)", 
   test: "Tester la connexion", testing: "Test en cours…", test_ok: "Connexion réussie aux deux serveurs.",
   save: "Enregistrer", cancel: "Annuler", system: "Système", light: "Clair", dark: "Sombre",
   setup_title: "Ajouter votre compte de messagerie", servers: "Réglages des serveurs", sign_in: "Se connecter", signing_in: "Connexion…",
   update_to: "Mettre à jour vers %s", yesterday: "Hier", tomorrow: "Demain",
-  pw_env: "L’app utilise le mot de passe enregistré sur cet ordinateur sous le nom %s. Celui que vous tapez ici ne sert que si vous supprimez l’autre.",
   remove: "Retirer", open: "Ouvrir", download: "Enregistrer dans Téléchargements", drop_files: "Déposez les fichiers pour les joindre",
   sig_none: "Aucune signature", remove_sig: "Sans signature", 
   error: "Une erreur s’est produite", recipients_more: "et %s autres", version: "Version %s", uploading: "Envoi du fichier…",
@@ -354,13 +348,13 @@ LANGS.fr = {
   tomorrow_afternoon: "Demain après-midi", monday_morning: "Lundi matin", pick_time: "Choisir la date et l’heure…",
   schedule: "Programmer", scheduled_for: "Programmé pour %s", sends_at: "Envoi %s", send_now: "Envoyer maintenant", edit: "Modifier",
   dont_send: "Ne pas envoyer", moved_to_drafts: "Remis dans les brouillons", not_sent: "Non envoyé : %s", date: "Date", time: "Heure",
-  pick_future: "Choisissez un moment dans le futur.", keep_open: "raymail l’envoie tant que l’app est ouverte.",
+  pick_future: "Choisissez un moment dans le futur.", keep_open: "glintmail l’envoie tant que l’app est ouverte.",
   undo_send: "Annuler l’envoi", undo_off: "Désactivé", seconds: "%s s",
   undo_note: "Délai pendant lequel vous pouvez arrêter un message après avoir cliqué sur Envoyer. Une fois parti, un message ne peut plus être rappelé.",
 
   region: "Langue et heure", language: "Langue", time_zone: "Fuseau horaire", system_x: "Système (%s)",
 
-  err_bg: "Le service en arrière-plan de l’app ne répond pas. Rouvrez raymail.",
+  err_bg: "Le service en arrière-plan de l’app ne répond pas. Rouvrez glintmail.",
   err_signin: "Échec de la connexion. Vérifiez l’adresse e-mail et le mot de passe dans les Réglages.",
   err_no_pw: "Aucun mot de passe enregistré. Ajoutez-le dans les Réglages.", err_no_account: "Aucun compte pour l’instant. Ajoutez-en un dans les Réglages.",
   err_dns: "Serveur de messagerie introuvable. Vérifiez le nom du serveur et la connexion internet.",
@@ -374,7 +368,7 @@ LANGS.fr = {
   p_no_subject: "L’objet est vide.", p_garbled: "Caractères illisibles (�) dans : %s",
   p_holes: "Il reste des espaces réservés dans le texte : %s", p_att: "Le texte mentionne une pièce jointe, mais rien n’est joint.",
   p_img: "%s image(s) du message sont manquantes.",
-  b_pw_sub: "Aucun nouvel e-mail n'arrivera tant qu'il n'est pas enregistré.", b_acct_title: "Aucun compte pour l'instant", b_acct_btn: "Ajouter un compte", b_signin_sub: "Vérifiez l'adresse et le mot de passe.", cli_command: "La commande raymail", cli_done: "Installé : %s.", cli_kept: "%s vous appartient ; il a été laissé tel quel.", cli_new_terminal: "Ouvrez une nouvelle fenêtre de terminal pour l'utiliser.",
+  b_pw_sub: "Aucun nouvel e-mail n'arrivera tant qu'il n'est pas enregistré.", b_acct_title: "Aucun compte pour l'instant", b_acct_btn: "Ajouter un compte", b_signin_sub: "Vérifiez l'adresse et le mot de passe.", cli_command: "La commande glintmail", cli_done: "Installé : %s.", cli_kept: "%s vous appartient ; il a été laissé tel quel.", cli_new_terminal: "Ouvrez une nouvelle fenêtre de terminal pour l'utiliser.",
 };
 
 LANGS.de = {
@@ -391,13 +385,12 @@ LANGS.de = {
   show_images: "Bilder anzeigen", problems: "Vor dem Senden prüfen", send_anyway: "Trotzdem senden",
   keep_editing: "Weiter bearbeiten", settings: "Einstellungen", sync_now: "Jetzt abgleichen", demo: "Demo-Postfach",
   account: "Account", signature: "Signatur", appearance: "Erscheinungsbild", name: "Dein Name",
-  email: "E-Mail-Adresse", password: "Passwort", pw_saved: "Im Schlüsselbund des Systems gesichert",
+  email: "E-Mail-Adresse", password: "Passwort",
   incoming: "Eingangsserver (IMAP)", outgoing: "Ausgangsserver (SMTP)", 
   test: "Verbindung testen", testing: "Wird getestet…", test_ok: "Bei beiden Servern angemeldet.",
   save: "Sichern", cancel: "Abbrechen", system: "System", light: "Hell", dark: "Dunkel",
   setup_title: "E-Mail-Account hinzufügen", servers: "Servereinstellungen", sign_in: "Anmelden", signing_in: "Anmeldung läuft…",
   update_to: "Auf %s aktualisieren", yesterday: "Gestern", tomorrow: "Morgen",
-  pw_env: "Die App nutzt das Passwort, das auf diesem Computer als %s gespeichert ist. Ein hier eingegebenes Passwort gilt nur, wenn Sie das andere löschen.",
   remove: "Entfernen", open: "Öffnen", download: "In Downloads sichern", drop_files: "Dateien zum Anhängen hier ablegen",
   sig_none: "Keine Signatur", remove_sig: "Ohne Signatur senden", 
   error: "Es ist ein Fehler aufgetreten", recipients_more: "und %s weitere", version: "Version %s", uploading: "Wird hochgeladen…",
@@ -407,13 +400,13 @@ LANGS.de = {
   tomorrow_afternoon: "Morgen Nachmittag", monday_morning: "Montag früh", pick_time: "Datum und Uhrzeit wählen…",
   schedule: "Planen", scheduled_for: "Geplant für %s", sends_at: "Wird %s gesendet", send_now: "Jetzt senden", edit: "Bearbeiten",
   dont_send: "Nicht senden", moved_to_drafts: "In die Entwürfe verschoben", not_sent: "Nicht gesendet: %s", date: "Datum", time: "Uhrzeit",
-  pick_future: "Wähle einen Zeitpunkt in der Zukunft.", keep_open: "raymail sendet die E-Mail, solange die App geöffnet ist.",
+  pick_future: "Wähle einen Zeitpunkt in der Zukunft.", keep_open: "glintmail sendet die E-Mail, solange die App geöffnet ist.",
   undo_send: "Senden widerrufen", undo_off: "Aus", seconds: "%s Sek.",
   undo_note: "So lange kannst du eine E-Mail nach dem Klick auf Senden noch anhalten. Eine gesendete E-Mail lässt sich nicht zurückholen.",
 
   region: "Sprache und Zeit", language: "Sprache", time_zone: "Zeitzone", system_x: "System (%s)",
 
-  err_bg: "Der Hintergrunddienst der App antwortet nicht. Öffne raymail erneut.",
+  err_bg: "Der Hintergrunddienst der App antwortet nicht. Öffne glintmail erneut.",
   err_signin: "Anmeldung fehlgeschlagen. Prüfe E-Mail-Adresse und Passwort in den Einstellungen.",
   err_no_pw: "Kein Passwort gesichert. Füge es in den Einstellungen hinzu.", err_no_account: "Noch kein Account. Füge in den Einstellungen einen hinzu.",
   err_dns: "Mailserver nicht gefunden. Prüfe den Servernamen und die Internetverbindung.",
@@ -427,7 +420,7 @@ LANGS.de = {
   p_no_subject: "Der Betreff ist leer.", p_garbled: "Unleserliche Zeichen (�) in: %s",
   p_holes: "Im Text sind noch Platzhalter: %s", p_att: "Im Text wird ein Anhang erwähnt, aber es ist nichts angehängt.",
   p_img: "%s Bild(er) in der E-Mail fehlen.",
-  b_pw_sub: "Bis dahin kommen keine neuen Mails an.", b_acct_title: "Noch kein Konto", b_acct_btn: "Konto hinzufügen", b_signin_sub: "Prüfe Adresse und Passwort.", cli_command: "Der Befehl raymail", cli_done: "Installiert: %s.", cli_kept: "%s gehört dir; es wurde so gelassen.", cli_new_terminal: "Öffne ein neues Terminalfenster, um ihn zu nutzen.",
+  b_pw_sub: "Bis dahin kommen keine neuen Mails an.", b_acct_title: "Noch kein Konto", b_acct_btn: "Konto hinzufügen", b_signin_sub: "Prüfe Adresse und Passwort.", cli_command: "Der Befehl glintmail", cli_done: "Installiert: %s.", cli_kept: "%s gehört dir; es wurde so gelassen.", cli_new_terminal: "Öffne ein neues Terminalfenster, um ihn zu nutzen.",
 };
 
 // formatting, flags, several mails at once, keyboard shortcuts
@@ -583,14 +576,14 @@ for (const [k, v] of Object.entries(MORE3)) Object.assign(LANGS[k], v);
 
 // macOS has this app's notifications switched off: say so in Settings, with the way to the switch
 const MORE4 = {
-  "en": { notice_off: "macOS has notifications turned off for Raymail. Turn on “Allow notifications” in System Settings.", notice_open: "Open System Settings" },
-  "zh-Hans": { notice_off: "macOS 里 Raymail 的通知是关着的。请在“系统设置”里打开“允许通知”。", notice_open: "打开系统设置" },
-  "zh-Hant": { notice_off: "macOS 裡 Raymail 的通知是關閉的。請在「系統設定」裡打開「允許通知」。", notice_open: "打開系統設定" },
-  "ja": { notice_off: "macOS で Raymail の通知がオフになっています。「システム設定」で「通知を許可」をオンにしてください。", notice_open: "システム設定を開く" },
-  "ko": { notice_off: "macOS에서 Raymail의 알림이 꺼져 있습니다. ‘시스템 설정’에서 ‘알림 허용’을 켜세요.", notice_open: "시스템 설정 열기" },
-  "es": { notice_off: "macOS tiene desactivadas las notificaciones de Raymail. Activa «Permitir notificaciones» en Ajustes del Sistema.", notice_open: "Abrir Ajustes del Sistema" },
-  "fr": { notice_off: "macOS a désactivé les notifications de Raymail. Activez « Autoriser les notifications » dans Réglages Système.", notice_open: "Ouvrir Réglages Système" },
-  "de": { notice_off: "macOS hat die Mitteilungen für Raymail ausgeschaltet. Schalte „Mitteilungen erlauben“ in den Systemeinstellungen ein.", notice_open: "Systemeinstellungen öffnen" },
+  "en": { notice_off: "macOS has notifications turned off for Glintmail. Turn on “Allow notifications” in System Settings.", notice_open: "Open System Settings" },
+  "zh-Hans": { notice_off: "macOS 里 Glintmail 的通知是关着的。请在“系统设置”里打开“允许通知”。", notice_open: "打开系统设置" },
+  "zh-Hant": { notice_off: "macOS 裡 Glintmail 的通知是關閉的。請在「系統設定」裡打開「允許通知」。", notice_open: "打開系統設定" },
+  "ja": { notice_off: "macOS で Glintmail の通知がオフになっています。「システム設定」で「通知を許可」をオンにしてください。", notice_open: "システム設定を開く" },
+  "ko": { notice_off: "macOS에서 Glintmail의 알림이 꺼져 있습니다. ‘시스템 설정’에서 ‘알림 허용’을 켜세요.", notice_open: "시스템 설정 열기" },
+  "es": { notice_off: "macOS tiene desactivadas las notificaciones de Glintmail. Activa «Permitir notificaciones» en Ajustes del Sistema.", notice_open: "Abrir Ajustes del Sistema" },
+  "fr": { notice_off: "macOS a désactivé les notifications de Glintmail. Activez « Autoriser les notifications » dans Réglages Système.", notice_open: "Ouvrir Réglages Système" },
+  "de": { notice_off: "macOS hat die Mitteilungen für Glintmail ausgeschaltet. Schalte „Mitteilungen erlauben“ in den Systemeinstellungen ein.", notice_open: "Systemeinstellungen öffnen" },
 };
 for (const [k, v] of Object.entries(MORE4)) Object.assign(LANGS[k], v);
 
@@ -607,15 +600,15 @@ const MORE5 = {
 };
 for (const [k, v] of Object.entries(MORE5)) Object.assign(LANGS[k], v);
 
-// the raymail command, hand-offs from assistants
+// the glintmail command, hand-offs from assistants
 const MORE7 = {
-  "en": { cli: "Command line", cli_command: "The raymail command", cli_install: "Install", cli_reinstall: "Install again",
+  "en": { cli: "Command line", cli_command: "The glintmail command", cli_install: "Install", cli_reinstall: "Install again",
     cli_done: "Installed: %s.", cli_kept: "%s is your own; it was left as it is.", cli_new_terminal: "Open a new terminal window to use it.",
     draft_ready: "Draft ready: %s" },
-  "zh-Hans": { cli: "命令行", cli_command: "raymail 命令", cli_install: "安装", cli_reinstall: "重新安装",
+  "zh-Hans": { cli: "命令行", cli_command: "glintmail 命令", cli_install: "安装", cli_reinstall: "重新安装",
     cli_done: "已安装：%s。", cli_kept: "%s 是你自己建的，没有改动。", cli_new_terminal: "新开一个终端窗口就能用。",
     draft_ready: "草稿写好了：%s" },
-  "zh-Hant": { cli: "命令列", cli_command: "raymail 命令", cli_install: "安裝", cli_reinstall: "重新安裝",
+  "zh-Hant": { cli: "命令列", cli_command: "glintmail 命令", cli_install: "安裝", cli_reinstall: "重新安裝",
     cli_done: "已安裝：%s。", cli_kept: "%s 是你自己建的，沒有改動。", cli_new_terminal: "新開一個終端機視窗就能用。",
     draft_ready: "草稿寫好了：%s" },
   "ja": { cli: "コマンドライン", cli_install: "インストール", cli_reinstall: "再インストール", draft_ready: "下書きができました：%s" },
@@ -1307,48 +1300,48 @@ const MORE_H_FILTER = {
 for (const [k, v] of Object.entries(MORE_H_FILTER)) Object.assign(LANGS[k], v);
 // the new-mail sound (Settings, Notifications)
 const MORE_J_SOUND = {
-  "en": { sound: "Sound", snd_raymail: "Raymail", snd_bell: "Bell", snd_drop: "Drop", snd_kalimba: "Kalimba", snd_glass: "Glass", snd_off: "Off" },
-  "zh-Hans": { sound: "提示音", snd_raymail: "Raymail", snd_bell: "铃铛", snd_drop: "水滴", snd_kalimba: "拇指琴", snd_glass: "玻璃", snd_off: "关闭" },
-  "zh-Hant": { sound: "提示音", snd_raymail: "Raymail", snd_bell: "鈴鐺", snd_drop: "水滴", snd_kalimba: "拇指琴", snd_glass: "玻璃", snd_off: "關閉" },
-  "ja": { sound: "サウンド", snd_raymail: "Raymail", snd_bell: "ベル", snd_drop: "しずく", snd_kalimba: "カリンバ", snd_glass: "グラス", snd_off: "オフ" },
-  "ko": { sound: "소리", snd_raymail: "Raymail", snd_bell: "방울", snd_drop: "물방울", snd_kalimba: "칼림바", snd_glass: "유리", snd_off: "끔" },
-  "es": { sound: "Sonido", snd_raymail: "Raymail", snd_bell: "Campanilla", snd_drop: "Gota", snd_kalimba: "Kalimba", snd_glass: "Cristal", snd_off: "No" },
-  "fr": { sound: "Son", snd_raymail: "Raymail", snd_bell: "Clochette", snd_drop: "Goutte", snd_kalimba: "Kalimba", snd_glass: "Cristal", snd_off: "Aucun" },
-  "de": { sound: "Ton", snd_raymail: "Raymail", snd_bell: "Glöckchen", snd_drop: "Tropfen", snd_kalimba: "Kalimba", snd_glass: "Glas", snd_off: "Aus" },
+  "en": { sound: "Sound", snd_glintmail: "Glintmail", snd_bell: "Bell", snd_drop: "Drop", snd_kalimba: "Kalimba", snd_glass: "Glass", snd_off: "Off" },
+  "zh-Hans": { sound: "提示音", snd_glintmail: "Glintmail", snd_bell: "铃铛", snd_drop: "水滴", snd_kalimba: "拇指琴", snd_glass: "玻璃", snd_off: "关闭" },
+  "zh-Hant": { sound: "提示音", snd_glintmail: "Glintmail", snd_bell: "鈴鐺", snd_drop: "水滴", snd_kalimba: "拇指琴", snd_glass: "玻璃", snd_off: "關閉" },
+  "ja": { sound: "サウンド", snd_glintmail: "Glintmail", snd_bell: "ベル", snd_drop: "しずく", snd_kalimba: "カリンバ", snd_glass: "グラス", snd_off: "オフ" },
+  "ko": { sound: "소리", snd_glintmail: "Glintmail", snd_bell: "방울", snd_drop: "물방울", snd_kalimba: "칼림바", snd_glass: "유리", snd_off: "끔" },
+  "es": { sound: "Sonido", snd_glintmail: "Glintmail", snd_bell: "Campanilla", snd_drop: "Gota", snd_kalimba: "Kalimba", snd_glass: "Cristal", snd_off: "No" },
+  "fr": { sound: "Son", snd_glintmail: "Glintmail", snd_bell: "Clochette", snd_drop: "Goutte", snd_kalimba: "Kalimba", snd_glass: "Cristal", snd_off: "Aucun" },
+  "de": { sound: "Ton", snd_glintmail: "Glintmail", snd_bell: "Glöckchen", snd_drop: "Tropfen", snd_kalimba: "Kalimba", snd_glass: "Glas", snd_off: "Aus" },
 };
 for (const [k, v] of Object.entries(MORE_J_SOUND)) Object.assign(LANGS[k], v);
 
 // the app updates itself on Windows, with the release's setup.exe (#76)
 const MORE_H_INSTALL = {
-  "en": { upd_install: "Update", upd_downloading: "Downloading update… %s", upd_restart: "Restart to update", upd_restarting: "Restarting…", upd_ready: "Raymail %s is ready.", upd_restart_btn: "Restart", upd_done: "Updated to %s.", upd_failed: "The update to %s didn't install. You're still on %s.",
-    err_upd_dl: "Can't download the update. Check your connection and try again.", err_upd_bad: "The download is damaged. Try again later.", err_upd_busy: "Wait until the mail on its way has gone, then restart.", err_upd_dling: "The update is still downloading.", err_upd_start: "Can't start the update. Raymail is unchanged." },
-  "zh-Hans": { upd_install: "更新", upd_downloading: "正在下载更新… %s", upd_restart: "重新启动以更新", upd_restarting: "正在重新启动…", upd_ready: "Raymail %s 已准备好。", upd_restart_btn: "重新启动", upd_done: "已更新到 %s。", upd_failed: "更新到 %s 未能安装，仍在使用 %s。",
-    err_upd_dl: "无法下载更新。请检查网络后重试。", err_upd_bad: "下载的文件已损坏，请稍后再试。", err_upd_busy: "请等待正在发送的邮件发出后再重新启动。", err_upd_dling: "更新仍在下载。", err_upd_start: "无法开始更新，Raymail 保持不变。" },
-  "zh-Hant": { upd_install: "更新", upd_downloading: "正在下載更新… %s", upd_restart: "重新啟動以更新", upd_restarting: "正在重新啟動…", upd_ready: "Raymail %s 已準備好。", upd_restart_btn: "重新啟動", upd_done: "已更新至 %s。", upd_failed: "更新至 %s 未能安裝，仍在使用 %s。",
-    err_upd_dl: "無法下載更新。請檢查網路後重試。", err_upd_bad: "下載的檔案已損壞，請稍後再試。", err_upd_busy: "請等待正在寄出的郵件寄出後再重新啟動。", err_upd_dling: "更新仍在下載。", err_upd_start: "無法開始更新，Raymail 維持不變。" },
-  "ja": { upd_install: "アップデート", upd_downloading: "アップデートをダウンロード中… %s", upd_restart: "再起動してアップデート", upd_restarting: "再起動中…", upd_ready: "Raymail %s の準備ができました。", upd_restart_btn: "再起動", upd_done: "%s にアップデートしました。", upd_failed: "%s へのアップデートをインストールできませんでした。%s のままです。",
-    err_upd_dl: "アップデートをダウンロードできません。接続を確認してもう一度お試しください。", err_upd_bad: "ダウンロードしたファイルが壊れています。後でもう一度お試しください。", err_upd_busy: "送信中のメールが送られてから再起動してください。", err_upd_dling: "アップデートはまだダウンロード中です。", err_upd_start: "アップデートを開始できません。Raymail は変更されていません。" },
-  "ko": { upd_install: "업데이트", upd_downloading: "업데이트 다운로드 중… %s", upd_restart: "다시 시작하여 업데이트", upd_restarting: "다시 시작하는 중…", upd_ready: "Raymail %s이(가) 준비되었습니다.", upd_restart_btn: "다시 시작", upd_done: "%s(으)로 업데이트했습니다.", upd_failed: "%s 업데이트를 설치하지 못했습니다. 아직 %s입니다.",
-    err_upd_dl: "업데이트를 다운로드할 수 없습니다. 연결을 확인하고 다시 시도하세요.", err_upd_bad: "다운로드한 파일이 손상되었습니다. 나중에 다시 시도하세요.", err_upd_busy: "보내는 중인 메일이 전송된 뒤 다시 시작하세요.", err_upd_dling: "업데이트를 아직 다운로드하는 중입니다.", err_upd_start: "업데이트를 시작할 수 없습니다. Raymail은 그대로입니다." },
-  "es": { upd_install: "Actualizar", upd_downloading: "Descargando la actualización… %s", upd_restart: "Reiniciar para actualizar", upd_restarting: "Reiniciando…", upd_ready: "Raymail %s está listo.", upd_restart_btn: "Reiniciar", upd_done: "Actualizado a %s.", upd_failed: "La actualización a %s no se instaló. Sigues con la %s.",
-    err_upd_dl: "No se puede descargar la actualización. Revisa tu conexión e inténtalo de nuevo.", err_upd_bad: "La descarga está dañada. Inténtalo más tarde.", err_upd_busy: "Espera a que salga el correo que se está enviando y luego reinicia.", err_upd_dling: "La actualización aún se está descargando.", err_upd_start: "No se puede iniciar la actualización. Raymail no ha cambiado." },
-  "fr": { upd_install: "Mettre à jour", upd_downloading: "Téléchargement de la mise à jour… %s", upd_restart: "Redémarrer pour mettre à jour", upd_restarting: "Redémarrage…", upd_ready: "Raymail %s est prêt.", upd_restart_btn: "Redémarrer", upd_done: "Mis à jour vers la %s.", upd_failed: "La mise à jour vers la %s ne s'est pas installée. Vous êtes toujours sur la %s.",
-    err_upd_dl: "Impossible de télécharger la mise à jour. Vérifiez votre connexion et réessayez.", err_upd_bad: "Le téléchargement est endommagé. Réessayez plus tard.", err_upd_busy: "Attendez que le message en cours d'envoi soit parti, puis redémarrez.", err_upd_dling: "La mise à jour est encore en cours de téléchargement.", err_upd_start: "Impossible de lancer la mise à jour. Raymail n'a pas changé." },
-  "de": { upd_install: "Aktualisieren", upd_downloading: "Update wird geladen… %s", upd_restart: "Zum Aktualisieren neu starten", upd_restarting: "Neustart…", upd_ready: "Raymail %s ist bereit.", upd_restart_btn: "Neu starten", upd_done: "Auf %s aktualisiert.", upd_failed: "Das Update auf %s wurde nicht installiert. Sie haben weiterhin %s.",
-    err_upd_dl: "Das Update kann nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.", err_upd_bad: "Der Download ist beschädigt. Versuchen Sie es später erneut.", err_upd_busy: "Warten Sie, bis die Mail im Versand gesendet ist, und starten Sie dann neu.", err_upd_dling: "Das Update wird noch geladen.", err_upd_start: "Das Update kann nicht gestartet werden. Raymail bleibt unverändert." },
+  "en": { upd_install: "Update", upd_downloading: "Downloading update… %s", upd_restart: "Restart to update", upd_restarting: "Restarting…", upd_ready: "Glintmail %s is ready.", upd_restart_btn: "Restart", upd_done: "Updated to %s.", upd_failed: "The update to %s didn't install. You're still on %s.",
+    err_upd_dl: "Can't download the update. Check your connection and try again.", err_upd_bad: "The download is damaged. Try again later.", err_upd_busy: "Wait until the mail on its way has gone, then restart.", err_upd_dling: "The update is still downloading.", err_upd_start: "Can't start the update. Glintmail is unchanged." },
+  "zh-Hans": { upd_install: "更新", upd_downloading: "正在下载更新… %s", upd_restart: "重新启动以更新", upd_restarting: "正在重新启动…", upd_ready: "Glintmail %s 已准备好。", upd_restart_btn: "重新启动", upd_done: "已更新到 %s。", upd_failed: "更新到 %s 未能安装，仍在使用 %s。",
+    err_upd_dl: "无法下载更新。请检查网络后重试。", err_upd_bad: "下载的文件已损坏，请稍后再试。", err_upd_busy: "请等待正在发送的邮件发出后再重新启动。", err_upd_dling: "更新仍在下载。", err_upd_start: "无法开始更新，Glintmail 保持不变。" },
+  "zh-Hant": { upd_install: "更新", upd_downloading: "正在下載更新… %s", upd_restart: "重新啟動以更新", upd_restarting: "正在重新啟動…", upd_ready: "Glintmail %s 已準備好。", upd_restart_btn: "重新啟動", upd_done: "已更新至 %s。", upd_failed: "更新至 %s 未能安裝，仍在使用 %s。",
+    err_upd_dl: "無法下載更新。請檢查網路後重試。", err_upd_bad: "下載的檔案已損壞，請稍後再試。", err_upd_busy: "請等待正在寄出的郵件寄出後再重新啟動。", err_upd_dling: "更新仍在下載。", err_upd_start: "無法開始更新，Glintmail 維持不變。" },
+  "ja": { upd_install: "アップデート", upd_downloading: "アップデートをダウンロード中… %s", upd_restart: "再起動してアップデート", upd_restarting: "再起動中…", upd_ready: "Glintmail %s の準備ができました。", upd_restart_btn: "再起動", upd_done: "%s にアップデートしました。", upd_failed: "%s へのアップデートをインストールできませんでした。%s のままです。",
+    err_upd_dl: "アップデートをダウンロードできません。接続を確認してもう一度お試しください。", err_upd_bad: "ダウンロードしたファイルが壊れています。後でもう一度お試しください。", err_upd_busy: "送信中のメールが送られてから再起動してください。", err_upd_dling: "アップデートはまだダウンロード中です。", err_upd_start: "アップデートを開始できません。Glintmail は変更されていません。" },
+  "ko": { upd_install: "업데이트", upd_downloading: "업데이트 다운로드 중… %s", upd_restart: "다시 시작하여 업데이트", upd_restarting: "다시 시작하는 중…", upd_ready: "Glintmail %s이(가) 준비되었습니다.", upd_restart_btn: "다시 시작", upd_done: "%s(으)로 업데이트했습니다.", upd_failed: "%s 업데이트를 설치하지 못했습니다. 아직 %s입니다.",
+    err_upd_dl: "업데이트를 다운로드할 수 없습니다. 연결을 확인하고 다시 시도하세요.", err_upd_bad: "다운로드한 파일이 손상되었습니다. 나중에 다시 시도하세요.", err_upd_busy: "보내는 중인 메일이 전송된 뒤 다시 시작하세요.", err_upd_dling: "업데이트를 아직 다운로드하는 중입니다.", err_upd_start: "업데이트를 시작할 수 없습니다. Glintmail은 그대로입니다." },
+  "es": { upd_install: "Actualizar", upd_downloading: "Descargando la actualización… %s", upd_restart: "Reiniciar para actualizar", upd_restarting: "Reiniciando…", upd_ready: "Glintmail %s está listo.", upd_restart_btn: "Reiniciar", upd_done: "Actualizado a %s.", upd_failed: "La actualización a %s no se instaló. Sigues con la %s.",
+    err_upd_dl: "No se puede descargar la actualización. Revisa tu conexión e inténtalo de nuevo.", err_upd_bad: "La descarga está dañada. Inténtalo más tarde.", err_upd_busy: "Espera a que salga el correo que se está enviando y luego reinicia.", err_upd_dling: "La actualización aún se está descargando.", err_upd_start: "No se puede iniciar la actualización. Glintmail no ha cambiado." },
+  "fr": { upd_install: "Mettre à jour", upd_downloading: "Téléchargement de la mise à jour… %s", upd_restart: "Redémarrer pour mettre à jour", upd_restarting: "Redémarrage…", upd_ready: "Glintmail %s est prêt.", upd_restart_btn: "Redémarrer", upd_done: "Mis à jour vers la %s.", upd_failed: "La mise à jour vers la %s ne s'est pas installée. Vous êtes toujours sur la %s.",
+    err_upd_dl: "Impossible de télécharger la mise à jour. Vérifiez votre connexion et réessayez.", err_upd_bad: "Le téléchargement est endommagé. Réessayez plus tard.", err_upd_busy: "Attendez que le message en cours d'envoi soit parti, puis redémarrez.", err_upd_dling: "La mise à jour est encore en cours de téléchargement.", err_upd_start: "Impossible de lancer la mise à jour. Glintmail n'a pas changé." },
+  "de": { upd_install: "Aktualisieren", upd_downloading: "Update wird geladen… %s", upd_restart: "Zum Aktualisieren neu starten", upd_restarting: "Neustart…", upd_ready: "Glintmail %s ist bereit.", upd_restart_btn: "Neu starten", upd_done: "Auf %s aktualisiert.", upd_failed: "Das Update auf %s wurde nicht installiert. Sie haben weiterhin %s.",
+    err_upd_dl: "Das Update kann nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.", err_upd_bad: "Der Download ist beschädigt. Versuchen Sie es später erneut.", err_upd_busy: "Warten Sie, bis die Mail im Versand gesendet ist, und starten Sie dann neu.", err_upd_dling: "Das Update wird noch geladen.", err_upd_start: "Das Update kann nicht gestartet werden. Glintmail bleibt unverändert." },
 };
 for (const [k, v] of Object.entries(MORE_H_INSTALL)) Object.assign(LANGS[k], v);
 
 // the update window shows what's new, and the first start after an update says it once (#76)
 const MORE_H_NOTES = {
-  "en": { upd_avail: "Raymail %s is here", upd_after: "Updated to %s", upd_later: "Later", upd_ok: "Got it", upd_all: "All changes" },
-  "zh-Hans": { upd_avail: "Raymail %s 来了", upd_after: "已更新到 %s", upd_later: "稍后", upd_ok: "知道了", upd_all: "全部更新内容" },
-  "zh-Hant": { upd_avail: "Raymail %s 來了", upd_after: "已更新至 %s", upd_later: "稍後", upd_ok: "知道了", upd_all: "完整更新內容" },
-  "ja": { upd_avail: "Raymail %s が出ました", upd_after: "%s にアップデートしました", upd_later: "後で", upd_ok: "OK", upd_all: "すべての変更" },
-  "ko": { upd_avail: "Raymail %s 출시", upd_after: "%s(으)로 업데이트했습니다", upd_later: "나중에", upd_ok: "확인", upd_all: "모든 변경 사항" },
-  "es": { upd_avail: "Ya está aquí Raymail %s", upd_after: "Actualizado a la %s", upd_later: "Más tarde", upd_ok: "Entendido", upd_all: "Todos los cambios" },
-  "fr": { upd_avail: "Raymail %s est là", upd_after: "Mis à jour vers la %s", upd_later: "Plus tard", upd_ok: "Compris", upd_all: "Toutes les modifications" },
-  "de": { upd_avail: "Raymail %s ist da", upd_after: "Auf %s aktualisiert", upd_later: "Später", upd_ok: "Verstanden", upd_all: "Alle Änderungen" },
+  "en": { upd_avail: "Glintmail %s is here", upd_after: "Updated to %s", upd_later: "Later", upd_ok: "Got it", upd_all: "All changes" },
+  "zh-Hans": { upd_avail: "Glintmail %s 来了", upd_after: "已更新到 %s", upd_later: "稍后", upd_ok: "知道了", upd_all: "全部更新内容" },
+  "zh-Hant": { upd_avail: "Glintmail %s 來了", upd_after: "已更新至 %s", upd_later: "稍後", upd_ok: "知道了", upd_all: "完整更新內容" },
+  "ja": { upd_avail: "Glintmail %s が出ました", upd_after: "%s にアップデートしました", upd_later: "後で", upd_ok: "OK", upd_all: "すべての変更" },
+  "ko": { upd_avail: "Glintmail %s 출시", upd_after: "%s(으)로 업데이트했습니다", upd_later: "나중에", upd_ok: "확인", upd_all: "모든 변경 사항" },
+  "es": { upd_avail: "Ya está aquí Glintmail %s", upd_after: "Actualizado a la %s", upd_later: "Más tarde", upd_ok: "Entendido", upd_all: "Todos los cambios" },
+  "fr": { upd_avail: "Glintmail %s est là", upd_after: "Mis à jour vers la %s", upd_later: "Plus tard", upd_ok: "Compris", upd_all: "Toutes les modifications" },
+  "de": { upd_avail: "Glintmail %s ist da", upd_after: "Auf %s aktualisiert", upd_later: "Später", upd_ok: "Verstanden", upd_all: "Alle Änderungen" },
 };
 for (const [k, v] of Object.entries(MORE_H_NOTES)) Object.assign(LANGS[k], v);
 
@@ -1398,3 +1391,32 @@ const MORE_J_ATTS = {
   "de": { atts_more: "Alle %s Anhänge anzeigen", atts_less: "Weniger anzeigen", drag_again: "%s ist bereit. Zieh die Datei noch einmal." },
 };
 for (const [k, v] of Object.entries(MORE_J_ATTS)) Object.assign(LANGS[k], v);
+
+// app icon picker (Settings, Appearance)
+const MORE_K_ICONS = {
+  "en": { app_icon: "App icon", icon_default: "Glintmail", icon_plane: "Paper plane", icon_prism: "Prism",
+    icon_ribbon: "Ribbon", icon_sky: "Sky", icon_noir: "Noir",
+    icon_ragdoll: "Colorpoint Ragdoll", icon_painted: "Bicolor Ragdoll", icon_ginger: "Persian" },
+  "zh-Hans": { app_icon: "应用图标", icon_default: "Glintmail", icon_plane: "纸飞机", icon_prism: "棱镜",
+    icon_ribbon: "折纸", icon_sky: "晴空", icon_noir: "曜黑",
+    icon_ragdoll: "重点色布偶", icon_painted: "双色布偶", icon_ginger: "波斯猫" },
+  "zh-Hant": { app_icon: "應用程式圖示", icon_default: "Glintmail", icon_plane: "紙飛機", icon_prism: "稜鏡",
+    icon_ribbon: "摺紙", icon_sky: "晴空", icon_noir: "曜黑",
+    icon_ragdoll: "重點色布偶", icon_painted: "雙色布偶", icon_ginger: "波斯貓" },
+  "ja": { app_icon: "アプリのアイコン", icon_default: "Glintmail", icon_plane: "紙飛行機", icon_prism: "プリズム",
+    icon_ribbon: "リボン", icon_sky: "スカイ", icon_noir: "ノワール",
+    icon_ragdoll: "ラグドール カラーポイント", icon_painted: "ラグドール バイカラー", icon_ginger: "ペルシャ" },
+  "ko": { app_icon: "앱 아이콘", icon_default: "Glintmail", icon_plane: "종이비행기", icon_prism: "프리즘",
+    icon_ribbon: "리본", icon_sky: "스카이", icon_noir: "누아르",
+    icon_ragdoll: "컬러포인트 랙돌", icon_painted: "바이컬러 랙돌", icon_ginger: "페르시안" },
+  "es": { app_icon: "Icono de la app", icon_default: "Glintmail", icon_plane: "Avión de papel", icon_prism: "Prisma",
+    icon_ribbon: "Cinta", icon_sky: "Cielo", icon_noir: "Noir",
+    icon_ragdoll: "Ragdoll colorpoint", icon_painted: "Ragdoll bicolor", icon_ginger: "Persa" },
+  "fr": { app_icon: "Icône de l’app", icon_default: "Glintmail", icon_plane: "Avion en papier", icon_prism: "Prisme",
+    icon_ribbon: "Ruban", icon_sky: "Ciel", icon_noir: "Noir",
+    icon_ragdoll: "Ragdoll colourpoint", icon_painted: "Ragdoll bicolore", icon_ginger: "Persan" },
+  "de": { app_icon: "App-Symbol", icon_default: "Glintmail", icon_plane: "Papierflieger", icon_prism: "Prisma",
+    icon_ribbon: "Band", icon_sky: "Himmel", icon_noir: "Noir",
+    icon_ragdoll: "Colorpoint-Ragdoll", icon_painted: "Bicolor-Ragdoll", icon_ginger: "Perser" },
+};
+for (const [k, v] of Object.entries(MORE_K_ICONS)) Object.assign(LANGS[k], v);

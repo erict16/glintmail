@@ -1,7 +1,0 @@
-# winget manifests for Raymail (pull request to microsoft/winget-pkgs,
-# folder manifests/e/erict16/Raymail/<version>/). packaging/bump.py fills them in.
-PackageIdentifier: erict16.Raymail
-PackageVersion: 0.15.0
-DefaultLocale: en-US
-ManifestType: version
-ManifestVersion: 1.6.0

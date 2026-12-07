@@ -17,8 +17,8 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
-import raymail as R  # noqa: E402
-import raymail_app as A  # noqa: E402
+import glintmail as R  # noqa: E402
+import glintmail_app as A  # noqa: E402
 from test_app import OwnBackend  # noqa: E402
 from test_group_a import NODE, js  # noqa: E402
 

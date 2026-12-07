@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://erict16.github.io/raymail/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://erict16.github.io/raymail/"/>
-    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://erict16.github.io/raymail/zh/"/>
+    <loc>https://erict16.github.io/glintmail/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://erict16.github.io/glintmail/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://erict16.github.io/glintmail/zh/"/>
   </url>
   <url>
-    <loc>https://erict16.github.io/raymail/zh/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://erict16.github.io/raymail/"/>
-    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://erict16.github.io/raymail/zh/"/>
+    <loc>https://erict16.github.io/glintmail/zh/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://erict16.github.io/glintmail/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://erict16.github.io/glintmail/zh/"/>
   </url>
   <url>
-    <loc>https://erict16.github.io/raymail/exmail/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://erict16.github.io/raymail/exmail/"/>
-    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://erict16.github.io/raymail/zh/exmail/"/>
+    <loc>https://erict16.github.io/glintmail/exmail/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://erict16.github.io/glintmail/exmail/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://erict16.github.io/glintmail/zh/exmail/"/>
   </url>
   <url>
-    <loc>https://erict16.github.io/raymail/zh/exmail/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://erict16.github.io/raymail/exmail/"/>
-    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://erict16.github.io/raymail/zh/exmail/"/>
+    <loc>https://erict16.github.io/glintmail/zh/exmail/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://erict16.github.io/glintmail/exmail/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://erict16.github.io/glintmail/zh/exmail/"/>
   </url>
 </urlset>
