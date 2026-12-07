@@ -226,10 +226,54 @@ class Stage(unittest.TestCase):
         self.assert_refused(self.dmg(sign=False))
 
 
+@unittest.skipUnless(os.name == "posix", "a shell helper")
+class FromRagdollMail(unittest.TestCase):
+    """Ragdoll Mail 0.15.0 puts Glintmail in as "Ragdoll Mail.app"; once it quits, the folder takes the new name."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.old = os.path.join(self.root, "Ragdoll Mail.app")
+        os.makedirs(os.path.join(self.old, "Contents"))
+        self.new = os.path.join(self.root, "Glintmail.app")
+        self.saved = A.SWAPPING
+        self.addCleanup(setattr, A, "SWAPPING", self.saved)
+
+    def run_helper(self, pid):
+        return subprocess.run(["/bin/sh", "-c", A.MAC_RENAME, "x", str(pid), self.old, self.new], timeout=30)
+
+    def test_renames_once_the_app_has_quit(self):
+        app = subprocess.Popen(["sleep", "0.4"])
+        threading.Thread(target=app.wait, daemon=True).start()
+        self.run_helper(app.pid)
+        self.assertEqual(os.listdir(self.root), ["Glintmail.app"])
+
+    def test_a_glintmail_app_already_there_stays(self):
+        os.makedirs(self.new)
+        self.run_helper(99999999)
+        self.assertEqual(sorted(os.listdir(self.root)), ["Glintmail.app", "Ragdoll Mail.app"])
+
+    def test_only_the_old_folder_name_and_never_during_an_update(self):
+        with mock.patch.object(A, "mac_app_place", return_value=self.old), mock.patch.object(A.subprocess, "Popen") as p:
+            A.SWAPPING = True
+            self.assertIsNone(A.mac_rename_legacy())
+            A.SWAPPING = False
+            self.assertEqual(A.mac_rename_legacy(), self.new)
+            self.assertEqual(p.call_count, 1)
+        with mock.patch.object(A, "mac_app_place", return_value=self.new), mock.patch.object(A.subprocess, "Popen") as p:
+            self.assertIsNone(A.mac_rename_legacy())
+            p.assert_not_called()
+
+
 class Build(unittest.TestCase):
     def test_the_release_ships_the_dmg_the_app_looks_for(self):
         with open(os.path.join(os.path.dirname(__file__), "..", ".github", "workflows", "build.yml"), encoding="utf-8") as f:
-            self.assertIn(A.MAC_ASSET, f.read())
+            wf = f.read()
+        self.assertIn(A.MAC_ASSET, wf)
+        # and what Ragdoll Mail 0.15.0 looks for: its file names, its app's folder name, the same bundle id
+        for name in ("ragdoll-mail-mac.dmg", "ragdoll-mail-windows-x64-setup.exe", '"dmg-legacy/Ragdoll Mail.app"'):
+            self.assertIn(name, wf)
+        self.assertEqual(A.BUNDLE_ID, "io.github.erict16.ragdoll-mail")
         with open(os.path.join(os.path.dirname(__file__), "..", "glintmail.spec"), encoding="utf-8") as f:
             self.assertIn('bundle_identifier="%s"' % A.BUNDLE_ID, f.read())
 

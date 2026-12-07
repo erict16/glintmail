@@ -23,7 +23,7 @@ $pyExe = $py[0]; $pyArgs = @($py | Select-Object -Skip 1)
 Write-Host "Installing glintmail with $(& $pyExe @pyArgs --version)..."
 & $pyExe @pyArgs -m venv $dir
 if ($LASTEXITCODE -ne 0) { Write-Host 'Python could not make its own environment.' -ForegroundColor Red; return }
-& (Join-Path $dir 'Scripts\python.exe') -m pip install --quiet --disable-pip-version-check --upgrade glintmail
+& (Join-Path $dir 'Scripts\python.exe') -m pip install --quiet --disable-pip-version-check --upgrade $(if ($env:GLINTMAIL_PIP_SPEC) { $env:GLINTMAIL_PIP_SPEC } else { 'glintmail' })
 if ($LASTEXITCODE -ne 0) { Write-Host 'Could not download glintmail from PyPI.' -ForegroundColor Red; return }
 Set-Content -Path (Join-Path $dir 'glintmail-install') -Value 'irm https://erict16.github.io/glintmail/install.ps1 | iex' -Encoding utf8
 

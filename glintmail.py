@@ -63,7 +63,7 @@ tests on the new version and puts the old one back if they fail. `update --rollb
 back one version. Steps are logged to <data dir>/logs/update.log. Off: "update_check": false
 in the config or GLINTMAIL_NO_UPDATE_CHECK=1.
 """
-import argparse, base64, contextlib, datetime as dt, email, email.header, hashlib, html as htmlmod, imaplib, itertools
+import argparse, base64, contextlib, datetime as dt, email, email.header, hashlib, html as htmlmod, imaplib, io, itertools
 import json, mimetypes, os, re, shlex, shutil, smtplib, sqlite3, ssl, subprocess, sys, threading, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from email import policy
@@ -96,7 +96,7 @@ DEFAULTS = {
     "folders": {"inbox": "INBOX", "sent": "Sent Messages", "drafts": "Drafts",
                 "trash": "Deleted Messages", "junk": "Junk", "archive": "Archive"},
     "sync_folders": ["INBOX", "Sent Messages", "Drafts"],
-    "data_dir": "~/.local/share/glintmail",
+    "data_dir": "~/.local/share/glintmail",     # or Ragdoll Mail's folder while it is there (legacy_dir)
     "utc_offset_hours": None,       # None: the computer's time zone
     "signature": "",
     "signature_marks": [],
@@ -214,14 +214,29 @@ class Cfg:
         return folder
 
 
+# Glintmail was Ragdoll Mail until 0.15.0. Its settings, index, saved password and RAGDOLL_* variables are
+# used as they are, never moved: an older `ragdoll` command on the same computer keeps working beside this one.
+LEGACY = "ragdoll-mail"
+
+
 def env(name):
-    """$GLINTMAIL_<name>."""
-    return os.environ.get("GLINTMAIL_" + name)
+    """$GLINTMAIL_<name>, else Ragdoll Mail's $RAGDOLL_<name>."""
+    return os.environ.get("GLINTMAIL_" + name) or os.environ.get("RAGDOLL_" + name)
+
+
+def legacy_dir(new, old):
+    """Ragdoll Mail's folder while there is no Glintmail one yet, so nothing has to be moved."""
+    return old if not os.path.exists(os.path.expanduser(new)) and os.path.exists(os.path.expanduser(old)) else new
 
 
 def config_path(path=None):
-    """The settings file: the given path, $GLINTMAIL_CONFIG, or ~/.config/glintmail/config.json."""
-    return path or env("CONFIG") or os.path.join(os.path.expanduser("~"), ".config", "glintmail", "config.json")
+    """The settings file: the given path, $GLINTMAIL_CONFIG, or ~/.config/glintmail/config.json (Ragdoll
+    Mail's ~/.config/ragdoll-mail/config.json while that is the one there)."""
+    if path or env("CONFIG"):
+        return path or env("CONFIG")
+    home = os.path.expanduser("~")
+    new, old = (os.path.join(home, ".config", n, "config.json") for n in ("glintmail", LEGACY))
+    return legacy_dir(new, old)
 
 
 CONFIG_ERROR = None     # {"path", "error"} when the settings file could not be read (#49)
@@ -234,6 +249,7 @@ def load_config(path=None):
     global CONFIG_ERROR
     path = config_path(path)
     d = json.loads(json.dumps(DEFAULTS))
+    d["data_dir"] = legacy_dir(d["data_dir"], "~/.local/share/" + LEGACY)
     CONFIG_ERROR = None
     if os.path.exists(path):
         try:
@@ -296,11 +312,17 @@ def shell_env(name):
 
 
 def find_password():
-    """The mailbox password, or None: the environment variable named by password_env (on Windows also
-    that user variable in the registry, elsewhere also what the login shell or launchd sets), else
-    the system keychain (what the app saves)."""
-    name = CFG.password_env
-    names = [name]
+    """The mailbox password, or None. The system keychain first (what the app saves, so a password typed in
+    Settings counts at once, #174), then the environment variable named by password_env (on Windows also that
+    user variable in the registry, elsewhere also what the login shell or launchd sets). Ragdoll Mail's saved
+    password and its RAGDOLL_PASSWORD still count."""
+    if CFG.user:
+        p = keychain_get(CFG.user) or keychain_get(CFG.user, LEGACY)
+        if p:
+            return p
+    names = [CFG.password_env]
+    if CFG.password_env == DEFAULTS["password_env"]:
+        names.append("RAGDOLL_PASSWORD")
     p = next((os.environ[n] for n in names if os.environ.get(n)), None)
     if not p and sys.platform == "win32":
         import winreg
@@ -312,8 +334,6 @@ def find_password():
                 pass
             if p:
                 break
-    if not p and CFG.user:
-        p = keychain_get(CFG.user)
     if not p and FROZEN:            # a terminal already has the shell's variables; only the app lacks them
         p = next(filter(None, map(shell_env, names)), None)
     return p or None
@@ -3646,6 +3666,22 @@ def append_draft(m, raw):
     return max(new) if new else 0
 
 
+def keep_draft(m, uid, raw):
+    """A draft just saved goes into the index and the mail cache the app shares, so the app opens it at once
+    instead of waiting for its next sync and fetching it again (#175). Best effort: the next sync catches up."""
+    sel = getattr(m, "_sel", None)
+    folder = CFG.folders["drafts"]
+    if not uid or not sel or sel[0] != folder:
+        return
+    cache_put(cache_path(folder, sel[2], uid), raw)
+    with contextlib.suppress(Exception), contextlib.redirect_stderr(io.StringIO()):
+        c = db()
+        try:
+            sync_headers(m, c, folder)
+        finally:
+            c.close()
+
+
 def delete_uid(m, folder, uid):
     """Remove one mail. UID EXPUNGE when the server has UIDPLUS, so other mails another client
     marked deleted in the same folder are not wiped with it."""
@@ -3712,7 +3748,8 @@ def cmd_draft(a):
             die("give --subject")
         msg = build_message(body, to, cc, subject, orig, mode, parse_people(a.bcc), a.attach or [], sig, a.high,
                             lang=getattr(a, "lang", None))
-        new_uid = append_draft(m, msg.as_bytes(policy=OUT_POLICY))
+        raw = msg.as_bytes(policy=OUT_POLICY)
+        new_uid = append_draft(m, raw)
         if a.replace:
             f2, u2 = drafts_only(a.replace, "--replace")
             delete_uid(m, f2, u2)
@@ -3729,6 +3766,7 @@ def cmd_draft(a):
                         changed = True
                 if changed:
                     sched_write(items)
+        keep_draft(m, new_uid, raw)
     os.makedirs(os.path.join(CFG.home, "drafts"), exist_ok=True)
     preview = os.path.join(CFG.home, "drafts", "%d.html" % new_uid)
     with open(preview, "w", encoding="utf-8") as f:

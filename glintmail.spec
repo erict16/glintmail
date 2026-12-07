@@ -28,7 +28,7 @@ pyz = PYZ(a.pure)
 if sys.platform == "darwin":
     exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="glintmail", console=False, icon=ICON)
     coll = COLLECT(exe, a.binaries, a.datas, name="glintmail")
-    app = BUNDLE(coll, name="Glintmail.app", icon=ICON, bundle_identifier="io.github.erict16.glintmail",
+    app = BUNDLE(coll, name="Glintmail.app", icon=ICON, bundle_identifier="io.github.erict16.ragdoll-mail",
                  info_plist={"CFBundleName": "Glintmail", "CFBundleDisplayName": "Glintmail",
                              "CFBundleShortVersionString": VERSION, "CFBundleVersion": VERSION,
                              "NSHighResolutionCapable": True, "LSMinimumSystemVersion": "11.0",

@@ -885,6 +885,27 @@ class Files(OwnBackend):
         self.assertEqual(self.opened, [(out["path"], True)])
         self.assertEqual(self.unread().count(A.R.parse_id(i)[1]), 1)    # saving is not reading
 
+    def test_a_draft_file_opens_from_uploads_only(self):
+        """#175: a file in the draft being written opens like a received one; nothing outside uploads/ does."""
+        d = os.path.join(A.R.CFG.home, "uploads", "abc")
+        os.makedirs(d)
+        pdf, exe = os.path.join(d, "Quote.pdf"), os.path.join(d, "setup.exe")
+        for f in (pdf, exe):
+            with open(f, "wb") as out:
+                out.write(b"x")
+        self.assertEqual(self.b.api_open_upload({"path": pdf}), {"path": os.path.realpath(pdf)})
+        self.assertEqual(self.opened, [(os.path.realpath(pdf), False)])
+        self.assertEqual(self.b.api_open_upload({"path": exe}), {"program": True, "name": "setup.exe"})
+        self.b.api_open_upload({"path": exe, "action": "show"})
+        self.assertEqual(self.opened[-1], (os.path.realpath(exe), True))
+        outside = os.path.join(self.down, "x.pdf")
+        with open(outside, "wb") as out:
+            out.write(b"x")
+        for path in (outside, os.path.join(d, "..", "..", "index.db"), os.path.join(d, "gone.pdf"), ""):
+            with self.assertRaises(A.ApiError):
+                self.b.api_open_upload({"path": path})
+        self.assertEqual(len(self.opened), 2)
+
     def test_mail_without_files(self):
         out = self.b.api_save_all({"id": self.by_subject("Lunch on Thursday?")})
         self.assertEqual(out, {"count": 0, "path": self.down, "folder": self.down})

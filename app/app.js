@@ -3651,7 +3651,17 @@ function renderAtts() {
   if (!box || !c) return;
   const atts = el("div", { class: "atts" });
   for (const a of c.atts) {
-    atts.append(el("div", { class: "att" + (a.uploading ? " busy" : ""), title: a.name },
+    // a file of the draft opens as a received one does (#175): to check it before sending
+    const open = async () => {
+      if (a.uploading || !a.path) return;
+      try {
+        const r = await api("open_upload", { path: a.path });
+        if (r.program) toast(t("att_program", r.name), { error: true, ms: 10000, action: { label: t("show_in_folder"), run: () => api("open_upload", { path: a.path, action: "show" }).catch(fail) } });
+      } catch (e) { fail(e); }
+    };
+    atts.append(el("div", { class: "att" + (a.uploading ? " busy" : ""), title: a.name, role: "button", tabindex: "0",
+      onclick: (e) => { if (!e.target.closest(".icon-btn, button")) open(); },
+      onkeydown: (e) => { if (e.key === "Enter" && e.target === e.currentTarget && !K.isIME(e)) open(); } },
       el("div", a.uploading ? { class: "att-icon", html: icon("loader-circle", "spin") } : fileTile(a.name)),
       el("div", { class: "att-text" }, el("div", { class: "att-name" }, a.name), el("div", { class: "att-size" }, a.uploading ? t("uploading") : size(a.size))),
       a.uploading ? null : iconBtn("x", t("remove"), () => { c.atts = c.atts.filter((x) => x !== a); renderAtts(); touched(); }, { cls: "tiny" })));
@@ -4062,8 +4072,7 @@ async function openSettings(opts) {
       const inp = (k, type = "text", ph = "") => el("input", { type, "data-k": k, value: v[k] ?? "", placeholder: ph, spellcheck: "false", autocomplete: "off" });
       const lab = (text, ...kids) => el("label", {}, el("span", { class: "lab" }, text), ...kids);
       f.append(lab(t("name"), inp("name")), lab(t("email"), inp("user", "email")),
-        lab(t("password"), inp("password", "password", s.has_password ? "••••••••  " + t("pw_saved") : "")));
-      if (s.password_env) f.append(el("div", { class: "msg-warn" }, t("pw_env", s.password_env)));
+        lab(t("password"), inp("password", "password", s.has_password ? "••••••••" : "")));
       f.append(lab(t("incoming"), el("div", { class: "two" }, inp("imap_host"), inp("imap_port", "number"))),
         lab(t("outgoing"), el("div", { class: "two" }, inp("smtp_host"), inp("smtp_port", "number"))));
       const res = el("div");

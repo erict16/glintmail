@@ -26,7 +26,7 @@ if ! "$PY" -m venv "$DIR" >/dev/null 2>&1; then
   echo "  Debian/Ubuntu: sudo apt install python3-venv   then run this line again." >&2
   exit 1
 fi
-"$DIR/bin/python" -m pip install --quiet --disable-pip-version-check --upgrade glintmail
+"$DIR/bin/python" -m pip install --quiet --disable-pip-version-check --upgrade "${GLINTMAIL_PIP_SPEC:-glintmail}"
 echo "curl -fsSL https://erict16.github.io/glintmail/install.sh | sh" > "$DIR/glintmail-install"
 
 mkdir -p "$BIN"

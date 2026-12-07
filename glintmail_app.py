@@ -85,7 +85,7 @@ def brew_cask():
 # and any step that fails leaves the app as it was.
 SETUP_ASSET = "glintmail-windows-x64-setup.exe"
 MAC_ASSET = "glintmail-mac.dmg"
-BUNDLE_ID = "io.github.erict16.glintmail"
+BUNDLE_ID = "io.github.erict16.ragdoll-mail"   # kept from Ragdoll Mail: its updater, Keychain access and notices go by it
 SETUP_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{ACF4B70E-6C44-4492-8827-7EE1429EEEEA}_is1"
 WINGET_UPGRADE = "winget upgrade erict16.Glintmail"
 INSTALL_FAIL_MSG = "Can't download the update. Check your connection and try again."
@@ -319,11 +319,42 @@ open "$app"
 """
 
 
+# Ragdoll Mail 0.15.0 updates itself from ragdoll-mail-mac.dmg, which holds Glintmail under the old folder name
+# "Ragdoll Mail.app" (the build makes it). Once Glintmail has quit, that folder takes the new name.
+LEGACY_APP = "Ragdoll Mail.app"
+MAC_RENAME = r"""
+i=0
+while kill -0 "$1" 2>/dev/null; do
+  i=$((i+1)); [ "$i" -gt 600 ] && exit 0
+  sleep 0.1
+done
+[ -e "$3" ] || mv "$2" "$3"
+"""
+SWAPPING = False
+
+
+def mac_rename_legacy():
+    """Start the helper that gives Ragdoll Mail.app the name Glintmail.app once this copy has quit; not when an
+    update is about to swap the app (its own helper waits on the same quit)."""
+    app = None if SWAPPING else mac_app_place()
+    if not app or os.path.basename(app) != LEGACY_APP:
+        return None
+    new = os.path.join(os.path.dirname(app), APP_NAME + ".app")
+    if os.path.exists(new):
+        return None
+    subprocess.Popen(["/bin/sh", "-c", MAC_RENAME, "glintmail-rename", str(os.getpid()), app, new],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True, close_fds=True)
+    return new
+
+
 def run_mac_swap(new, pid):
     """Start the helper apart from the app (its own session, so it outlives it): it swaps new in once pid has quit."""
+    global SWAPPING
     app = mac_app_place()
     if not app:
         raise OSError("this copy can't replace itself")
+    SWAPPING = True
     folder = os.path.dirname(os.path.dirname(new))
     script = os.path.join(folder, "swap.sh")
     with open(script, "w", encoding="utf-8") as f:
@@ -4394,6 +4425,21 @@ class Backend:
             open_path(path)
         return {"path": path, "name": os.path.basename(path)}
 
+    def api_open_upload(self, a):
+        """A file of the draft being written (#175): open it, or show it in its folder. Only the app's own uploads/
+        (files added to a compose, and a saved draft's files) can be named; a program is never opened."""
+        root = os.path.realpath(os.path.join(R.CFG.home, "uploads"))
+        p = os.path.realpath(text_in(a, "path"))
+        if not p.startswith(root + os.sep) or not os.path.isfile(p):
+            fail("That file is not here any more.")
+        if a.get("action") == "show":
+            open_path(p, reveal=True)
+            return {"path": p}
+        if R.is_program(p):
+            return {"program": True, "name": os.path.basename(p)}
+        open_path(p)
+        return {"path": p}
+
     def api_unsubscribe(self, a):
         """Leave the mailing list the mail came from. One click (RFC 8058): the app asks the list itself.
         Else the list's page opens in the browser, or the page writes the mail the list asks for."""
@@ -5444,8 +5490,6 @@ class Backend:
                 "imap_port": R.CFG.imap.get("port", 993), "smtp_host": R.CFG.smtp.get("host", ""),
                 "smtp_port": R.CFG.smtp.get("port", 465),
                 "signature": self.signature(), **self.api_signatures({}), "has_password": self.has_password(),
-                "password_env": R.CFG.password_env if not self.demo and (
-                    os.environ.get(R.CFG.password_env) or R._SHELL_ENV.get(R.CFG.password_env)) else "",
                 "folders": dict(R.CFG.folders), "config": config_path(), "demo": self.demo}
 
     def has_password(self):
@@ -6121,7 +6165,7 @@ def system_notice(title, body):
         pass
 
 
-WIN_APP_ID = "io.github.erict16.glintmail"     # the Mac app's bundle id: Windows shows notices under it
+WIN_APP_ID = "io.github.erict16.ragdoll-mail"     # the Mac app's bundle id: Windows shows notices under it
 _WIN_TOASTS = []        # the last notices shown: kept, so a click on one still reaches bring_front
 
 
@@ -7066,6 +7110,8 @@ def run_window(url, home):
     # its own icon (shown, set_app_icon).
     webview.start(private_mode=False, storage_path=os.path.join(home, "webview"),
                   icon=None if sys.platform == "win32" else app_icon_file())
+    with contextlib.suppress(Exception):
+        mac_rename_legacy()
 
 
 def main(argv=None):
