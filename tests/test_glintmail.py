@@ -1240,6 +1240,20 @@ class PasswordOrder(unittest.TestCase):
         self.assertIsNone(glintmail.find_password())
 
 
+class RagdollShim(unittest.TestCase):
+    """ragdoll.py: Ragdoll Mail's command, kept for copies made before the new name (their update reads it)."""
+
+    def test_same_version_and_it_runs(self):
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+        with open(os.path.join(root, "ragdoll.py"), encoding="utf-8") as f:
+            m = re.search(r'^__version__ = "([^"]+)"', f.read(), re.M)
+        self.assertEqual(m.group(1), glintmail.__version__)
+        r = subprocess.run([sys.executable, "-I", "-B", "ragdoll.py", "--version"], cwd=root, capture_output=True,
+                           text=True, env=dict(os.environ, GLINTMAIL_NO_UPDATE_CHECK="1"), timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(glintmail.__version__, r.stdout)
+
+
 class RagdollMailFolders(unittest.TestCase):
     """Ragdoll Mail's settings and index are used where they are; a Glintmail folder wins once it exists."""
 

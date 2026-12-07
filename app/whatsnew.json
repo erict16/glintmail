@@ -1,47 +1,47 @@
 {
-  "version": "0.15.0",
+  "version": "0.16.0",
   "sections": [
     {
       "items": [
         {
-          "en": "New mail now plays Glintmail's own sound. Settings › Notifications › Sound: Glintmail, Bell, Drop, Kalimba, Glass or Off. A pick plays it so you can hear it; Glintmail is the default.",
-          "zh-Hans": "新邮件现在会响 Glintmail 自己的提示音。设置 › 通知 › 提示音：Glintmail、铃铛、水滴、拇指琴、玻璃或关闭。选中就会播放一遍，默认是 Glintmail。",
-          "zh-Hant": "新郵件現在會響 Glintmail 自己的提示音。設定 › 通知 › 提示音：Glintmail、鈴鐺、水滴、拇指琴、玻璃或關閉。選中就會播放一遍，預設是 Glintmail。",
-          "ja": "新着メールで Glintmail 独自のサウンドが鳴るようになりました。設定 › 通知 › サウンド：Glintmail、ベル、しずく、カリンバ、グラス、オフ。選ぶとその音が鳴ります。既定は Glintmail です。",
-          "ko": "새 메일이 오면 Glintmail만의 소리가 납니다. 설정 › 알림 › 소리: Glintmail, 방울, 물방울, 칼림바, 유리, 끔. 고르면 바로 들려 줍니다. 기본은 Glintmail입니다.",
-          "es": "El correo nuevo suena ahora con un sonido propio de Glintmail. Ajustes › Notificaciones › Sonido: Glintmail, Campanilla, Gota, Kalimba, Cristal o No. Al elegir uno, suena; Glintmail es el predeterminado.",
-          "fr": "Un nouveau mail joue désormais un son propre à Glintmail. Réglages › Notifications › Son : Glintmail, Clochette, Goutte, Kalimba, Cristal ou Aucun. Un choix le fait entendre ; Glintmail est le son par défaut.",
-          "de": "Neue Mail spielt jetzt einen eigenen Glintmail-Ton. Einstellungen › Mitteilungen › Ton: Glintmail, Glöckchen, Tropfen, Kalimba, Glas oder Aus. Eine Auswahl spielt den Ton ab; Glintmail ist voreingestellt."
+          "en": "Ragdoll Mail is now Glintmail, with a new blue icon. Your settings, your mail and your saved password stay as they are, and the command is now glintmail (an older ragdoll command keeps working).",
+          "zh-Hans": "Ragdoll Mail 改名为 Glintmail，换上了新的蓝色图标。设置、邮件和保存的密码都原样保留；命令改叫 glintmail（旧的 ragdoll 命令也还能用）。",
+          "zh-Hant": "Ragdoll Mail 更名為 Glintmail，換上了新的藍色圖示。設定、郵件和儲存的密碼都原樣保留；指令改叫 glintmail（舊的 ragdoll 指令也還能用）。",
+          "ja": "Ragdoll Mail は Glintmail になり、新しい青いアイコンになりました。設定、メール、保存したパスワードはそのままです。コマンドは glintmail になりました（以前の ragdoll コマンドも使えます）。",
+          "ko": "Ragdoll Mail이 Glintmail로 이름을 바꾸고 새 파란 아이콘을 달았습니다. 설정, 메일, 저장된 비밀번호는 그대로이며, 명령은 이제 glintmail입니다(예전 ragdoll 명령도 계속 됩니다).",
+          "es": "Ragdoll Mail ahora se llama Glintmail y estrena un icono azul. Tus ajustes, tu correo y la contraseña guardada siguen igual; el comando ahora es glintmail (el antiguo ragdoll sigue funcionando).",
+          "fr": "Ragdoll Mail s’appelle désormais Glintmail, avec une nouvelle icône bleue. Vos réglages, vos mails et le mot de passe enregistré restent tels quels ; la commande s’appelle maintenant glintmail (l’ancienne commande ragdoll marche toujours).",
+          "de": "Ragdoll Mail heißt jetzt Glintmail und hat ein neues blaues Symbol. Einstellungen, Mails und das gespeicherte Passwort bleiben, wie sie sind; der Befehl heißt jetzt glintmail (der alte Befehl ragdoll funktioniert weiter)."
         },
         {
-          "en": "Writing a mail: attached files sit right under the subject, as in a received mail, so they are in sight in a long draft. Many files fold up the same way.",
-          "zh-Hans": "写邮件：附件现在放在标题正下方，跟收到的邮件一样，草稿再长也一眼能看到。附件多时同样会折叠。",
-          "zh-Hant": "寫郵件：附件現在放在標題正下方，跟收到的郵件一樣，草稿再長也一眼能看到。附件多時同樣會摺疊。",
-          "ja": "メール作成：添付ファイルが件名のすぐ下に並ぶようになりました。受信メールと同じ位置なので、長い下書きでもすぐ見えます。ファイルが多いときも同じように折りたたみます。",
-          "ko": "메일 쓰기: 첨부 파일이 받은 메일처럼 제목 바로 아래에 놓여, 긴 임시 보관 메일에서도 바로 보입니다. 파일이 많으면 똑같이 접힙니다.",
-          "es": "Al escribir: los adjuntos aparecen justo debajo del asunto, como en un correo recibido, y se ven aunque el borrador sea largo. Si hay muchos, se pliegan igual.",
-          "fr": "En rédaction : les pièces jointes se placent juste sous l'objet, comme dans un mail reçu, et restent visibles même dans un long brouillon. Nombreuses, elles se replient de la même façon.",
-          "de": "Beim Schreiben: Anhänge stehen direkt unter dem Betreff, wie in einer empfangenen Mail, und sind auch in einem langen Entwurf sofort zu sehen. Viele Dateien klappen genauso zusammen."
+          "en": "Nine app icons to pick from: Settings › Appearance › App icon. The Dock or the taskbar follows your pick.",
+          "zh-Hans": "有九个应用图标可选：设置 › 外观 › 应用图标。程序坞或任务栏会跟着换。",
+          "zh-Hant": "有九個應用程式圖示可選：設定 › 外觀 › 應用程式圖示。Dock 或工作列會跟著換。",
+          "ja": "アプリアイコンを 9 種類から選べます：設定 › 外観 › アプリアイコン。Dock やタスクバーも選んだものに変わります。",
+          "ko": "앱 아이콘 9가지 중에서 고를 수 있습니다: 설정 › 모양 › 앱 아이콘. Dock이나 작업 표시줄도 따라 바뀝니다.",
+          "es": "Nueve iconos de app para elegir: Ajustes › Apariencia › Icono de la app. El Dock o la barra de tareas lo siguen.",
+          "fr": "Neuf icônes d’app au choix : Réglages › Apparence › Icône de l’app. Le Dock ou la barre des tâches suit votre choix.",
+          "de": "Neun App-Symbole zur Auswahl: Einstellungen › Darstellung › App-Symbol. Dock oder Taskleiste übernehmen die Wahl."
         },
         {
-          "en": "Settings › Appearance › App icon: the three icons share the Classic cream tile and show their cat's breed. Grey is gone (a Grey pick becomes Classic). On Windows the taskbar button now changes with the pick too.",
-          "zh-Hans": "设置 › 外观 › 应用图标：三个图标都用经典款的奶黄底，下面写着猫的品种。灰猫去掉了（原来选灰猫的会变成经典）。Windows 上任务栏图标现在也会跟着变。",
-          "zh-Hant": "設定 › 外觀 › 應用程式圖示：三個圖示都用經典款的奶黃底，下面寫著貓的品種。灰貓拿掉了（原本選灰貓的會變成經典）。Windows 上工作列圖示現在也會跟著變。",
-          "ja": "設定 › 外観 › アプリのアイコン：3 つのアイコンがクラシックと同じクリーム色の地になり、猫の品種名が付きました。グレーはなくなりました（グレーを選んでいた場合はクラシックになります）。Windows ではタスクバーのボタンも選んだアイコンに変わります。",
-          "ko": "설정 › 화면 스타일 › 앱 아이콘: 세 아이콘이 클래식과 같은 크림색 바탕을 쓰고, 고양이 품종 이름이 붙습니다. 회색은 없어졌습니다(회색을 골랐다면 클래식이 됩니다). Windows에서는 작업 표시줄 버튼도 함께 바뀝니다.",
-          "es": "Ajustes › Apariencia › Icono de la app: los tres iconos llevan el fondo crema del Clásico y muestran la raza de su gato. Gris ya no está (si lo tenías, pasa a Clásico). En Windows, el botón de la barra de tareas también cambia.",
-          "fr": "Réglages › Apparence › Icône de l'app : les trois icônes ont le fond crème du Classique et indiquent la race de leur chat. Gris disparaît (un choix Gris devient Classique). Sous Windows, le bouton de la barre des tâches suit aussi le choix.",
-          "de": "Einstellungen › Erscheinungsbild › App-Symbol: Die drei Symbole haben den cremefarbenen Grund von Klassisch und zeigen die Rasse ihrer Katze. Grau entfällt (eine Auswahl Grau wird zu Klassisch). Unter Windows wechselt jetzt auch die Taskleisten-Schaltfläche."
+          "en": "A password you type in Settings › Account now counts at once, even when one is also set on this computer for the command line. The yellow note about it is gone.",
+          "zh-Hans": "在“设置 › 账户”里填的密码现在马上生效，就算这台电脑上还为命令行设了密码也一样。那条黄色提示也去掉了。",
+          "zh-Hant": "在「設定 › 帳號」裡填的密碼現在馬上生效，就算這台電腦上還為命令列設了密碼也一樣。那條黃色提示也拿掉了。",
+          "ja": "設定 › アカウントで入力したパスワードがすぐに使われるようになりました。このパソコンにコマンドライン用のパスワードがあっても同じです。黄色の注意書きはなくなりました。",
+          "ko": "설정 › 계정에서 입력한 비밀번호가 바로 쓰입니다. 이 컴퓨터에 명령줄용 비밀번호가 따로 있어도 마찬가지입니다. 노란 안내 문구는 없앴습니다.",
+          "es": "La contraseña que escribes en Ajustes › Cuenta cuenta al momento, aunque también haya una guardada en el equipo para la línea de comandos. El aviso amarillo ya no aparece.",
+          "fr": "Le mot de passe saisi dans Réglages › Compte compte tout de suite, même si un autre est défini sur cet ordinateur pour la ligne de commande. La note jaune a disparu.",
+          "de": "Ein Passwort, das Sie unter Einstellungen › Konto eingeben, gilt jetzt sofort, auch wenn auf diesem Computer eines für die Befehlszeile gesetzt ist. Der gelbe Hinweis ist weg."
         },
         {
-          "en": "A wide mail's sideways scroll bar is now the app's own thin one, with room above and below.",
-          "zh-Hans": "很宽的邮件下面的横向滚动条，现在和 app 里其他滚动条一样细，上下也留了空。",
-          "zh-Hant": "很寬的郵件下面的橫向捲軸，現在和 app 裡其他捲軸一樣細，上下也留了空。",
-          "ja": "幅の広いメールの横スクロールバーが、アプリ共通の細いものになり、上下に余白ができました。",
-          "ko": "폭이 넓은 메일의 가로 스크롤 막대가 앱의 다른 막대처럼 얇아지고 위아래에 여백이 생겼습니다.",
-          "es": "La barra de desplazamiento horizontal de un correo ancho es ahora la fina de la app, con espacio arriba y abajo.",
-          "fr": "La barre de défilement horizontale d'un mail large est désormais la fine barre de l'app, avec de l'espace au-dessus et en dessous.",
-          "de": "Die waagrechte Bildlaufleiste einer breiten Mail ist jetzt die schmale der App, mit Abstand oben und unten."
+          "en": "Drafts an agent saves with the glintmail command open at once, and a file in a draft opens with a click, so you can check it before you send.",
+          "zh-Hans": "AI 用 glintmail 命令存的草稿现在一点就开；草稿里的附件也能点开看，发之前可以先检查。",
+          "zh-Hant": "AI 用 glintmail 指令存的草稿現在一點就開；草稿裡的附件也能點開看，寄出前可以先檢查。",
+          "ja": "エージェントが glintmail コマンドで保存した下書きがすぐに開きます。下書きの添付ファイルもクリックで開けるので、送る前に確認できます。",
+          "ko": "에이전트가 glintmail 명령으로 저장한 임시 보관 메일이 바로 열리고, 임시 보관 메일의 파일도 클릭해서 열 수 있어 보내기 전에 확인할 수 있습니다.",
+          "es": "Los borradores que un agente guarda con el comando glintmail se abren al instante, y un archivo de un borrador se abre con un clic para revisarlo antes de enviar.",
+          "fr": "Les brouillons qu’un agent enregistre avec la commande glintmail s’ouvrent tout de suite, et un fichier d’un brouillon s’ouvre d’un clic, pour le vérifier avant l’envoi.",
+          "de": "Entwürfe, die ein Agent mit dem Befehl glintmail speichert, öffnen sich sofort, und eine Datei in einem Entwurf öffnet sich per Klick, damit Sie sie vor dem Senden prüfen können."
         }
       ]
     }

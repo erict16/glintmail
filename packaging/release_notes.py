@@ -23,6 +23,8 @@ def text(d):
     # the block stays one HTML comment: no "--" inside it (JSON reads - as "-")
     block = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("-", "\\u002d")
     out += ["<!-- glintmail-whatsnew", block, "-->", ""]
+    # the same block under Ragdoll Mail's name: its 0.15.0 update window reads only that one
+    out += ["<!-- ragdoll-whatsnew", block, "-->", ""]
     return "\n".join(out)
 
 
