@@ -5,9 +5,9 @@ from email.message import EmailMessage
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import raymail  # noqa: E402
+import glintmail  # noqa: E402
 
-raymail.CFG = raymail.Cfg(dict(raymail.DEFAULTS, user="me@example.com", name="Me", utc_offset_hours=8, lang="zh",
+glintmail.CFG = glintmail.Cfg(dict(glintmail.DEFAULTS, user="me@example.com", name="Me", utc_offset_hours=8, lang="zh",
                            signature_marks=["+1 555 0100"], require_cc=["boss@example.com"]))
 SIG = "<div>Me</div><div>M: +1 555 0100</div>"
 
@@ -26,48 +26,48 @@ def orig():
 class Basics(unittest.TestCase):
     def test_mutf7_roundtrip(self):
         for s in ("INBOX", "Sent Messages", "其他文件夹", "A&B"):
-            self.assertEqual(raymail.mutf7_decode(raymail.mutf7(s)), s)
-        self.assertEqual(raymail.mutf7("A&B"), "A&-B")
+            self.assertEqual(glintmail.mutf7_decode(glintmail.mutf7(s)), s)
+        self.assertEqual(glintmail.mutf7("A&B"), "A&-B")
 
     def test_bodystructure_names(self):
         blob = (b'("APPLICATION" "OCTET-STREAM" ("NAME" "=?utf-8?b?5LiK5rW3LmR3Zw==?=") NIL NIL "BASE64" 10) '
                 b'("IMAGE" "PNG" ("NAME" "61C78120@0F57F725.A1C871690000") NIL) '
                 b'("IMAGE" "PNG" ("NAME" "A71D6834@7680436B.0A0FF86A00000000.png") NIL) '
                 b'("APPLICATION" "PDF" ("NAME" {9}\r\nplain.pdf) NIL)')
-        self.assertEqual(raymail.bs_names(blob), ["上海.dwg", "plain.pdf"])
+        self.assertEqual(glintmail.bs_names(blob), ["上海.dwg", "plain.pdf"])
 
     def test_new_text_and_bare_subject(self):
-        self.assertEqual(raymail.new_text("Noted.\n\n发件人: a\n发送时间: 2026年11月1日\n主题: x\nold"), "Noted.")
-        self.assertEqual(raymail.bare_subject("回复： Re: Fw: Order 12"), "order 12")
+        self.assertEqual(glintmail.new_text("Noted.\n\n发件人: a\n发送时间: 2026年11月1日\n主题: x\nold"), "Noted.")
+        self.assertEqual(glintmail.bare_subject("回复： Re: Fw: Order 12"), "order 12")
 
     def test_big_attachment_lines_hide_links(self):
         t = "从腾讯企业邮箱发来的超大附件\nmodel.stp (52.3M, 2026年11月30日 到期)\nhttps://mail.example.com/download?x"
-        lines = raymail.big_attachment_lines(t)
+        lines = glintmail.big_attachment_lines(t)
         self.assertTrue(any("model.stp" in x for x in lines))
         self.assertFalse(any("http" in x for x in lines))
 
     def test_subjects(self):
-        self.assertEqual(raymail.reply_subject("Order"), "Re: Order")
-        self.assertEqual(raymail.reply_subject("回复： Order"), "回复： Order")     # its own reply prefix
-        self.assertEqual(raymail.reply_subject("RE: Order"), "RE: Order")
-        self.assertEqual(raymail.forward_subject("Re: Order"), "Fw: Re: Order")
+        self.assertEqual(glintmail.reply_subject("Order"), "Re: Order")
+        self.assertEqual(glintmail.reply_subject("回复： Order"), "回复： Order")     # its own reply prefix
+        self.assertEqual(glintmail.reply_subject("RE: Order"), "RE: Order")
+        self.assertEqual(glintmail.forward_subject("Re: Order"), "Fw: Re: Order")
 
 
 class Recipients(unittest.TestCase):
     def test_reply_all_drops_self_and_keeps_cc(self):
-        to, cc = raymail.reply_recipients(orig(), True, "me@example.com")
+        to, cc = glintmail.reply_recipients(orig(), True, "me@example.com")
         self.assertEqual([a for _, a in to], ["linh@cust.vn", "hoa@partner.vn"])
         self.assertEqual([a for _, a in cc], ["boss@example.com"])
 
     def test_reply_to_own_mail_goes_to_its_recipients(self):
         m = email.message_from_bytes(ORIG.replace(b'From: "Linh" <linh@cust.vn>', b"From: me@example.com"),
                                      policy=policy.default)
-        to, cc = raymail.reply_recipients(m, True, "me@example.com", remove=["hoa@partner.vn"])
+        to, cc = glintmail.reply_recipients(m, True, "me@example.com", remove=["hoa@partner.vn"])
         self.assertEqual([a for _, a in to], [])
         self.assertEqual([a for _, a in cc], ["boss@example.com"])
 
     def test_extra_and_duplicates(self):
-        to, cc = raymail.reply_recipients(orig(), False, "me@example.com", extra_cc=["Boss@example.com", "x@y.z"])
+        to, cc = glintmail.reply_recipients(orig(), False, "me@example.com", extra_cc=["Boss@example.com", "x@y.z"])
         self.assertEqual([a for _, a in to], ["linh@cust.vn"])
         self.assertEqual([a for _, a in cc], ["boss@example.com", "x@y.z"])
 
@@ -75,10 +75,10 @@ class Recipients(unittest.TestCase):
 class Drafts(unittest.TestCase):
     def build(self, body="<div>Dear Linh,</div><div>Noted, thank you.</div>", **kw):
         o = orig()
-        to, cc = raymail.reply_recipients(o, True, "me@example.com")
-        msg = raymail.build_message(body, to, cc, raymail.reply_subject(raymail.hdr(o, "Subject")), o, "reply",
+        to, cc = glintmail.reply_recipients(o, True, "me@example.com")
+        msg = glintmail.build_message(body, to, cc, glintmail.reply_subject(glintmail.hdr(o, "Subject")), o, "reply",
                                   signature_html=SIG, **kw)
-        return email.message_from_bytes(msg.as_bytes(policy=raymail.OUT_POLICY), policy=policy.default)
+        return email.message_from_bytes(msg.as_bytes(policy=glintmail.OUT_POLICY), policy=policy.default)
 
     def test_reply_has_signature_quote_image_and_headers(self):
         m = self.build()
@@ -88,22 +88,22 @@ class Drafts(unittest.TestCase):
         html = m.get_body(("html",)).get_content()
         self.assertLess(html.find("+1 555 0100"), html.find("发件人"))
         self.assertIn("cid:logo1", html)
-        self.assertEqual(raymail.check_message(m, reply=True), [])
+        self.assertEqual(glintmail.check_message(m, reply=True), [])
 
     def test_long_message_ids_stay_raw(self):
         long_id = "<d0425af1094366e3ae8f29d3fde9e1d11ec2bdcf.b4c078c5aa1b2c3d4e5f60718293a4b5c6d7e8f9@larksuite.com>"
         o = email.message_from_bytes(ORIG.replace(b"<abc@cust.vn>", long_id.encode()), policy=policy.default)
-        msg = raymail.build_message("<div>x</div>", [("", "linh@cust.vn")], [], "Re: x", o, "reply", signature_html=SIG)
-        raw = msg.as_bytes(policy=raymail.OUT_POLICY)
+        msg = glintmail.build_message("<div>x</div>", [("", "linh@cust.vn")], [], "Re: x", o, "reply", signature_html=SIG)
+        raw = msg.as_bytes(policy=glintmail.OUT_POLICY)
         self.assertIn(b"In-Reply-To: " + long_id.encode(), raw)
         self.assertNotIn(b"=?utf-8?q?=3C", raw)
 
     def test_check_catches_missing_cc_and_bad_table(self):
         o = orig()
-        msg = raymail.build_message("<table><tr><td>a</td><td>b</td><td>—</td></tr></table>",
+        msg = glintmail.build_message("<table><tr><td>a</td><td>b</td><td>—</td></tr></table>",
                                   [("", "linh@cust.vn")], [], "Re: x", o, "reply", signature_html=SIG)
-        m = email.message_from_bytes(msg.as_bytes(policy=raymail.OUT_POLICY), policy=policy.default)
-        problems = " ".join(raymail.check_message(m, reply=True))
+        m = email.message_from_bytes(msg.as_bytes(policy=glintmail.OUT_POLICY), policy=policy.default)
+        problems = " ".join(glintmail.check_message(m, reply=True))
         self.assertIn("boss@example.com", problems)
         self.assertIn("word-break", problems)
         self.assertIn("pixel width", problems)
@@ -111,18 +111,18 @@ class Drafts(unittest.TestCase):
 
     def test_check_no_signature(self):
         o = orig()
-        msg = raymail.build_message("<div>x</div>", [("", "linh@cust.vn")], [("", "boss@example.com")], "Re: x",
+        msg = glintmail.build_message("<div>x</div>", [("", "linh@cust.vn")], [("", "boss@example.com")], "Re: x",
                                   o, "reply", signature_html="")
-        m = email.message_from_bytes(msg.as_bytes(policy=raymail.OUT_POLICY), policy=policy.default)
-        self.assertIn("no signature", raymail.check_message(m, reply=True))
+        m = email.message_from_bytes(msg.as_bytes(policy=glintmail.OUT_POLICY), policy=policy.default)
+        self.assertIn("no signature", glintmail.check_message(m, reply=True))
 
     def test_forward_keeps_attachments(self):
         o = email.message_from_bytes(ORIG.replace(b"--B--", b"--B\r\nContent-Type: application/pdf\r\n"
                                                   b"Content-Disposition: attachment; filename=\"a.pdf\"\r\n"
                                                   b"Content-Transfer-Encoding: base64\r\n\r\nJVBERg==\r\n--B--"),
                                      policy=policy.default)
-        msg = raymail.build_message("<div>pls</div>", [("", "x@y.z")], [], "Fw: x", o, "forward", signature_html=SIG)
-        self.assertEqual([p.get_filename() for p in raymail.attachments(msg)], ["a.pdf"])
+        msg = glintmail.build_message("<div>pls</div>", [("", "x@y.z")], [], "Fw: x", o, "forward", signature_html=SIG)
+        self.assertEqual([p.get_filename() for p in glintmail.attachments(msg)], ["a.pdf"])
 
 
 def parse(raw):
@@ -130,7 +130,7 @@ def parse(raw):
 
 
 def built(msg):
-    return parse(msg.as_bytes(policy=raymail.OUT_POLICY))
+    return parse(msg.as_bytes(policy=glintmail.OUT_POLICY))
 
 
 class Charsets(unittest.TestCase):
@@ -138,15 +138,15 @@ class Charsets(unittest.TestCase):
 
     def test_gb2312_label_with_gbk_character(self):
         m = parse(b"From: =?GB2312?B?s8KGtA==?= <rose@x.cn>\r\nTo: me@example.com\r\nSubject: s\r\n\r\nx\r\n")
-        self.assertEqual(raymail.hdr(m, "From"), "陈喆 <rose@x.cn>")
-        to, _ = raymail.reply_recipients(m, False, "me@example.com")
+        self.assertEqual(glintmail.hdr(m, "From"), "陈喆 <rose@x.cn>")
+        to, _ = glintmail.reply_recipients(m, False, "me@example.com")
         self.assertEqual(to, [("陈喆", "rose@x.cn")])
-        self.assertIn("陈喆", raymail.quote_block(m))
+        self.assertIn("陈喆", glintmail.quote_block(m))
 
     def test_gb2312_body(self):
         m = parse(b"From: a@b.c\r\nSubject: s\r\nContent-Type: text/plain; charset=gb2312\r\n"
                   b"Content-Transfer-Encoding: 8bit\r\n\r\n" + "陈喆你好".encode("gbk") + b"\r\n")
-        self.assertEqual(raymail.body_text(m), "陈喆你好")
+        self.assertEqual(glintmail.body_text(m), "陈喆你好")
 
     def test_raw_8bit_gbk_headers_and_filename(self):
         raw = (b"From: " + "陈喆".encode("gbk") + b" <z@x.cn>\r\nSubject: " + "报价".encode("gbk") +
@@ -154,26 +154,26 @@ class Charsets(unittest.TestCase):
                b"Content-Type: text/plain; charset=utf-8\r\n\r\nhi\r\n--B\r\nContent-Type: application/pdf\r\n"
                b"Content-Disposition: attachment; filename=\"" + "报价.pdf".encode("gbk") + b"\"\r\n\r\nx\r\n--B--\r\n")
         m = parse(raw)
-        self.assertEqual(raymail.hdr(m, "From"), "陈喆 <z@x.cn>")
-        self.assertEqual(raymail.hdr(m, "Subject"), "报价")
-        self.assertEqual([raymail.fname(p) for p in raymail.attachments(m)], ["报价.pdf"])
+        self.assertEqual(glintmail.hdr(m, "From"), "陈喆 <z@x.cn>")
+        self.assertEqual(glintmail.hdr(m, "Subject"), "报价")
+        self.assertEqual([glintmail.fname(p) for p in glintmail.attachments(m)], ["报价.pdf"])
 
     def test_big5(self):
         m = parse(b"From: a@b.c\r\nSubject: =?big5?B?" + __import__("base64").b64encode("碁€".encode("cp950")) +
                   b"?=\r\n\r\nx\r\n")
-        self.assertEqual(raymail.hdr(m, "Subject"), "碁€")
+        self.assertEqual(glintmail.hdr(m, "Subject"), "碁€")
 
     def test_unknown_charset_does_not_crash(self):
         m = parse(b"From: a@b.c\r\nSubject: s\r\nContent-Type: text/plain; charset=unknown-8bit\r\n\r\n"
                   + "Chào anh".encode("utf-8") + b"\r\n")
-        self.assertEqual(raymail.body_text(m), "Chào anh")
+        self.assertEqual(glintmail.body_text(m), "Chào anh")
 
     def test_vietnamese_nfc(self):
         decomposed = "Trả lời: Order 1"
-        self.assertEqual(raymail.bare_subject(decomposed), "order 1")
+        self.assertEqual(glintmail.bare_subject(decomposed), "order 1")
 
     def test_broken_name_falls_back_to_bare_address(self):
-        to, cc = raymail.clean_recipients([("赵�B", "rose@x.cn")], [], set())
+        to, cc = glintmail.clean_recipients([("赵�B", "rose@x.cn")], [], set())
         self.assertEqual(to, [("", "rose@x.cn")])
 
 
@@ -187,62 +187,62 @@ class AttachedMail(unittest.TestCase):
 
     def test_body_and_attachments_stay_outside(self):
         m = parse(self.RAW)
-        plain, html = raymail.bodies(m)
+        plain, html = glintmail.bodies(m)
         self.assertIn("OUTER TEXT", plain)
         self.assertEqual(html, "")
-        self.assertEqual([raymail.fname(p) for p in raymail.attachments(m)], ["fwd.eml"])
-        self.assertIn(b"inner.pdf", raymail.part_bytes(raymail.attachments(m)[0]))
+        self.assertEqual([glintmail.fname(p) for p in glintmail.attachments(m)], ["fwd.eml"])
+        self.assertIn(b"inner.pdf", glintmail.part_bytes(glintmail.attachments(m)[0]))
 
     def test_forward_keeps_the_eml(self):
-        msg = raymail.build_message("<div>pls</div>", [("", "x@y.z")], [], "Fw: s", parse(self.RAW), "forward",
+        msg = glintmail.build_message("<div>pls</div>", [("", "x@y.z")], [], "Fw: s", parse(self.RAW), "forward",
                                   signature_html=SIG)
-        self.assertEqual([raymail.fname(p) for p in raymail.attachments(built(msg))], ["fwd.eml"])
+        self.assertEqual([glintmail.fname(p) for p in glintmail.attachments(built(msg))], ["fwd.eml"])
 
     def test_pdf_with_content_id_is_a_file(self):
         raw = ORIG.replace(b"--B--", b"--B\r\nContent-Type: application/pdf; name=\"spec.pdf\"\r\n"
                            b"Content-ID: <p1>\r\nContent-Transfer-Encoding: base64\r\n\r\nJVBERg==\r\n--B--")
-        msg = raymail.build_message("<div>pls</div>", [("", "x@y.z")], [], "Fw: x", parse(raw), "forward",
+        msg = glintmail.build_message("<div>pls</div>", [("", "x@y.z")], [], "Fw: x", parse(raw), "forward",
                                   signature_html=SIG)
-        self.assertEqual([raymail.fname(p) for p in raymail.attachments(built(msg))], ["spec.pdf"])
+        self.assertEqual([glintmail.fname(p) for p in glintmail.attachments(built(msg))], ["spec.pdf"])
 
 
 class Safety(unittest.TestCase):
     def test_replace_only_takes_drafts(self):
         with self.assertRaises(SystemExit):
-            raymail.drafts_only("inbox:9255", "--replace")
-        self.assertEqual(raymail.drafts_only("drafts:3", "--replace"), ("Drafts", 3))
+            glintmail.drafts_only("inbox:9255", "--replace")
+        self.assertEqual(glintmail.drafts_only("drafts:3", "--replace"), ("Drafts", 3))
 
     def test_parse_people(self):
-        self.assertEqual(raymail.parse_people('"Doe, Jane" <Jane@X.com>; b@c.d'), [("Doe, Jane", "jane@x.com"),
+        self.assertEqual(glintmail.parse_people('"Doe, Jane" <Jane@X.com>; b@c.d'), [("Doe, Jane", "jane@x.com"),
                                                                                 ("", "b@c.d")])
         with self.assertRaises(SystemExit):
-            raymail.parse_people("not an address")
+            glintmail.parse_people("not an address")
 
     def test_check_catches_garble_placeholder_and_missing_attachment(self):
-        msg = raymail.build_message("<div>Dear [Name],</div><div>Please find attached 赵�B.</div>",
+        msg = glintmail.build_message("<div>Dear [Name],</div><div>Please find attached 赵�B.</div>",
                                   [("", "linh@cust.vn")], [("", "boss@example.com")], "Re: x", orig(), "reply",
                                   signature_html=SIG)
-        problems = " ".join(raymail.check_message(built(msg), reply=False))
+        problems = " ".join(glintmail.check_message(built(msg), reply=False))
         self.assertIn("garbled", problems)
         self.assertIn("[Name]", problems)
         self.assertIn("mentions an attachment", problems)
         self.assertNotIn("mentions an attachment",
-                         " ".join(raymail.check_message(built(msg), reply=True, attach_ok=True)))
+                         " ".join(glintmail.check_message(built(msg), reply=True, attach_ok=True)))
 
     def test_long_to_line_folds(self):
         to = [("", "person%02d@example-company.com.vn" % i) for i in range(40)]
-        raw = raymail.build_message("<div>x</div>", to, [], "Re: x", signature_html=SIG).as_bytes(policy=raymail.OUT_POLICY)
+        raw = glintmail.build_message("<div>x</div>", to, [], "Re: x", signature_html=SIG).as_bytes(policy=glintmail.OUT_POLICY)
         self.assertLessEqual(max(len(x) for x in raw.split(b"\r\n")), 998)
 
     def test_references_fall_back_to_in_reply_to(self):
         o = parse(ORIG.replace(b"References: <root@cust.vn>\r\n", b"In-Reply-To: <root@cust.vn>\r\n"))
-        m = built(raymail.build_message("<div>x</div>", [("", "a@b.c")], [], "Re: x", o, "reply", signature_html=SIG))
+        m = built(glintmail.build_message("<div>x</div>", [("", "a@b.c")], [], "Re: x", o, "reply", signature_html=SIG))
         self.assertEqual(m["References"], "<root@cust.vn> <abc@cust.vn>")
 
     def test_quote_strips_foreign_charset_meta_and_utc_date(self):
         o = parse(ORIG.replace(b"<p>Please", b"<html><head><meta charset=gb2312></head><body><p>Please")
                   .replace(b"+0800", b"-0000"))
-        q = raymail.quote_block(o)
+        q = glintmail.quote_block(o)
         self.assertNotIn("gb2312", q.lower())
         self.assertIn("16:10", q)        # 08:10 UTC shown as 16:10 at +08
 
@@ -252,19 +252,19 @@ class Safety(unittest.TestCase):
                 b'("APPLICATION" "PDF" NIL NIL NIL "BASE64" 1 NIL ("ATTACHMENT" ("filename*0*" "utf-8\'\'%E6%8A%A5" '
                 b'"filename*1*" "%E4%BB%B7.pdf"))) '
                 b'("APPLICATION" "PDF" NIL NIL NIL "BASE64" 1 NIL ("ATTACHMENT" ("FILENAME*" "gb2312\'\'%B3%C2%86%B4.pdf")))')
-        self.assertEqual(raymail.bs_names(blob), ["COMMERCIAL INVOICE INV-0006.pdf", "报价.pdf", "陈喆.pdf"])
+        self.assertEqual(glintmail.bs_names(blob), ["COMMERCIAL INVOICE INV-0006.pdf", "报价.pdf", "陈喆.pdf"])
 
     def test_already_sent_log(self):
         import tempfile
-        old = raymail.CFG.d["data_dir"]
-        raymail.CFG.d["data_dir"] = tempfile.mkdtemp()
+        old = glintmail.CFG.d["data_dir"]
+        glintmail.CFG.d["data_dir"] = tempfile.mkdtemp()
         try:
-            self.assertIsNone(raymail.already_sent("<a@b>"))
-            raymail.log_sent("<a@b>", "Re: x")
-            self.assertTrue(raymail.already_sent("<a@b>"))
-            self.assertIsNone(raymail.already_sent("<c@b>"))
+            self.assertIsNone(glintmail.already_sent("<a@b>"))
+            glintmail.log_sent("<a@b>", "Re: x")
+            self.assertTrue(glintmail.already_sent("<a@b>"))
+            self.assertIsNone(glintmail.already_sent("<c@b>"))
         finally:
-            raymail.CFG.d["data_dir"] = old
+            glintmail.CFG.d["data_dir"] = old
 
     def test_in_folder_matches_exmail_rewritten_id(self):
         class M:
@@ -279,14 +279,14 @@ class Safety(unittest.TestCase):
                     return "OK", [b"5"]
                 return "OK", [(b"5 (UID 5 BODY[HEADER.FIELDS (MESSAGE-ID)] {60}",
                                b"Message-ID: <E7A71F8638388FB7+1794.47644@example.com>\r\n\r\n"), b")"]
-        self.assertTrue(raymail.in_folder(M(), "Sent Messages", "<1794.47644@example.com>"))
-        self.assertFalse(raymail.in_folder(M(), "Sent Messages", "<94.47644@example.com>x"))
+        self.assertTrue(glintmail.in_folder(M(), "Sent Messages", "<1794.47644@example.com>"))
+        self.assertFalse(glintmail.in_folder(M(), "Sent Messages", "<94.47644@example.com>x"))
 
     def test_safe_unique_names(self):
         used = set()
-        self.assertEqual(raymail.safe_name("CON.pdf"), "_CON.pdf")
-        a = raymail.unique_path("d", "image.png", used)
-        b = raymail.unique_path("d", "image.png", used)
+        self.assertEqual(glintmail.safe_name("CON.pdf"), "_CON.pdf")
+        a = glintmail.unique_path("d", "image.png", used)
+        b = glintmail.unique_path("d", "image.png", used)
         self.assertNotEqual(a, b)
         self.assertTrue(b.endswith("image (2).png"))
 
@@ -299,20 +299,20 @@ class Index(unittest.TestCase):
         self.assertEqual(c.execute("select count(*) from fts where fts match '\"北京ABC\"'").fetchone()[0], 1)
 
     def test_search_offline_uses_index(self):
-        old_dir, old_imap = raymail.CFG.d["data_dir"], raymail.imap
-        raymail.CFG.d["data_dir"] = tempfile.mkdtemp()
+        old_dir, old_imap = glintmail.CFG.d["data_dir"], glintmail.imap
+        glintmail.CFG.d["data_dir"] = tempfile.mkdtemp()
         def no_network():
             raise OSError("network is unreachable")
-        raymail.imap = no_network
+        glintmail.imap = no_network
         try:
             with contextlib.redirect_stderr(io.StringIO()) as err:
-                c = raymail.quick_sync()
+                c = glintmail.quick_sync()
             self.assertIn("showing the index as it is", err.getvalue())
             c.close()
         finally:
-            raymail.imap = old_imap
-            shutil.rmtree(raymail.CFG.d["data_dir"], ignore_errors=True)
-            raymail.CFG.d["data_dir"] = old_dir
+            glintmail.imap = old_imap
+            shutil.rmtree(glintmail.CFG.d["data_dir"], ignore_errors=True)
+            glintmail.CFG.d["data_dir"] = old_dir
 
 
 class FakeIMAP:
@@ -321,7 +321,7 @@ class FakeIMAP:
         self.folders, self.capabilities, self.calls = list(folders), caps, []
 
     def list(self):
-        return "OK", [('(\\HasNoChildren) "/" "%s"' % raymail.mutf7(f)).encode() for f in self.folders]
+        return "OK", [('(\\HasNoChildren) "/" "%s"' % glintmail.mutf7(f)).encode() for f in self.folders]
 
     def select(self, name, readonly=True):
         self.calls.append(("select", name, readonly))
@@ -351,11 +351,11 @@ class ListMarkMove(unittest.TestCase):
     SERVER = ["INBOX", "Sent Messages", "Drafts", "Deleted Messages", "Junk", "其他文件夹", "其他文件夹/2025归档"]
 
     def setUp(self):
-        self.old_dir, self.old_imap = raymail.CFG.d["data_dir"], raymail.imap
-        raymail.CFG.d["data_dir"] = tempfile.mkdtemp()
-        self.c = raymail.db()
+        self.old_dir, self.old_imap = glintmail.CFG.d["data_dir"], glintmail.imap
+        glintmail.CFG.d["data_dir"] = tempfile.mkdtemp()
+        self.c = glintmail.db()
         self.fake = FakeIMAP(self.SERVER)
-        raymail.imap = lambda: self.fake
+        glintmail.imap = lambda: self.fake
         self.add("INBOX", 1, "Linh <linh@cust.vn>", "Order 12", seen=0, atts="po.pdf")
         self.add("INBOX", 2, "Hoa <hoa@partner.vn>", "Drawing", flagged=1)
         self.add("INBOX", 3, "Linh <linh@cust.vn>", "Thanks", flagged=1, atts="a.dwg")
@@ -364,9 +364,9 @@ class ListMarkMove(unittest.TestCase):
 
     def tearDown(self):
         self.c.close()
-        raymail.imap = self.old_imap
-        shutil.rmtree(raymail.CFG.d["data_dir"], ignore_errors=True)
-        raymail.CFG.d["data_dir"] = self.old_dir
+        glintmail.imap = self.old_imap
+        shutil.rmtree(glintmail.CFG.d["data_dir"], ignore_errors=True)
+        glintmail.CFG.d["data_dir"] = self.old_dir
 
     def add(self, folder, uid, frm, subject, seen=1, flagged=0, atts=""):
         cur = self.c.execute(
@@ -380,7 +380,7 @@ class ListMarkMove(unittest.TestCase):
         """(stdout, stderr) of one command; a refusal comes back as SystemExit."""
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            a = raymail.parser().parse_args(list(argv))
+            a = glintmail.parser().parse_args(list(argv))
             a.fn(a)
         return out.getvalue(), err.getvalue()
 
@@ -390,22 +390,22 @@ class ListMarkMove(unittest.TestCase):
     def test_reply_or_forward_marks_the_original_read(self):
         reply = EmailMessage()
         reply["Subject"], reply["In-Reply-To"] = "Re: Order 12", "<1@x>"
-        raymail.mark_original(self.fake, reply)
+        glintmail.mark_original(self.fake, reply)
         r = self.c.execute("select seen, answered from msgs where uid=1").fetchone()
         self.assertEqual((r["seen"], r["answered"]), (1, 1))
         self.assertIn(("uid", "STORE", "1", "+FLAGS", "(\\Answered \\Seen)"), self.fake.calls)
         fw = EmailMessage()
         fw["Subject"] = "Fw: You won"
         fw.set_content("---------- Forwarded message ----------")
-        with mock.patch.object(raymail, "forward_source", lambda m: "<4@x>"):
-            raymail.mark_original(self.fake, fw)
+        with mock.patch.object(glintmail, "forward_source", lambda m: "<4@x>"):
+            glintmail.mark_original(self.fake, fw)
         r = self.c.execute("select seen, forwarded from msgs where uid=4").fetchone()
         self.assertEqual((r["seen"], r["forwarded"]), (1, 1))
         self.assertIn(("uid", "STORE", "4", "+FLAGS", "(\\Seen)"), self.fake.calls)
 
     def test_new_mail_gets_its_text_in_the_same_pass(self):
         """#145: the newest mails a sync added get their text on the sync's connection, older ones wait."""
-        after = raymail.max_id(self.c, "INBOX")
+        after = glintmail.max_id(self.c, "INBOX")
         for uid in (5, 6, 7):
             self.add("INBOX", uid, "Linh <linh@cust.vn>", "New %d" % uid)
         self.c.execute("update msgs set has_body=0 where uid in (1, 5, 6, 7)")
@@ -416,9 +416,9 @@ class ListMarkMove(unittest.TestCase):
             asked.append(list(uids))
             return {u: b"Subject: x\r\n\r\nHello number %d" % u for u in uids}
 
-        with mock.patch.object(raymail, "fetch_bodies_on", fetch):
-            self.assertEqual(raymail.fetch_new_bodies(self.fake, self.c, "INBOX", after, limit=2), 2)
-            self.assertEqual(raymail.fetch_new_bodies(self.fake, self.c, "INBOX", raymail.max_id(self.c, "INBOX")), 0)
+        with mock.patch.object(glintmail, "fetch_bodies_on", fetch):
+            self.assertEqual(glintmail.fetch_new_bodies(self.fake, self.c, "INBOX", after, limit=2), 2)
+            self.assertEqual(glintmail.fetch_new_bodies(self.fake, self.c, "INBOX", glintmail.max_id(self.c, "INBOX")), 0)
         self.assertEqual(asked, [[7, 6]])                       # newest first, only the new ones, one call
         self.assertIn("Hello number 7", self.row("INBOX", 7)["body"])
         self.assertEqual([self.row("INBOX", u)["has_body"] for u in (1, 5, 6, 7)], [0, 0, 1, 1])
@@ -451,7 +451,7 @@ class ListMarkMove(unittest.TestCase):
     def test_mark(self):
         out, _ = self.run_cmd("mark", "inbox:1", "inbox:2", "--read", "--star")
         self.assertEqual(out.strip(), "marked 2 mails read and starred")
-        self.assertIn(("select", raymail.q("INBOX"), False), self.fake.calls)
+        self.assertIn(("select", glintmail.q("INBOX"), False), self.fake.calls)
         self.assertIn(("uid", "STORE", "1,2", "+FLAGS.SILENT", "(\\Seen)"), self.fake.calls)
         self.assertIn(("uid", "STORE", "1,2", "+FLAGS.SILENT", "(\\Flagged)"), self.fake.calls)
         self.assertEqual([(self.row("INBOX", u)["seen"], self.row("INBOX", u)["flagged"]) for u in (1, 2)], [(1, 1)] * 2)
@@ -473,8 +473,8 @@ class ListMarkMove(unittest.TestCase):
         dest = "其他文件夹/2025归档"
         out, _ = self.run_cmd("move", "inbox:1", "inbox:3", "--to", dest)
         self.assertIn("moved 2 mails to " + dest, out)
-        self.assertIn('raymail list --folder ' + dest, out)                 # not a synced folder: say how to see them
-        self.assertIn(("uid", "MOVE", "1,3", raymail.q(dest)), self.fake.calls)
+        self.assertIn('glintmail list --folder ' + dest, out)                 # not a synced folder: say how to see them
+        self.assertIn(("uid", "MOVE", "1,3", glintmail.q(dest)), self.fake.calls)
         self.assertFalse([c for c in self.fake.calls if c[0] == "create"])
         self.assertIsNone(self.row("INBOX", 1))
         self.assertIsNotNone(self.row("INBOX", 2))
@@ -483,7 +483,7 @@ class ListMarkMove(unittest.TestCase):
         self.fake.capabilities = ("IMAP4REV1", "UIDPLUS")
         self.run_cmd("move", "junk:4", "--to", "inbox")
         calls = [c for c in self.fake.calls if c[0] == "uid"]
-        self.assertEqual(calls, [("uid", "COPY", "4", raymail.q("INBOX")),
+        self.assertEqual(calls, [("uid", "COPY", "4", glintmail.q("INBOX")),
                                  ("uid", "STORE", "4", "+FLAGS.SILENT", "(\\Deleted)"), ("uid", "EXPUNGE", "4")])
         self.assertIsNone(self.row("Junk", 4))
 
@@ -491,7 +491,7 @@ class ListMarkMove(unittest.TestCase):
         for to in ("trash", "Deleted Messages"):
             with self.assertRaises(SystemExit) as e:
                 self.run_cmd("move", "inbox:1", "--to", to)
-            self.assertIn("raymail trash <ids> --yes", str(e.exception))
+            self.assertIn("glintmail trash <ids> --yes", str(e.exception))
         with self.assertRaises(SystemExit) as e:
             self.run_cmd("move", "inbox:1", "--to", "Nowhere")
         self.assertIn("no folder 'Nowhere' on the server", str(e.exception))
@@ -504,8 +504,8 @@ class ListMarkMove(unittest.TestCase):
     def test_archive_makes_the_folder_once(self):
         out, _ = self.run_cmd("archive", "inbox:2")
         self.assertIn("moved 1 mail to Archive", out)
-        self.assertIn(("create", raymail.q("Archive")), self.fake.calls)
-        self.assertIn(("uid", "MOVE", "2", raymail.q("Archive")), self.fake.calls)
+        self.assertIn(("create", glintmail.q("Archive")), self.fake.calls)
+        self.assertIn(("uid", "MOVE", "2", glintmail.q("Archive")), self.fake.calls)
         self.fake.folders.append("Archive")
         self.fake.calls.clear()
         self.run_cmd("archive", "inbox:3")
@@ -523,14 +523,14 @@ class ListMarkMove(unittest.TestCase):
 
 class ReplyForwardMarks(unittest.TestCase):
     def setUp(self):
-        self.old = raymail.CFG.d["data_dir"]
-        raymail.CFG.d["data_dir"] = tempfile.mkdtemp()
-        self.c = raymail.db()
+        self.old = glintmail.CFG.d["data_dir"]
+        glintmail.CFG.d["data_dir"] = tempfile.mkdtemp()
+        self.c = glintmail.db()
 
     def tearDown(self):
         self.c.close()
-        shutil.rmtree(raymail.CFG.d["data_dir"], ignore_errors=True)
-        raymail.CFG.d["data_dir"] = self.old
+        shutil.rmtree(glintmail.CFG.d["data_dir"], ignore_errors=True)
+        glintmail.CFG.d["data_dir"] = self.old
 
     def add(self, folder, uid, msgid, subject, fwd="", irt=""):
         self.c.execute("insert into msgs(folder,uidv,uid,msgid,irt,refs,ts,frm,to_,cc,subject,atts,body,seen,"
@@ -542,40 +542,40 @@ class ReplyForwardMarks(unittest.TestCase):
 
     def test_forward_carries_source_reply_does_not(self):
         o = orig()
-        fw = raymail.build_message("<div>x</div>", [("", "a@b.c")], [], "Fw: x", o, "forward")
-        self.assertEqual(fw[raymail.FWD_HEADER], "<abc@cust.vn>")
-        self.assertEqual(raymail.forward_source(fw), "<abc@cust.vn>")
-        re_ = raymail.build_message("<div>x</div>", [("", "a@b.c")], [], "Re: x", o, "reply")
-        self.assertIsNone(re_[raymail.FWD_HEADER])
-        self.assertEqual(raymail.forward_source(re_), "")
+        fw = glintmail.build_message("<div>x</div>", [("", "a@b.c")], [], "Fw: x", o, "forward")
+        self.assertEqual(fw[glintmail.FWD_HEADER], "<abc@cust.vn>")
+        self.assertEqual(glintmail.forward_source(fw), "<abc@cust.vn>")
+        re_ = glintmail.build_message("<div>x</div>", [("", "a@b.c")], [], "Re: x", o, "reply")
+        self.assertIsNone(re_[glintmail.FWD_HEADER])
+        self.assertEqual(glintmail.forward_source(re_), "")
 
     def test_wecom_forward_with_in_reply_to(self):
         m = email.message_from_bytes(b"Subject: =?utf-8?b?6L2s5Y+R77yaIHg=?=\r\nIn-Reply-To: <o@x>\r\n\r\nx",
                                      policy=policy.default)
-        self.assertEqual(raymail.forward_source(m), "<o@x>")
+        self.assertEqual(glintmail.forward_source(m), "<o@x>")
 
     def test_only_sent_forwards_mark_the_original(self):
-        sent, drafts = raymail.CFG.folders["sent"], raymail.CFG.folders["drafts"]
+        sent, drafts = glintmail.CFG.folders["sent"], glintmail.CFG.folders["drafts"]
         for i, mid in enumerate(("<a@x>", "<b@x>", "<c@x>"), 1):
             self.add("INBOX", i, mid, "hello")
         self.add(sent, 10, "<s1@x>", "Fw: hello", fwd="<a@x>")
         self.add(drafts, 11, "<d1@x>", "Fw: hello", fwd="<b@x>")              # not sent yet
         self.add("INBOX", 12, "<i1@x>", "Fw: hello", fwd="<c@x>", irt="<c@x>")  # someone else's forward
-        raymail.mark_forwarded(self.c)
+        glintmail.mark_forwarded(self.c)
         self.assertEqual([self.flag(m) for m in ("<a@x>", "<b@x>", "<c@x>")], [1, 0, 0])
 
     def test_list_shows_marks(self):
         r = {"answered": 1, "forwarded": 1}
-        self.assertEqual(raymail.marks(r), "↩→")
-        self.assertEqual(raymail.marks({"answered": 0, "forwarded": 0}), "  ")
+        self.assertEqual(glintmail.marks(r), "↩→")
+        self.assertEqual(glintmail.marks({"answered": 0, "forwarded": 0}), "  ")
         self.add("INBOX", 1, "<a@x>", "hello")
         self.c.execute("update msgs set forwarded=1")
         row = self.c.execute("select * from msgs").fetchone()
-        self.assertTrue(raymail.row_out(row)["forwarded"])
+        self.assertTrue(glintmail.row_out(row)["forwarded"])
 
     def test_old_index_gets_the_columns(self):
         self.c.close()
-        path = os.path.join(raymail.CFG.home, "index.db")
+        path = os.path.join(glintmail.CFG.home, "index.db")
         os.remove(path)
         old = sqlite3.connect(path)
         old.execute("create table msgs(id integer primary key, folder text, uidv integer, uid integer, msgid text, "
@@ -584,10 +584,10 @@ class ReplyForwardMarks(unittest.TestCase):
                     "unique(folder, uidv, uid))")
         old.execute("insert into msgs(folder,uidv,uid,msgid,irt,subject) values('INBOX',1,1,'<o@x>','','hi')")
         old.execute("insert into msgs(folder,uidv,uid,msgid,irt,subject) values(?,1,2,'<s@x>','<o@x>','转发: hi')",
-                    (raymail.CFG.folders["sent"],))
+                    (glintmail.CFG.folders["sent"],))
         old.commit()
         old.close()
-        self.c = raymail.db()
+        self.c = glintmail.db()
         self.assertEqual(self.flag("<o@x>"), 1)
 
 
@@ -598,9 +598,9 @@ class OctetImages(unittest.TestCase):
     def test_octet_stream_body_image_kept_in_reply(self):
         o = email.message_from_bytes(self.RAW, policy=policy.default)
         part = [p for p in o.walk() if p.get("Content-ID")][0]
-        self.assertTrue(raymail.is_inline(part))
-        self.assertEqual(raymail.attachments(o), [])
-        msg = raymail.build_message("<div>x</div>", [("", "a@b.c")], [], "Re: x", o, "reply")
+        self.assertTrue(glintmail.is_inline(part))
+        self.assertEqual(glintmail.attachments(o), [])
+        msg = glintmail.build_message("<div>x</div>", [("", "a@b.c")], [], "Re: x", o, "reply")
         imgs = [p for p in msg.walk() if p.get("Content-ID")]
         self.assertEqual(len(imgs), 1)
         self.assertEqual(imgs[0].get_content_type(), "image/png")
@@ -609,7 +609,7 @@ class OctetImages(unittest.TestCase):
         raw = ORIG.replace(b"Content-Type: image/png\r\n", b"Content-Type: application/octet-stream\r\n")
         o = email.message_from_bytes(raw, policy=policy.default)
         part = [p for p in o.walk() if p.get("Content-ID")][0]
-        self.assertEqual(raymail.image_type(part), "image/png")
+        self.assertEqual(glintmail.image_type(part), "image/png")
 
     def test_pdf_with_content_id_is_still_a_file(self):
         raw = ORIG.replace(b"Content-Type: image/png\r\n",
@@ -617,7 +617,7 @@ class OctetImages(unittest.TestCase):
             b"iVBORw0KGgo=", b"JVBERi0xLjQ=")
         o = email.message_from_bytes(raw, policy=policy.default)
         part = [p for p in o.walk() if p.get("Content-ID")][0]
-        self.assertFalse(raymail.is_inline(part))
+        self.assertFalse(glintmail.is_inline(part))
 
 
 @unittest.skipUnless(shutil.which("git"), "git is not installed")
@@ -634,24 +634,24 @@ class Update(unittest.TestCase):
         self.write_version("0.3.0")
         self.commit(self.remote, "First")
         subprocess.run(["git", "clone", "-q", self.remote, self.app], check=True)
-        self.old = (raymail.CFG, os.environ.get("RAYMAIL_UPDATE_REMOTE"), raymail.self_test)
-        raymail.CFG = raymail.Cfg(dict(raymail.DEFAULTS, data_dir=os.path.join(self.tmp, "data")))
-        os.environ["RAYMAIL_UPDATE_REMOTE"] = self.remote
-        raymail.self_test = lambda repo: (True, "")
+        self.old = (glintmail.CFG, os.environ.get("GLINTMAIL_UPDATE_REMOTE"), glintmail.self_test)
+        glintmail.CFG = glintmail.Cfg(dict(glintmail.DEFAULTS, data_dir=os.path.join(self.tmp, "data")))
+        os.environ["GLINTMAIL_UPDATE_REMOTE"] = self.remote
+        glintmail.self_test = lambda repo: (True, "")
 
     def tearDown(self):
-        raymail.CFG, remote, raymail.self_test = self.old
+        glintmail.CFG, remote, glintmail.self_test = self.old
         if remote is None:
-            os.environ.pop("RAYMAIL_UPDATE_REMOTE", None)
+            os.environ.pop("GLINTMAIL_UPDATE_REMOTE", None)
         else:
-            os.environ["RAYMAIL_UPDATE_REMOTE"] = remote
+            os.environ["GLINTMAIL_UPDATE_REMOTE"] = remote
 
     def git(self, repo, *args):
         return subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@t"] + list(args),
                               check=True, capture_output=True, text=True).stdout.strip()
 
     def write_version(self, v):
-        with open(os.path.join(self.remote, "raymail.py"), "w") as f:
+        with open(os.path.join(self.remote, "glintmail.py"), "w") as f:
             f.write('__version__ = "%s"\n' % v)
 
     def commit(self, repo, msg):
@@ -666,37 +666,37 @@ class Update(unittest.TestCase):
         return self.git(self.app, "rev-parse", "HEAD")
 
     def test_a_check_from_before_the_clone_moved_is_not_offered(self):
-        old, raymail.APP_DIR = raymail.APP_DIR, self.app
+        old, glintmail.APP_DIR = glintmail.APP_DIR, self.app
         try:
             found = {"behind": 2, "ahead": 0, "sha": "new", "head": self.head(), "version": "0.3.1"}
-            raymail.update_state({"latest": found})
-            self.assertEqual(raymail.update_waiting()["version"], "0.3.1")
-            raymail.update_state({"latest": dict(found, head="where the clone was before")})
-            self.assertIsNone(raymail.update_waiting())
+            glintmail.update_state({"latest": found})
+            self.assertEqual(glintmail.update_waiting()["version"], "0.3.1")
+            glintmail.update_state({"latest": dict(found, head="where the clone was before")})
+            self.assertIsNone(glintmail.update_waiting())
             with contextlib.redirect_stdout(io.StringIO()) as out:
-                raymail.cmd_status(None)
+                glintmail.cmd_status(None)
             self.assertNotIn("update_available", json.loads(out.getvalue()))
         finally:
-            raymail.APP_DIR = old
+            glintmail.APP_DIR = old
 
     def test_current_then_available_then_updated(self):
-        self.assertEqual(raymail.do_update(self.app)["state"], "current")
+        self.assertEqual(glintmail.do_update(self.app)["state"], "current")
         self.release("0.3.1", "Faster search")
-        r = raymail.do_update(self.app, check_only=True)
+        r = glintmail.do_update(self.app, check_only=True)
         self.assertEqual((r["state"], r["current"], r["version"], r["notes"]),
                          ("available", "0.3.0", "0.3.1", ["Faster search"]))
-        r = raymail.do_update(self.app)
+        r = glintmail.do_update(self.app)
         self.assertEqual(r["state"], "updated")
         self.assertEqual(self.head(), self.git(self.remote, "rev-parse", "HEAD"))
-        self.assertEqual(raymail.update_state()["previous"]["version"], "0.3.0")
-        with open(os.path.join(raymail.CFG.home, "logs", "update.log")) as f:
+        self.assertEqual(glintmail.update_state()["previous"]["version"], "0.3.0")
+        with open(os.path.join(glintmail.CFG.home, "logs", "update.log")) as f:
             self.assertIn("updated to 0.3.1", f.read())
 
     def test_failed_self_test_puts_old_version_back(self):
         before = self.head()
         self.release("0.3.1", "Broken")
-        raymail.self_test = lambda repo: (False, "SyntaxError")
-        r = raymail.do_update(self.app)
+        glintmail.self_test = lambda repo: (False, "SyntaxError")
+        r = glintmail.do_update(self.app)
         self.assertEqual(r["state"], "failed")
         self.assertIn("put back", r["reason"])
         self.assertEqual(self.head(), before)
@@ -704,57 +704,57 @@ class Update(unittest.TestCase):
 
     def test_refuses_local_changes_and_local_commits(self):
         self.release("0.3.1", "New")
-        with open(os.path.join(self.app, "raymail.py"), "a") as f:
+        with open(os.path.join(self.app, "glintmail.py"), "a") as f:
             f.write("# mine\n")
-        r = raymail.do_update(self.app)
+        r = glintmail.do_update(self.app)
         self.assertEqual(r["state"], "refused")
         self.assertIn("changed files", r["reason"])
         self.commit(self.app, "Local")
-        r = raymail.do_update(self.app)
+        r = glintmail.do_update(self.app)
         self.assertEqual(r["state"], "refused")
         self.assertIn("not on the remote", r["reason"])
 
     def test_refuses_while_another_command_runs(self):
         self.release("0.3.1", "New")
-        d = os.path.join(raymail.CFG.home, "run")
+        d = os.path.join(glintmail.CFG.home, "run")
         os.makedirs(d)
         marker = os.path.join(d, "999999-send.lock")
         f = open(marker, "a+")
-        self.assertTrue(raymail.try_lock(f))
-        r = raymail.do_update(self.app)
+        self.assertTrue(glintmail.try_lock(f))
+        r = glintmail.do_update(self.app)
         self.assertEqual(r["state"], "refused")
         self.assertIn("send", r["reason"])
-        raymail.unlock(f)
+        glintmail.unlock(f)
         f.close()
-        self.assertEqual(raymail.busy_commands(), [])        # stale marker is cleaned up
+        self.assertEqual(glintmail.busy_commands(), [])        # stale marker is cleaned up
         self.assertFalse(os.path.exists(marker))
-        self.assertEqual(raymail.do_update(self.app)["state"], "updated")
+        self.assertEqual(glintmail.do_update(self.app)["state"], "updated")
 
     def test_rollback_and_skip(self):
         before = self.head()
         self.release("0.3.1", "New")
-        self.assertEqual(raymail.do_update(self.app)["state"], "updated")
+        self.assertEqual(glintmail.do_update(self.app)["state"], "updated")
         new = self.head()
-        r = raymail.do_rollback(self.app)
+        r = glintmail.do_rollback(self.app)
         self.assertEqual((r["state"], r["current"], r["was"]), ("rolled_back", "0.3.0", "0.3.1"))
         self.assertEqual(self.head(), before)
-        self.assertEqual(raymail.update_state()["skip"], new)
-        self.assertEqual(raymail.do_rollback(self.app)["state"], "refused")
+        self.assertEqual(glintmail.update_state()["skip"], new)
+        self.assertEqual(glintmail.do_rollback(self.app)["state"], "refused")
 
-    def test_no_rollback_to_a_version_without_raymail_py(self):
-        os.rename(os.path.join(self.remote, "raymail.py"), os.path.join(self.remote, "other.py"))
-        self.commit(self.remote, "No raymail.py")
+    def test_no_rollback_to_a_version_without_glintmail_py(self):
+        os.rename(os.path.join(self.remote, "glintmail.py"), os.path.join(self.remote, "other.py"))
+        self.commit(self.remote, "No glintmail.py")
         self.git(self.app, "pull", "-q")
-        self.git(self.remote, "mv", "other.py", "raymail.py")
+        self.git(self.remote, "mv", "other.py", "glintmail.py")
         self.release("0.4.0", "Back")
-        self.assertEqual(raymail.do_update(self.app)["state"], "updated")
-        r = raymail.do_rollback(self.app)
+        self.assertEqual(glintmail.do_update(self.app)["state"], "updated")
+        r = glintmail.do_rollback(self.app)
         self.assertEqual(r["state"], "refused")
-        self.assertIn("no raymail.py", r["reason"])
+        self.assertIn("no glintmail.py", r["reason"])
 
     def test_bad_remote_fails_quietly(self):
-        os.environ["RAYMAIL_UPDATE_REMOTE"] = os.path.join(self.tmp, "nowhere")
-        r = raymail.do_update(self.app)
+        os.environ["GLINTMAIL_UPDATE_REMOTE"] = os.path.join(self.tmp, "nowhere")
+        r = glintmail.do_update(self.app)
         self.assertEqual(r["state"], "failed")
         self.assertIn("pull --ff-only", r["by_hand"])
 
@@ -772,32 +772,32 @@ class TextFixes(unittest.TestCase):
 
     def test_base64_text_cut_one_character_too_far_is_read(self):
         msg = self.cut_mail(61)                 # 61 % 4 == 1: the email module gives it back undecoded
-        self.assertEqual(raymail.b64_cut(msg), self.TEXT.encode()[:45])
-        self.assertEqual(raymail.part_text(msg), self.TEXT[:45])
-        self.assertTrue(raymail.body_text(msg).startswith("Dear Ms. Linh"))
+        self.assertEqual(glintmail.b64_cut(msg), self.TEXT.encode()[:45])
+        self.assertEqual(glintmail.part_text(msg), self.TEXT[:45])
+        self.assertTrue(glintmail.body_text(msg).startswith("Dear Ms. Linh"))
 
     def test_base64_text_that_is_whole_is_left_alone(self):
         msg = self.cut_mail(60)
-        self.assertIsNone(raymail.b64_cut(msg))
-        self.assertEqual(raymail.part_text(msg), self.TEXT[:45])
+        self.assertIsNone(glintmail.b64_cut(msg))
+        self.assertEqual(glintmail.part_text(msg), self.TEXT[:45])
         plain = email.message_from_bytes(b"Content-Type: text/plain\r\n\r\nabcde", policy=policy.default)
-        self.assertIsNone(raymail.b64_cut(plain))
+        self.assertIsNone(glintmail.b64_cut(plain))
 
     def test_cut_inside_a_character_does_not_fail(self):
         b64 = base64.b64encode("订单已收到，谢谢。".encode()).decode()[:9]     # 6 bytes: two characters
         msg = email.message_from_bytes(
             ("Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" + b64).encode(),
             policy=policy.default)
-        self.assertEqual(raymail.part_text(msg), "订单")
+        self.assertEqual(glintmail.part_text(msg), "订单")
 
     def test_entities_in_plain_text(self):
-        self.assertEqual(raymail.plain_text("Hi John,&nbsp;price &gt; 100 &amp; rising"), "Hi John, price > 100 & rising")
-        self.assertEqual(raymail.plain_text("use &lt;b&gt; for bold"), "use &lt;b&gt; for bold")
-        self.assertEqual(raymail.plain_text("no entities here"), "no entities here")
+        self.assertEqual(glintmail.plain_text("Hi John,&nbsp;price &gt; 100 &amp; rising"), "Hi John, price > 100 & rising")
+        self.assertEqual(glintmail.plain_text("use &lt;b&gt; for bold"), "use &lt;b&gt; for bold")
+        self.assertEqual(glintmail.plain_text("no entities here"), "no entities here")
 
     def test_old_rows_are_repaired_once(self):
-        old_dir = raymail.CFG.d["data_dir"]
-        raymail.CFG.d["data_dir"] = tempfile.mkdtemp()
+        old_dir = glintmail.CFG.d["data_dir"]
+        glintmail.CFG.d["data_dir"] = tempfile.mkdtemp()
         raw = base64.b64encode((self.TEXT * 2).encode()).decode()
 
         def add(c, uid, body):
@@ -811,14 +811,14 @@ class TextFixes(unittest.TestCase):
         def row(c, uid):
             return c.execute("select body, has_body from msgs where uid=?", (uid,)).fetchone()
         try:
-            c = raymail.db()
+            c = glintmail.db()
             add(c, 1, raw)
             add(c, 2, "Hi John,&nbsp;see &gt; below")
             add(c, 3, "A normal text that stays as it is, with enough words to be longer than sixty characters.")
             c.execute("delete from meta where k='body_fix'")       # as an index from 0.8.0 is
             c.commit()
             c.close()
-            c = raymail.db()
+            c = glintmail.db()
             self.assertEqual(tuple(row(c, 1)), ("", 0))            # the next sync reads it again
             self.assertEqual(tuple(row(c, 2)), ("Hi John, see > below", 1))
             self.assertEqual(row(c, 3)["has_body"], 1)
@@ -829,13 +829,13 @@ class TextFixes(unittest.TestCase):
             add(c, 5, "later&nbsp;text")
             c.commit()
             c.close()
-            c = raymail.db()                                        # the mark is there: nothing is touched
+            c = glintmail.db()                                        # the mark is there: nothing is touched
             self.assertEqual(tuple(row(c, 4)), (raw, 1))
             self.assertEqual(tuple(row(c, 5)), ("later&nbsp;text", 1))
             c.close()
         finally:
-            shutil.rmtree(raymail.CFG.d["data_dir"], ignore_errors=True)
-            raymail.CFG.d["data_dir"] = old_dir
+            shutil.rmtree(glintmail.CFG.d["data_dir"], ignore_errors=True)
+            glintmail.CFG.d["data_dir"] = old_dir
 
 
 BIG_STRUCTURE = (b'(("TEXT" "HTML" ("CHARSET" "utf-8") NIL NIL "7BIT" 60 2 NIL NIL NIL) '
@@ -844,14 +844,14 @@ BIG_STRUCTURE = (b'(("TEXT" "HTML" ("CHARSET" "utf-8") NIL NIL "7BIT" 60 2 NIL N
                  b'"MIXED" ("BOUNDARY" "B") NIL NIL)')
 BIG_PARTS = {
     "HEADER": b"From: Linh <linh@cust.vn>\r\nTo: me@example.com\r\nSubject: Drawing\r\nMIME-Version: 1.0\r\n"
-              b"X-Raymail-Part: 9\r\nContent-Type: multipart/mixed; boundary=\"B\"\r\n\r\n",
+              b"X-Glintmail-Part: 9\r\nContent-Type: multipart/mixed; boundary=\"B\"\r\n\r\n",
     "1.MIME": b"Content-Type: text/html; charset=utf-8\r\n\r\n",
     "1": b"<p>See the picture.</p><img src=\"cid:pic1@x\">",
     "2.MIME": b"Content-Type: image/png; name=\"p.png\"\r\nContent-ID: <pic1@x>\r\n"
               b"Content-Disposition: attachment; filename=\"p.png\"\r\nContent-Transfer-Encoding: base64\r\n\r\n",
     "2": b"iVBORw0KGgo=",
-    # the sender's own X-Raymail-Part must not be taken for ours
-    "3.MIME": b"Content-Type: application/pdf; name=\"big.pdf\"\r\nX-Raymail-Part: 1] BODY[\r\n"
+    # the sender's own X-Glintmail-Part must not be taken for ours
+    "3.MIME": b"Content-Type: application/pdf; name=\"big.pdf\"\r\nX-Glintmail-Part: 1] BODY[\r\n"
               b"Content-Disposition: attachment; filename=\"big.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\r\n",
     "3": b"JVBERi0xLjQ=",
 }
@@ -890,36 +890,36 @@ class LightMail(unittest.TestCase):
     """A big mail without its big files, the single file fetched later, and a mail the connection has not seen yet."""
 
     def test_structure_is_read(self):
-        bs = raymail.fetch_items([b"1 (UID 7 BODYSTRUCTURE " + BIG_STRUCTURE + b")"], 7)[b"BODYSTRUCTURE"]
-        parts, multis = raymail.leaves(bs)
+        bs = glintmail.fetch_items([b"1 (UID 7 BODYSTRUCTURE " + BIG_STRUCTURE + b")"], 7)[b"BODYSTRUCTURE"]
+        parts, multis = glintmail.leaves(bs)
         self.assertEqual(multis, [""])
         self.assertEqual([p[:3] for p in parts], [("1", "text", "html"), ("2", "image", "png"), ("3", "application", "pdf")])
         self.assertEqual(parts[1][3:], (False, "base64", 300000, "pic1@x"))    # marked as a file: not "shown"
         self.assertEqual(parts[2][5:], (400000, ""))
-        self.assertEqual(raymail.fetch_items([b"1 (UID 8 BODYSTRUCTURE " + BIG_STRUCTURE + b")"], 7), {})
+        self.assertEqual(glintmail.fetch_items([b"1 (UID 8 BODYSTRUCTURE " + BIG_STRUCTURE + b")"], 7), {})
 
     def test_parse_keeps_literals_and_quotes(self):
-        got = raymail.imap_parse([(b'1 (UID 7 BODY[1.MIME] {5}', b"a (b)"), b' X "q \\"r\\"" NIL)'])
+        got = glintmail.imap_parse([(b'1 (UID 7 BODY[1.MIME] {5}', b"a (b)"), b' X "q \\"r\\"" NIL)'])
         self.assertEqual(got, [b"1", [b"UID", b"7", b"BODY[1.MIME]", b"a (b)", b"X", b'q "r"', None]])
 
     def test_single_part_mail_is_not_made_light(self):
-        self.assertIsNone(raymail.leaves(raymail.imap_parse([b'("TEXT" "PLAIN" NIL NIL NIL "7BIT" 10 1)'])[0]))
+        self.assertIsNone(glintmail.leaves(glintmail.imap_parse([b'("TEXT" "PLAIN" NIL NIL NIL "7BIT" 10 1)'])[0]))
         m = BigMailServer(structure=b'("TEXT" "PLAIN" NIL NIL NIL "7BIT" 10 1)')
-        self.assertIsNone(raymail.fetch_light(m, "INBOX", 7))
+        self.assertIsNone(glintmail.fetch_light(m, "INBOX", 7))
 
     def test_big_file_is_left_out_and_the_picture_in_the_body_is_not(self):
         m = BigMailServer()
-        raw = raymail.fetch_light(m, "INBOX", 7)
-        msg = raymail.to_msg(raw)
-        self.assertNotIn("X-Raymail-Part", msg)                     # the one the sender put in the mail header
+        raw = glintmail.fetch_light(m, "INBOX", 7)
+        msg = glintmail.to_msg(raw)
+        self.assertNotIn("X-Glintmail-Part", msg)                     # the one the sender put in the mail header
         html, pic, pdf = msg.get_payload()
-        self.assertIn("cid:pic1@x", raymail.part_text(html))
+        self.assertIn("cid:pic1@x", glintmail.part_text(html))
         # the body shows it, though it is marked as a file and over the size for files: it came with the mail
         self.assertEqual(pic.get_payload(decode=True), base64.b64decode("iVBORw0KGgo="))
-        self.assertIsNone(pic["X-Raymail-Part"])
-        self.assertEqual(pdf.get_all("X-Raymail-Part"), ["3"])      # ours only, not the sender's
-        self.assertEqual(pdf["X-Raymail-Size"], str(int(400000 * 57 / 78)))
-        self.assertEqual(raymail.fname(pdf), "big.pdf")
+        self.assertIsNone(pic["X-Glintmail-Part"])
+        self.assertEqual(pdf.get_all("X-Glintmail-Part"), ["3"])      # ours only, not the sender's
+        self.assertEqual(pdf["X-Glintmail-Size"], str(int(400000 * 57 / 78)))
+        self.assertEqual(glintmail.fname(pdf), "big.pdf")
         self.assertFalse(pdf.get_payload().strip())
         asked = " ".join(c[3] for c in m.fetches())
         self.assertIn("BODY.PEEK[2]", asked)
@@ -928,66 +928,66 @@ class LightMail(unittest.TestCase):
     def test_picture_the_body_does_not_show_stays_out(self):
         parts = dict(BIG_PARTS, **{"1": b"<p>No picture here.</p>"})
         m = BigMailServer(parts=parts)
-        html, pic, pdf = raymail.to_msg(raymail.fetch_light(m, "INBOX", 7)).get_payload()
-        self.assertEqual(pic["X-Raymail-Part"], "2")
+        html, pic, pdf = glintmail.to_msg(glintmail.fetch_light(m, "INBOX", 7)).get_payload()
+        self.assertEqual(pic["X-Glintmail-Part"], "2")
         self.assertNotIn("BODY.PEEK[2]", " ".join(c[3] for c in m.fetches()))
 
     def test_structure_that_cannot_be_read_falls_back_to_the_whole_mail(self):
         # a part with too few fields
-        self.assertIsNone(raymail.fetch_light(BigMailServer(structure=b'(("TEXT") "MIXED")'), "INBOX", 7))
+        self.assertIsNone(glintmail.fetch_light(BigMailServer(structure=b'(("TEXT") "MIXED")'), "INBOX", 7))
         # no boundary to build it with
         parts = dict(BIG_PARTS, HEADER=b"From: a@b.c\r\nContent-Type: multipart/mixed\r\n\r\n")
-        self.assertIsNone(raymail.fetch_light(BigMailServer(parts=parts), "INBOX", 7))
+        self.assertIsNone(glintmail.fetch_light(BigMailServer(parts=parts), "INBOX", 7))
         # the server gave no header at all
-        self.assertIsNone(raymail.fetch_light(BigMailServer(parts=dict(BIG_PARTS, HEADER=b"")), "INBOX", 7))
+        self.assertIsNone(glintmail.fetch_light(BigMailServer(parts=dict(BIG_PARTS, HEADER=b"")), "INBOX", 7))
 
         class Odd(BigMailServer):
             def uid(self, cmd, *args):
                 if cmd == "FETCH" and "BODYSTRUCTURE" in args[1]:
                     return "OK", [b"1 (UID 7 BODYSTRUCTURE (((NIL NIL) NIL) 5))"]
                 return super().uid(cmd, *args)
-        self.assertIsNone(raymail.fetch_light(Odd(), "INBOX", 7))
+        self.assertIsNone(glintmail.fetch_light(Odd(), "INBOX", 7))
 
     def test_mail_the_connection_has_not_seen_is_asked_for_again(self):
         m = BigMailServer(blind=1)
-        self.assertEqual(raymail.fetch_raw(m, "INBOX", 7), b"whole")
+        self.assertEqual(glintmail.fetch_raw(m, "INBOX", 7), b"whole")
         self.assertEqual((m.noops, len(m.fetches())), (1, 2))
         m = BigMailServer(blind=1)
-        self.assertEqual(raymail.fetch_one(m, 7, "(UID BODYSTRUCTURE)")[b"UID"], b"7")
+        self.assertEqual(glintmail.fetch_one(m, 7, "(UID BODYSTRUCTURE)")[b"UID"], b"7")
         self.assertEqual(m.noops, 1)
         m = BigMailServer(blind=1)
-        self.assertTrue(raymail.fetch_light(m, "INBOX", 7))
+        self.assertTrue(glintmail.fetch_light(m, "INBOX", 7))
         m = BigMailServer()
-        self.assertEqual(raymail.fetch_raw(m, "INBOX", 7), b"whole")
+        self.assertEqual(glintmail.fetch_raw(m, "INBOX", 7), b"whole")
         self.assertEqual(m.noops, 0)                                # the usual case costs nothing more
 
     def test_mail_that_is_gone_is_still_refused(self):
         m = BigMailServer()
         with self.assertRaises(SystemExit):
-            raymail.fetch_raw(m, "INBOX", 8)
+            glintmail.fetch_raw(m, "INBOX", 8)
         self.assertEqual((m.noops, len(m.fetches())), (1, 2))       # asked once more, not for ever
 
     def test_one_part_is_fetched_with_its_headers(self):
         m = BigMailServer()
-        raw = raymail.fetch_part_raw(m, "INBOX", 7, "3")
-        self.assertNotIn(b"X-Raymail", raw)
-        p = raymail.fetch_part(m, "INBOX", 7, "3")
-        self.assertEqual((raymail.fname(p), raymail.part_bytes(p)), ("big.pdf", b"%PDF-1.4"))
+        raw = glintmail.fetch_part_raw(m, "INBOX", 7, "3")
+        self.assertNotIn(b"X-Glintmail", raw)
+        p = glintmail.fetch_part(m, "INBOX", 7, "3")
+        self.assertEqual((glintmail.fname(p), glintmail.part_bytes(p)), ("big.pdf", b"%PDF-1.4"))
 
     def test_part_number_must_be_a_part_number(self):
         for bad in ("1] BODY[", "", "1.", ".1", "1 2", "HEADER", "1\r\nA1 DELETE x", None, "1.a"):
             m = BigMailServer()
             with self.assertRaises(SystemExit, msg=repr(bad)):
-                raymail.fetch_part_raw(m, "INBOX", 7, bad)
+                glintmail.fetch_part_raw(m, "INBOX", 7, bad)
             self.assertEqual(m.calls, [], repr(bad))                # nothing reached the server
         for good in ("1", "2.1", "10.2.3"):
-            self.assertTrue(raymail.SECTION_RE.fullmatch(good))
+            self.assertTrue(glintmail.SECTION_RE.fullmatch(good))
 
     def test_part_file_is_kept_beside_the_light_mail(self):
-        light, part = raymail.light_path("INBOX", 1, 7), raymail.part_path("INBOX", 1, 7, "2.1")
+        light, part = glintmail.light_path("INBOX", 1, 7), glintmail.part_path("INBOX", 1, 7, "2.1")
         self.assertEqual(os.path.dirname(light), os.path.dirname(part))
         self.assertTrue(os.path.basename(part).startswith(os.path.basename(light)[:-len(".light.eml")] + ".part"))
-        self.assertNotEqual(part, raymail.part_path("INBOX", 1, 7, "2"))
+        self.assertNotEqual(part, glintmail.part_path("INBOX", 1, 7, "2"))
 
 
 class HeldFlags(unittest.TestCase):
@@ -1001,9 +1001,9 @@ class HeldFlags(unittest.TestCase):
             return "OK", [b"1 (UID 1 FLAGS ())", b"2 (UID 2 FLAGS (\\Flagged))"]
 
     def setUp(self):
-        self.old_dir = raymail.CFG.d["data_dir"]
-        raymail.CFG.d["data_dir"] = tempfile.mkdtemp()
-        self.c = raymail.db()
+        self.old_dir = glintmail.CFG.d["data_dir"]
+        glintmail.CFG.d["data_dir"] = tempfile.mkdtemp()
+        self.c = glintmail.db()
         for uid in (1, 2):
             self.c.execute(
                 "insert into msgs(folder,uidv,uid,msgid,irt,refs,ts,frm,to_,cc,subject,atts,body,seen,flagged,"
@@ -1013,14 +1013,14 @@ class HeldFlags(unittest.TestCase):
 
     def tearDown(self):
         self.c.close()
-        shutil.rmtree(raymail.CFG.d["data_dir"], ignore_errors=True)
-        raymail.CFG.d["data_dir"] = self.old_dir
+        shutil.rmtree(glintmail.CFG.d["data_dir"], ignore_errors=True)
+        glintmail.CFG.d["data_dir"] = self.old_dir
 
     def flags(self):
         return [tuple(r) for r in self.c.execute("select seen, flagged from msgs order by uid")]
 
     def test_server_flags_win_when_nothing_is_held(self):
-        raymail.sync_headers(self.Server(["INBOX"]), self.c, "INBOX")
+        glintmail.sync_headers(self.Server(["INBOX"]), self.c, "INBOX")
         self.assertEqual(self.flags(), [(0, 0), (0, 1)])
 
     def test_mark_on_its_way_is_not_undone(self):
@@ -1029,7 +1029,7 @@ class HeldFlags(unittest.TestCase):
         def held(folder, since):
             asked.append((folder, since))
             return {1: {"seen": 1}, 2: {"flagged": 0}}
-        raymail.sync_headers(self.Server(["INBOX"]), self.c, "INBOX", held=held)
+        glintmail.sync_headers(self.Server(["INBOX"]), self.c, "INBOX", held=held)
         self.assertEqual(self.flags(), [(1, 0), (0, 0)])            # the rest still follows the server
         self.assertEqual(asked[0][0], "INBOX")
         self.assertLessEqual(asked[0][1], time.time())
@@ -1040,31 +1040,31 @@ if __name__ == "__main__":
 
 
 class AppBridge(unittest.TestCase):
-    """The raymail command made from the app, hand-offs to the app, send later, the index version."""
+    """The glintmail command made from the app, hand-offs to the app, send later, the index version."""
 
     def setUp(self):
-        self.old = raymail.CFG.d["data_dir"]
-        raymail.CFG.d["data_dir"] = tempfile.mkdtemp()
+        self.old = glintmail.CFG.d["data_dir"]
+        glintmail.CFG.d["data_dir"] = tempfile.mkdtemp()
         self.home = tempfile.mkdtemp()
 
     def tearDown(self):
-        shutil.rmtree(raymail.CFG.d["data_dir"], ignore_errors=True)
+        shutil.rmtree(glintmail.CFG.d["data_dir"], ignore_errors=True)
         shutil.rmtree(self.home, ignore_errors=True)
-        raymail.CFG.d["data_dir"] = self.old
+        glintmail.CFG.d["data_dir"] = self.old
 
     @unittest.skipIf(sys.platform == "win32", "the launcher and PATH are a POSIX shell's here")
     def test_install_cli_makes_launcher_and_path_once(self):
-        r = raymail.install_cli(self.home)
+        r = glintmail.install_cli(self.home)
         self.assertTrue(r["made"])
-        path = os.path.join(self.home, ".local", "bin", "raymail")
+        path = os.path.join(self.home, ".local", "bin", "glintmail")
         self.assertEqual(r["path"], path)
         self.assertTrue(os.access(path, os.X_OK))
         out = subprocess.run([path, "--version"], capture_output=True, text=True, env=dict(os.environ, HOME=self.home, USERPROFILE=self.home))
-        self.assertIn(raymail.__version__, out.stdout)
+        self.assertIn(glintmail.__version__, out.stdout)
         self.assertTrue(r["path_added"])
         with open(r["path_added"], encoding="utf-8") as f:
             self.assertEqual(f.read().count(".local/bin"), 1)
-        again = raymail.install_cli(self.home)
+        again = glintmail.install_cli(self.home)
         self.assertFalse(again["made"])
         self.assertIsNone(again["path_added"])          # already on the PATH: the profile is not touched twice
 
@@ -1072,38 +1072,38 @@ class AppBridge(unittest.TestCase):
     def test_install_cli_keeps_a_launcher_it_did_not_make(self):
         d = os.path.join(self.home, ".local", "bin")
         os.makedirs(d)
-        with open(os.path.join(d, "raymail"), "w") as f:
-            f.write("#!/bin/sh\nexec python3 -I /my/clone/raymail.py \"$@\"\n")
-        r = raymail.install_cli(self.home)
+        with open(os.path.join(d, "glintmail"), "w") as f:
+            f.write("#!/bin/sh\nexec python3 -I /my/clone/glintmail.py \"$@\"\n")
+        r = glintmail.install_cli(self.home)
         self.assertTrue(r["kept"])
         self.assertFalse(r["made"])
-        with open(os.path.join(d, "raymail")) as f:
+        with open(os.path.join(d, "glintmail")) as f:
             self.assertIn("/my/clone/", f.read())
 
     def test_asks_are_read_once_and_old_ones_dropped(self):
-        raymail.tell_app("open", "inbox:5", "Hello")
-        raymail.tell_app("draft", "drafts:7", "Re: Hello")
-        got = raymail.take_asks()
+        glintmail.tell_app("open", "inbox:5", "Hello")
+        glintmail.tell_app("draft", "drafts:7", "Re: Hello")
+        got = glintmail.take_asks()
         self.assertEqual([(x["kind"], x["id"]) for x in got], [("open", "inbox:5"), ("draft", "drafts:7")])
-        self.assertEqual(raymail.take_asks(), [])
-        raymail.tell_app("open", "inbox:6")
-        self.assertEqual(raymail.take_asks(max_age=-1), [])
+        self.assertEqual(glintmail.take_asks(), [])
+        glintmail.tell_app("open", "inbox:6")
+        self.assertEqual(glintmail.take_asks(max_age=-1), [])
 
     def test_parse_when(self):
-        now = raymail.dt.datetime(2026, 11, 21, 10, 0, tzinfo=raymail.CFG.tz)
-        self.assertEqual(raymail.parse_when("+2h", now), now + raymail.dt.timedelta(hours=2))
-        self.assertEqual(raymail.parse_when("09:00", now).day, 22)        # 9:00 has passed: tomorrow
-        self.assertEqual(raymail.parse_when("11:30", now).day, 21)
-        self.assertEqual(raymail.parse_when("2026-12-01 08:15", now).hour, 8)
+        now = glintmail.dt.datetime(2026, 11, 21, 10, 0, tzinfo=glintmail.CFG.tz)
+        self.assertEqual(glintmail.parse_when("+2h", now), now + glintmail.dt.timedelta(hours=2))
+        self.assertEqual(glintmail.parse_when("09:00", now).day, 22)        # 9:00 has passed: tomorrow
+        self.assertEqual(glintmail.parse_when("11:30", now).day, 21)
+        self.assertEqual(glintmail.parse_when("2026-12-01 08:15", now).hour, 8)
         with self.assertRaises(ValueError):
-            raymail.parse_when("tomorrow", now)
+            glintmail.parse_when("tomorrow", now)
 
     def run_cli(self, *argv):
         """Run one command here as the shell would: (exit code, stdout, stderr)."""
         out, err, code = io.StringIO(), io.StringIO(), 0
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:
-                a = raymail.parser().parse_args(list(argv))
+                a = glintmail.parser().parse_args(list(argv))
                 a.fn(a)
             except SystemExit as e:
                 code = e.code if isinstance(e.code, int) else 1
@@ -1119,28 +1119,28 @@ class AppBridge(unittest.TestCase):
         self.assertNotEqual(code, 0)
         code, out, err = self.run_cli("schedule", "drafts:9", "--at", "+1h")
         self.assertIn("--yes", err)
-        self.assertEqual(raymail.sched_read(), [])
+        self.assertEqual(glintmail.sched_read(), [])
         code, out, err = self.run_cli("schedule", "drafts:9", "--at", "+1h", "--yes")
         self.assertEqual(code, 0, err)
-        self.assertEqual([x["id"] for x in raymail.sched_read()], ["drafts:9"])
-        self.assertGreater(raymail.sched_read()[0]["at"], time.time() + 3000)
+        self.assertEqual([x["id"] for x in glintmail.sched_read()], ["drafts:9"])
+        self.assertGreater(glintmail.sched_read()[0]["at"], time.time() + 3000)
         code, out, err = self.run_cli("schedule", "--list", "--json")
         self.assertEqual(json.loads(out)[0]["id"], "drafts:9")
         code, out, err = self.run_cli("schedule", "drafts:9", "--cancel")
         self.assertEqual(code, 0, err)
-        self.assertEqual(raymail.sched_read(), [])
+        self.assertEqual(glintmail.sched_read(), [])
 
     def test_index_from_a_newer_version_is_refused(self):
-        c = raymail.db()
-        self.assertEqual(c.execute("select v from meta where k='schema'").fetchone()[0], str(raymail.SCHEMA_VERSION))
-        c.execute("insert or replace into meta values('schema', ?)", (str(raymail.SCHEMA_VERSION + 1),))
+        c = glintmail.db()
+        self.assertEqual(c.execute("select v from meta where k='schema'").fetchone()[0], str(glintmail.SCHEMA_VERSION))
+        c.execute("insert or replace into meta values('schema', ?)", (str(glintmail.SCHEMA_VERSION + 1),))
         c.commit()
         c.close()
-        with self.assertRaises(raymail.IndexTooNew):
-            raymail.db()
+        with self.assertRaises(glintmail.IndexTooNew):
+            glintmail.db()
         code, out, err = self.run_cli("status")
         self.assertNotEqual(code, 0)
-        self.assertIn("newer Raymail", err)
+        self.assertIn("newer Glintmail", err)
 
 
 @unittest.skipIf(sys.platform == "win32", "Windows reads the registry, never the login shell")
@@ -1148,40 +1148,40 @@ class PasswordFromShell(unittest.TestCase):
     """An app opened from the Dock does not get the variables the shell profile exports."""
 
     def setUp(self):
-        self.saved = (raymail.FROZEN, raymail.keychain_get, raymail.subprocess.run, dict(raymail._SHELL_ENV),
-                      raymail.CFG.d.get("password_env"))
-        raymail.CFG.d["password_env"] = "RAYMAIL_TEST_PW_X"
-        os.environ.pop("RAYMAIL_TEST_PW_X", None)
-        raymail._SHELL_ENV.clear()
-        raymail.keychain_get = lambda *a, **k: None
+        self.saved = (glintmail.FROZEN, glintmail.keychain_get, glintmail.subprocess.run, dict(glintmail._SHELL_ENV),
+                      glintmail.CFG.d.get("password_env"))
+        glintmail.CFG.d["password_env"] = "GLINTMAIL_TEST_PW_X"
+        os.environ.pop("GLINTMAIL_TEST_PW_X", None)
+        glintmail._SHELL_ENV.clear()
+        glintmail.keychain_get = lambda *a, **k: None
         self.calls = []
 
         def run(argv, **kw):
             self.calls.append(argv)
             out = "" if argv[0] == "launchctl" else "s3cret\n"
             return subprocess.CompletedProcess(argv, 0, stdout=out)
-        raymail.subprocess.run = run
+        glintmail.subprocess.run = run
 
     def tearDown(self):
-        raymail.FROZEN, raymail.keychain_get, raymail.subprocess.run, old, raymail.CFG.d["password_env"] = self.saved
-        raymail._SHELL_ENV.clear()
-        raymail._SHELL_ENV.update(old)
+        glintmail.FROZEN, glintmail.keychain_get, glintmail.subprocess.run, old, glintmail.CFG.d["password_env"] = self.saved
+        glintmail._SHELL_ENV.clear()
+        glintmail._SHELL_ENV.update(old)
 
     def test_the_app_asks_the_login_shell_once(self):
-        raymail.FROZEN = True
-        self.assertEqual(raymail.find_password(), "s3cret")
-        self.assertEqual(raymail.find_password(), "s3cret")
+        glintmail.FROZEN = True
+        self.assertEqual(glintmail.find_password(), "s3cret")
+        self.assertEqual(glintmail.find_password(), "s3cret")
         shells = [c for c in self.calls if c[0] != "launchctl"]
         self.assertEqual(len(shells), 1)                         # asked once, then remembered
-        self.assertEqual(shells[0][-1], "printenv RAYMAIL_TEST_PW_X")
+        self.assertEqual(shells[0][-1], "printenv GLINTMAIL_TEST_PW_X")
 
     def test_a_terminal_does_not_ask_the_shell(self):
-        raymail.FROZEN = False
-        self.assertIsNone(raymail.find_password())
+        glintmail.FROZEN = False
+        self.assertIsNone(glintmail.find_password())
         self.assertEqual(self.calls, [])
 
     def test_odd_variable_names_are_never_put_in_a_command(self):
-        self.assertIsNone(raymail.shell_env("X; rm -rf ~"))
+        self.assertIsNone(glintmail.shell_env("X; rm -rf ~"))
         self.assertEqual(self.calls, [])
 
 
@@ -1194,37 +1194,37 @@ class ServersFromMx(unittest.TestCase):
            "example.com\tMX preference = 5, mail exchanger = mx.zoho.eu\n")
 
     def setUp(self):
-        self.saved = raymail.subprocess.run
+        self.saved = glintmail.subprocess.run
         self.out, self.calls = "", []
 
         def run(argv, **kw):
             self.calls.append(argv)
             return subprocess.CompletedProcess(argv, 0, self.out, "")
-        raymail.subprocess.run = run
-        self.addCleanup(setattr, raymail.subprocess, "run", self.saved)
+        glintmail.subprocess.run = run
+        self.addCleanup(setattr, glintmail.subprocess, "run", self.saved)
 
     def test_mac_output_best_first(self):
         self.out = self.MAC
-        self.assertEqual(raymail.mx_hosts("example.com"), ["mxbiz1.qq.com", "mxbiz2.qq.com"])
-        self.assertEqual(raymail.servers_from_mx("example.com"),
+        self.assertEqual(glintmail.mx_hosts("example.com"), ["mxbiz1.qq.com", "mxbiz2.qq.com"])
+        self.assertEqual(glintmail.servers_from_mx("example.com"),
                          {"imap_host": "imap.exmail.qq.com", "smtp_host": "smtp.exmail.qq.com", "smtp_port": 465})
 
     def test_windows_output_and_regional_hosts(self):
         self.out = self.WIN
-        self.assertEqual(raymail.servers_from_mx("example.com")["imap_host"], "imap.zoho.eu")
+        self.assertEqual(glintmail.servers_from_mx("example.com")["imap_host"], "imap.zoho.eu")
 
     def test_unknown_service_and_odd_domains(self):
         self.out = "example.com\tmail exchanger = 10 mail.example.com.\n"
-        self.assertIsNone(raymail.servers_from_mx("example.com"))
-        self.assertEqual(raymail.mx_hosts("x; rm -rf ~"), [])
-        self.assertEqual(raymail.mx_hosts("-type=any"), [])
+        self.assertIsNone(glintmail.servers_from_mx("example.com"))
+        self.assertEqual(glintmail.mx_hosts("x; rm -rf ~"), [])
+        self.assertEqual(glintmail.mx_hosts("-type=any"), [])
         self.assertEqual(len(self.calls), 1)
 
     def test_no_nslookup(self):
         def missing(*a, **k):
             raise FileNotFoundError("nslookup")
-        raymail.subprocess.run = missing
-        self.assertIsNone(raymail.servers_from_mx("example.com"))
+        glintmail.subprocess.run = missing
+        self.assertIsNone(glintmail.servers_from_mx("example.com"))
 
 
 class SmtpPorts(unittest.TestCase):
@@ -1236,22 +1236,22 @@ class SmtpPorts(unittest.TestCase):
                 made.append((host, port))
 
             def starttls(self, context):
-                raise raymail.smtplib.SMTPNotSupportedError("STARTTLS extension not supported by server.")
+                raise glintmail.smtplib.SMTPNotSupportedError("STARTTLS extension not supported by server.")
 
             def close(self):
                 made.append("closed")
-        saved = raymail.smtplib.SMTP
-        raymail.smtplib.SMTP = Plain
+        saved = glintmail.smtplib.SMTP
+        glintmail.smtplib.SMTP = Plain
         try:
-            with self.assertRaises(raymail.smtplib.SMTPNotSupportedError):
-                raymail.smtp_open("smtp.example.com", 587, 5)
+            with self.assertRaises(glintmail.smtplib.SMTPNotSupportedError):
+                glintmail.smtp_open("smtp.example.com", 587, 5)
         finally:
-            raymail.smtplib.SMTP = saved
+            glintmail.smtplib.SMTP = saved
         self.assertEqual(made, [("smtp.example.com", 587), "closed"])
 
 
 class Setup(unittest.TestCase):
-    """raymail setup: signs in to both servers, then saves the settings and the password."""
+    """glintmail setup: signs in to both servers, then saves the settings and the password."""
 
     class Imap:
         def __init__(self, *a, **k):
@@ -1259,7 +1259,7 @@ class Setup(unittest.TestCase):
 
         def login(self, user, pw):
             if pw != "right":
-                raise raymail.imaplib.IMAP4.error("LOGIN failed")
+                raise glintmail.imaplib.IMAP4.error("LOGIN failed")
 
         def list(self):
             return "OK", [rb'(\HasNoChildren) "/" "INBOX"', rb'(\HasNoChildren \Sent) "/" "Sent Messages"',
@@ -1285,18 +1285,18 @@ class Setup(unittest.TestCase):
                               ("keychain_set", lambda user, pw: self.saved.update({user: pw})),
                               ("servers_from_mx", lambda dom: {"imap_host": "imap.exmail.qq.com",
                                                                "smtp_host": "smtp.exmail.qq.com", "smtp_port": 465})):
-            p = mock.patch.object(raymail, target, value)
+            p = mock.patch.object(glintmail, target, value)
             p.start()
             self.addCleanup(p.stop)
-        p = mock.patch.object(raymail.imaplib, "IMAP4_SSL", self.Imap)
+        p = mock.patch.object(glintmail.imaplib, "IMAP4_SSL", self.Imap)
         p.start()
         self.addCleanup(p.stop)
 
     def run_setup(self, *argv, password="right"):
         out = io.StringIO()
-        with mock.patch.object(raymail.sys, "stdin", io.StringIO(password + "\n")), \
+        with mock.patch.object(glintmail.sys, "stdin", io.StringIO(password + "\n")), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-            raymail.cmd_setup(raymail.parser().parse_args(["setup", "--password-stdin", *argv]))
+            glintmail.cmd_setup(glintmail.parser().parse_args(["setup", "--password-stdin", *argv]))
         return out.getvalue()
 
     def test_finds_servers_and_folders_and_saves(self):
@@ -1308,7 +1308,7 @@ class Setup(unittest.TestCase):
                           {"host": "smtp.exmail.qq.com", "port": 465}))
         self.assertEqual((cfg["folders"]["sent"], cfg["folders"]["junk"]), ("Sent Messages", "Junk"))
         self.assertEqual(self.saved, {"me@huaming.com": "right"})
-        self.assertIn("raymail sync", out)
+        self.assertIn("glintmail sync", out)
 
     def test_known_provider_and_own_servers(self):
         self.run_setup("--user", "a@gmail.com", "--name", "")
@@ -1342,9 +1342,9 @@ class Setup(unittest.TestCase):
         def none(user, pw):
             raise OSError("no keychain on this system")
         err = io.StringIO()
-        with mock.patch.object(raymail, "keychain_set", none), contextlib.redirect_stderr(err), \
-                mock.patch.object(raymail.sys, "stdin", io.StringIO("right\n")), contextlib.redirect_stdout(io.StringIO()):
-            raymail.cmd_setup(raymail.parser().parse_args(["setup", "--password-stdin", "--user", "a@gmail.com", "--name", ""]))
-        self.assertIn("export RAYMAIL_PASSWORD=", err.getvalue())
+        with mock.patch.object(glintmail, "keychain_set", none), contextlib.redirect_stderr(err), \
+                mock.patch.object(glintmail.sys, "stdin", io.StringIO("right\n")), contextlib.redirect_stdout(io.StringIO()):
+            glintmail.cmd_setup(glintmail.parser().parse_args(["setup", "--password-stdin", "--user", "a@gmail.com", "--name", ""]))
+        self.assertIn("export GLINTMAIL_PASSWORD=", err.getvalue())
         with open(self.cfg, encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["password_env"], "RAYMAIL_PASSWORD")
+            self.assertEqual(json.load(f)["password_env"], "GLINTMAIL_PASSWORD")

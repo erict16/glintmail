@@ -4,7 +4,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import raymail_app as A  # noqa: E402
+import glintmail_app as A  # noqa: E402
 from test_windows_update import FakeAnswer  # noqa: E402
 
 DMG = b"\x00" * 4000 + b"koly" + b"\x00" * 508       # a disk image ends with its 512-byte trailer
@@ -12,7 +12,7 @@ MAC = sys.platform == "darwin"
 
 
 def asset(data=DMG):
-    return {"url": "https://example.invalid/raymail-mac.dmg", "size": len(data),
+    return {"url": "https://example.invalid/glintmail-mac.dmg", "size": len(data),
             "digest": "sha256:" + hashlib.sha256(data).hexdigest()}
 
 
@@ -20,7 +20,7 @@ class DownloadDmg(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dir, True)
-        self.dest = os.path.join(self.dir, "update", "raymail-9.9.9.dmg")
+        self.dest = os.path.join(self.dir, "update", "glintmail-9.9.9.dmg")
 
     def get(self, data):
         with mock.patch.object(A.urllib.request, "urlopen", lambda *x, **k: FakeAnswer(data)):
@@ -48,14 +48,14 @@ class Offer(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.root, True)
-        self.app = os.path.join(self.root, "Applications", "Raymail.app")
+        self.app = os.path.join(self.root, "Applications", "Glintmail.app")
         os.makedirs(os.path.join(self.app, "Contents", "MacOS"))
 
     def check(self, exe=None, brew=False, release=None):
         b = A.Backend.__new__(A.Backend)
         b.update, b.update_at, b.update_setup = None, 0, None
         answer = FakeAnswer(json.dumps(release or self.RELEASE).encode())
-        exe = exe or (self.app + "/Contents/MacOS/raymail").replace("\\", "/")     # a Mac path, on any system
+        exe = exe or (self.app + "/Contents/MacOS/glintmail").replace("\\", "/")     # a Mac path, on any system
         with mock.patch.object(A, "FROZEN", True), mock.patch.object(A.sys, "platform", "darwin"), \
                 mock.patch.object(A.R, "FROZEN", True, create=True), mock.patch.object(A.sys, "executable", exe), \
                 mock.patch.object(A.urllib.request, "urlopen", lambda *x, **k: answer), \
@@ -73,11 +73,11 @@ class Offer(unittest.TestCase):
         self.assertNotIn("install", up)
 
     def test_a_copy_on_the_disk_image_opens_the_download_page(self):
-        up, _ = self.check(exe="/Volumes/Raymail/Raymail.app/Contents/MacOS/raymail")
+        up, _ = self.check(exe="/Volumes/Glintmail/Glintmail.app/Contents/MacOS/glintmail")
         self.assertNotIn("install", up)
 
     def test_a_translocated_copy_opens_the_download_page(self):
-        up, _ = self.check(exe="/private/var/folders/x/AppTranslocation/1/d/Raymail.app/Contents/MacOS/raymail")
+        up, _ = self.check(exe="/private/var/folders/x/AppTranslocation/1/d/Glintmail.app/Contents/MacOS/glintmail")
         self.assertNotIn("install", up)
 
     @unittest.skipIf(os.name != "posix" or os.geteuid() == 0, "folder permissions")
@@ -101,8 +101,8 @@ class Swap(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.root, True)
-        self.app = self.make(os.path.join(self.root, "Applications", "Raymail.app"), "old")
-        self.new = self.make(os.path.join(self.root, "update", "raymail-99.0.0", "Raymail.app"), "new")
+        self.app = self.make(os.path.join(self.root, "Applications", "Glintmail.app"), "old")
+        self.new = self.make(os.path.join(self.root, "update", "glintmail-99.0.0", "Glintmail.app"), "new")
         self.script = os.path.join(self.root, "swap.sh")
         with open(self.script, "w") as f:
             # "open" is the one step a test can't take: it records what would have opened
@@ -130,7 +130,7 @@ class Swap(unittest.TestCase):
         self.assertGreater(time.time() - t0, 0.4)
         self.assertEqual(self.which(), "new")
         self.assertFalse(os.path.exists(self.new))
-        self.assertEqual(sorted(os.listdir(os.path.dirname(self.app))), ["Raymail.app"])   # no old copy left
+        self.assertEqual(sorted(os.listdir(os.path.dirname(self.app))), ["Glintmail.app"])   # no old copy left
         with open(os.path.join(self.root, "opened")) as f:
             self.assertEqual(f.read().strip(), self.app)
 
@@ -138,7 +138,7 @@ class Swap(unittest.TestCase):
         shutil.rmtree(self.new)
         self.run_swap(99999999)
         self.assertEqual(self.which(), "old")
-        self.assertEqual(sorted(os.listdir(os.path.dirname(self.app))), ["Raymail.app"])
+        self.assertEqual(sorted(os.listdir(os.path.dirname(self.app))), ["Glintmail.app"])
         self.assertTrue(os.path.exists(os.path.join(self.root, "opened")))     # the old app opens again
 
 
@@ -149,7 +149,7 @@ class Restart(unittest.TestCase):
         b = A.Backend.__new__(A.Backend)
         b.demo, b.rev = False, 0
         b.update = {"version": "99.0.0", "install": True, "step": "ready"}
-        b.update_file = os.path.join(self.home, "update", "raymail-99.0.0", "Raymail.app")
+        b.update_file = os.path.join(self.home, "update", "glintmail-99.0.0", "Glintmail.app")
         os.makedirs(b.update_file)
         b.update_dir = lambda: os.path.join(self.home, "update")
         b.send_state = lambda: (0, 0)
@@ -187,30 +187,30 @@ class Stage(unittest.TestCase):
 
     def dmg(self, bundle_id=A.BUNDLE_ID, version="99.0.0", sign=True):
         src = os.path.join(self.root, "src")
-        app = os.path.join(src, "Raymail.app")
+        app = os.path.join(src, "Glintmail.app")
         os.makedirs(os.path.join(app, "Contents", "MacOS"))
         with open(os.path.join(app, "Contents", "Info.plist"), "wb") as f:
             plistlib.dump({"CFBundleIdentifier": bundle_id, "CFBundleShortVersionString": version,
-                           "CFBundleExecutable": "raymail", "CFBundlePackageType": "APPL"}, f)
-        exe = os.path.join(app, "Contents", "MacOS", "raymail")
+                           "CFBundleExecutable": "glintmail", "CFBundlePackageType": "APPL"}, f)
+        exe = os.path.join(app, "Contents", "MacOS", "glintmail")
         shutil.copy("/usr/bin/true", exe)
         if sign:
             subprocess.run(["codesign", "--force", "--sign", "-", app], check=True, capture_output=True)
         else:
             subprocess.run(["codesign", "--remove-signature", exe], capture_output=True)
         out = os.path.join(self.root, "r.dmg")
-        subprocess.run(["hdiutil", "create", "-volname", "Raymail", "-srcfolder", src, "-ov", "-format", "UDZO",
+        subprocess.run(["hdiutil", "create", "-volname", "Glintmail", "-srcfolder", src, "-ov", "-format", "UDZO",
                         out], check=True, capture_output=True)
         return out
 
     def test_the_right_app_comes_out(self):
-        folder = os.path.join(self.root, "update", "raymail-99.0.0")
+        folder = os.path.join(self.root, "update", "glintmail-99.0.0")
         new = A.mac_stage(self.dmg(), "99.0.0", folder)
-        self.assertEqual(new, os.path.join(folder, "Raymail.app"))
+        self.assertEqual(new, os.path.join(folder, "Glintmail.app"))
         self.assertTrue(os.path.isfile(os.path.join(new, "Contents", "Info.plist")))
 
     def assert_refused(self, dmg, version="99.0.0"):
-        folder = os.path.join(self.root, "update", "raymail-99.0.0")
+        folder = os.path.join(self.root, "update", "glintmail-99.0.0")
         with self.assertRaises(A.ApiError) as e:
             A.mac_stage(dmg, version, folder)
         self.assertEqual(str(e.exception), A.INSTALL_BAD_MSG)
@@ -230,7 +230,7 @@ class Build(unittest.TestCase):
     def test_the_release_ships_the_dmg_the_app_looks_for(self):
         with open(os.path.join(os.path.dirname(__file__), "..", ".github", "workflows", "build.yml"), encoding="utf-8") as f:
             self.assertIn(A.MAC_ASSET, f.read())
-        with open(os.path.join(os.path.dirname(__file__), "..", "raymail.spec"), encoding="utf-8") as f:
+        with open(os.path.join(os.path.dirname(__file__), "..", "glintmail.spec"), encoding="utf-8") as f:
             self.assertIn('bundle_identifier="%s"' % A.BUNDLE_ID, f.read())
 
 

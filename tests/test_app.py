@@ -3,7 +3,7 @@ import contextlib, http.client, io, json, os, queue, re, shutil, subprocess, sys
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import raymail_app as A  # noqa: E402
+import glintmail_app as A  # noqa: E402
 REAL_OPEN_PATH = A.open_path      # the Files tests put a stand-in in its place
 
 TOKEN = "test-token"
@@ -59,8 +59,8 @@ class AppServer(unittest.TestCase):
         self.assertEqual(self.req("GET", "/style.css")[0], 200)
 
     def test_no_path_escape(self):
-        self.assertEqual(self.req("GET", "/../raymail.py")[0], 404)
-        self.assertEqual(self.req("GET", "/%2e%2e/raymail.py")[0], 404)
+        self.assertEqual(self.req("GET", "/../glintmail.py")[0], 404)
+        self.assertEqual(self.req("GET", "/%2e%2e/glintmail.py")[0], 404)
 
     def test_token_required(self):
         self.assertEqual(self.api("boot", token="wrong")[0], 403)
@@ -754,7 +754,7 @@ LIGHT = (b"From: Linh <linh@cust.vn>\r\nTo: you@example.com\r\nSubject: Drawing\
          b"--B\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nSee the drawing.\r\n"
          b"--B\r\nContent-Type: application/pdf; name=\"big.pdf\"\r\n"
          b"Content-Disposition: attachment; filename=\"big.pdf\"\r\nContent-Transfer-Encoding: base64\r\n"
-         b"X-Raymail-Part: 2\r\nX-Raymail-Size: 292307\r\n\r\n\r\n--B--\r\n")
+         b"X-Glintmail-Part: 2\r\nX-Glintmail-Size: 292307\r\n\r\n\r\n--B--\r\n")
 PART = (b"Content-Type: application/pdf; name=\"big.pdf\"\r\nContent-Disposition: attachment; filename=\"big.pdf\"\r\n"
         b"Content-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQ=")
 
@@ -786,13 +786,13 @@ class Files(OwnBackend):
 
     def test_only_our_own_light_mail_names_a_part(self):
         part = lambda headers, body=b"": A.R.to_msg(b"Content-Type: application/pdf\r\n" + headers + b"\r\n" + body)
-        ours = part(b"X-Raymail-Part: 2.1\r\n")
+        ours = part(b"X-Glintmail-Part: 2.1\r\n")
         self.assertEqual(A.left_out(ours, True), "2.1")
         self.assertIsNone(A.left_out(ours, False))                  # a mail somebody sent can carry the header too
         self.assertIsNone(A.left_out(part(b""), True))
-        self.assertIsNone(A.left_out(part(b"X-Raymail-Part: 2\r\n", b"JVBERi0xLjQ="), True))    # the file is here
+        self.assertIsNone(A.left_out(part(b"X-Glintmail-Part: 2\r\n", b"JVBERi0xLjQ="), True))    # the file is here
         for bad in (b"1] BODY[", b"HEADER", b"1.", b"2 3", b"-1", b"1.a"):
-            self.assertIsNone(A.left_out(part(b"X-Raymail-Part: " + bad + b"\r\n"), True), bad)
+            self.assertIsNone(A.left_out(part(b"X-Glintmail-Part: " + bad + b"\r\n"), True), bad)
 
     def test_header_in_a_mail_somebody_sent_is_not_followed(self):
         i, _ = self.light()
@@ -1055,7 +1055,7 @@ class ListsAndInvites(unittest.TestCase):
                                      ("zh", "产品培训", "下周培训安排")):
                 b = A.Backend(demo=True, demo_lang=lang)
                 rows = b.api_list({"folder": "inbox"})["rows"]
-                gh = next(r for r in rows if r["subject"].startswith("[raymail]"))
+                gh = next(r for r in rows if r["subject"].startswith("[glintmail]"))
                 tr = next(r for r in rows if r["subject"] == sub)
                 self.assertTrue(b.api_message({"id": gh["id"]})["unsub"]["one_click"])
                 self.assertEqual(b.api_unsubscribe({"id": gh["id"]}), {"done": True})
@@ -1070,7 +1070,7 @@ class ListsAndInvites(unittest.TestCase):
         for k, (_f, _a, frm, _to, _cc, subj, body, atts, *_r) in enumerate(A.DEMO):
             self.assertFalse(han.search(frm[0] + subj + body + "".join(n for n, _ in atts)), subj)
         for _f, _a, frm, _to, _cc, subj, body, *_r in A.DEMO_ZH:
-            self.assertTrue(han.search(subj) or subj.startswith("[raymail]"), subj)
+            self.assertTrue(han.search(subj) or subj.startswith("[glintmail]"), subj)
             self.assertTrue(han.search(body), subj)
         self.assertEqual(A.demo_lang("zh"), "zh")
         self.assertIn(A.demo_lang(), ("en", "zh"))

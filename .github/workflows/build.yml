@@ -43,13 +43,13 @@ jobs:
       - if: runner.os != 'Windows'
         run: |
           sh site/install.sh
-          ~/.local/bin/raymail --version
-          ~/.local/bin/raymail status --help >/dev/null
+          ~/.local/bin/glintmail --version
+          ~/.local/bin/glintmail status --help >/dev/null
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
           Get-Content -Raw site/install.ps1 | Invoke-Expression
-          & (Join-Path $env:LOCALAPPDATA 'Programs/raymail-cli/Scripts/raymail.exe') --version
+          & (Join-Path $env:LOCALAPPDATA 'Programs/glintmail-cli/Scripts/glintmail.exe') --version
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -79,19 +79,19 @@ jobs:
       # the Mac's tests, before anything is installed (as the test job runs them)
       - run: python -m unittest discover -s tests
       - run: pip install pywebview pyinstaller pillow pyobjc-framework-UserNotifications
-      - run: pyinstaller --noconfirm raymail.spec
+      - run: pyinstaller --noconfirm glintmail.spec
       - name: Make the .dmg
         run: |
-          mkdir -p dmg && cp -R "dist/Raymail.app" dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname "Raymail" -srcfolder dmg -ov -format UDZO raymail-mac.dmg
+          mkdir -p dmg && cp -R "dist/Glintmail.app" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname "Glintmail" -srcfolder dmg -ov -format UDZO glintmail-mac.dmg
       - name: Add to the release
         if: startsWith(github.ref, 'refs/tags/v')
-        run: gh release upload "$GITHUB_REF_NAME" raymail-mac.dmg --clobber -R "$GITHUB_REPOSITORY"
+        run: gh release upload "$GITHUB_REF_NAME" glintmail-mac.dmg --clobber -R "$GITHUB_REPOSITORY"
       - if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         uses: actions/upload-artifact@v7
         with:
           name: mac
-          path: raymail-mac.dmg
+          path: glintmail-mac.dmg
           retention-days: 1
 
   windows:
@@ -107,7 +107,7 @@ jobs:
           python-version: "3.12"
       # tzdata: Windows has no time zone database of its own (invites). winrt: the notice banners (#131)
       - run: pip install pywebview pyinstaller pillow tzdata winrt-runtime winrt-Windows.UI.Notifications winrt-Windows.Data.Xml.Dom winrt-Windows.Foundation
-      - run: pyinstaller --noconfirm raymail.spec
+      - run: pyinstaller --noconfirm glintmail.spec
       # the setup.exe (#128): Inno Setup at the version and SHA-256 in packaging/windows/installer.json
       - name: Inno Setup
         shell: pwsh
@@ -121,18 +121,18 @@ jobs:
         shell: pwsh
         run: |
           python packaging/windows/make_installer_art.py
-          $v = (Select-String -Path raymail.py -Pattern '^__version__ = "([^"]+)"').Matches[0].Groups[1].Value
-          & "$env:RUNNER_TEMP\inno\ISCC.exe" "/DSourceDir=$PWD\dist\Raymail" "/DAppVersion=$v" "/O$PWD" packaging/windows/raymail.iss
+          $v = (Select-String -Path glintmail.py -Pattern '^__version__ = "([^"]+)"').Matches[0].Groups[1].Value
+          & "$env:RUNNER_TEMP\inno\ISCC.exe" "/DSourceDir=$PWD\dist\Glintmail" "/DAppVersion=$v" "/O$PWD" packaging/windows/glintmail.iss
           if ($LASTEXITCODE) { throw "ISCC stopped with $LASTEXITCODE" }
       - name: Add to the release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
-        run: gh release upload "$GITHUB_REF_NAME" raymail-windows-x64-setup.exe --clobber -R "$GITHUB_REPOSITORY"
+        run: gh release upload "$GITHUB_REF_NAME" glintmail-windows-x64-setup.exe --clobber -R "$GITHUB_REPOSITORY"
       - if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         uses: actions/upload-artifact@v7
         with:
           name: windows
-          path: raymail-windows-x64-setup.exe
+          path: glintmail-windows-x64-setup.exe
           retention-days: 1
 
   # Off until PyPI trusted publishing is set up and the repo variable PYPI is "on"

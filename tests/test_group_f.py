@@ -3,7 +3,7 @@ import calendar, datetime as dt, os, sys, time, unittest
 from email.message import EmailMessage
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import raymail_app as A  # noqa: E402
+import glintmail_app as A  # noqa: E402
 
 OUTLOOK_TZ = "(UTC+01:00) Amsterdam, Berlin, Bern, Rome, Stockholm, Vienna"
 VTZ_BERLIN = ('BEGIN:VTIMEZONE\r\nTZID:%s\r\nBEGIN:STANDARD\r\nDTSTART:16010101T030000\r\nTZOFFSETFROM:+0200\r\n'
@@ -402,7 +402,7 @@ class DemoAnswer(unittest.TestCase):
             self.assertEqual((v["join"]["kind"], v["where"], v["zone"]), ("tencent", "腾讯会议", {"iana": "Asia/Shanghai",
                              "offset": 28800, "label": "Shanghai"}))
             self.assertTrue(v["can_answer"])
-            sub = self.row(b, "[raymail] 新版本 v0.5.0 已发布")
+            sub = self.row(b, "[glintmail] 新版本 v0.5.0 已发布")
             with self.assertRaises(A.ApiError):
                 b.api_rsvp({"id": sub["id"], "answer": "ACCEPTED"})
             with self.assertRaises(A.ApiError):

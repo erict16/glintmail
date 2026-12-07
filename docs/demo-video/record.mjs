@@ -1,5 +1,5 @@
 // Record one take of the demo: node record.mjs <en|zh> <outdir> [dpr]
-// The demo server must hold the mailbox in the same language (raymail_app.py --demo --demo-lang <en|zh>).
+// The demo server must hold the mailbox in the same language (glintmail_app.py --demo --demo-lang <en|zh>).
 // Saves screencast frames, frames.json (times), mouse log, clicks, beat marks and element boxes.
 import { launch, lit, sleep } from "./drv.mjs";
 import { writeFileSync } from "node:fs";
@@ -14,14 +14,14 @@ const clickBox = (b, ms) => D.click(b.x + b.w / 2, b.y + b.h / 2, ms);
 const T = lang === "zh"
   ? { inbox: "收件箱", drafts: "草稿箱", sent: "已发送", q1: "密封条", hitWho: "刘洋", who: "张伟",
       ask: "回复张伟：第一批 4 号发货，8 号那周安装没问题。先存草稿。",
-      search: "raymail search 张伟 PO-1234 --json",
+      search: "glintmail search 张伟 PO-1234 --json",
       saved: "草稿存好了，在草稿箱里。",
       yes: "看过了，发吧。",
       done: "发出去了。",
       body: "<div>张经理你好，</div><div><br></div><div>第一批 4 号发货，你们现场把安装排在 8 号那一周没有问题。</div>" }
   : { inbox: "Inbox", drafts: "Drafts", sent: "Sent", q1: "door seal", hitWho: "Daniel", who: "Jane Doe",
       ask: "Reply to Jane: the first batch ships on the 4th, so the 8th works. Save it as a draft.",
-      search: "raymail search jane PO-1234 --json",
+      search: "glintmail search jane PO-1234 --json",
       saved: "The reply is saved in your Drafts.",
       yes: "Looks good. Send it.",
       done: "Sent.",
@@ -84,7 +84,7 @@ try {
   const show = (text) => D.js(`__term.out(${lit('  <span class="c">' + text + "</span>")})`);
   const nav = async (label, ms = 800) => { const b = await byText("#nav .nav-item", label); await clickBox(b, ms); };
 
-  // (a) an AI agent in a terminal writes the reply with the raymail command and saves it as a draft
+  // (a) an AI agent in a terminal writes the reply with the glintmail command and saves it as a draft
   D.mark("term");
   await D.js(`__term.show(true)`);
   await sleep(550);
@@ -92,17 +92,17 @@ try {
   await sleep(500);
   await run(T.search);
   await sleep(250);
-  await run("raymail draft --reply " + mailId + " --body reply.html");
-  // the draft lands in the mailbox, as `raymail draft` makes it do
+  await run("glintmail draft --reply " + mailId + " --body reply.html");
+  // the draft lands in the mailbox, as `glintmail draft` makes it do
   const draftId = await D.js(`(async () => {
     const r = await fetch("/api/demo_ask", { method: "POST", headers: { "X-Token": "devtok", "Content-Type": "application/json" }, body: JSON.stringify({ id: ${lit(mailId)}, html: ${lit(T.body)}, open: false }) });
-    const j = await r.json(); window.raymailPoll(); return (j.data || j).id;
+    const j = await r.json(); window.glintmailPoll(); return (j.data || j).id;
   })()`);
   console.log("draft", draftId);
   const shortId = "drafts:" + String(draftId).split(":").pop();
   await show(`{"id": "${shortId}"}`);
   await sleep(250);
-  await run("raymail check " + shortId + " --reply");
+  await run("glintmail check " + shortId + " --reply");
   await show('<span class="p">CHECK OK</span>');
   await sleep(300);
   await say("agent", T.saved, 22);
@@ -127,10 +127,10 @@ try {
   await sleep(500);
   await say("you", T.yes, 40);
   await sleep(450);
-  await run("raymail send " + shortId + " --yes");
+  await run("glintmail send " + shortId + " --yes");
   await D.js(`(async () => {
     await fetch("/api/send", { method: "POST", headers: { "X-Token": "devtok", "Content-Type": "application/json" }, body: JSON.stringify({ id: ${lit(draftId)} }) });
-    window.raymailPoll();
+    window.glintmailPoll();
   })()`);
   await show('{"sent": true}');
   await sleep(250);

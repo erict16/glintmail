@@ -11,10 +11,10 @@ const WT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");   // the r
 const C = {
   en: { caps: ["Ask your AI agent to answer a mail", "It saves the reply in your Drafts", "Read it in the app",
                "Say yes, and the agent sends it", "Done. It's in Sent.", "Search every mail as you type"],
-        name: "Raymail", tag: "The mail app your AI agent can use", sub: "Free and open source · Mac and Windows · Your mail stays on your computer" },
+        name: "Glintmail", tag: "The mail app your AI agent can use", sub: "Free and open source · Mac and Windows · Your mail stays on your computer" },
   zh: { caps: ["让 AI 助手帮你回邮件", "回复存进草稿箱", "在软件里先看一眼",
                "你说可以，AI 就发出去", "发好了，在“已发送”里", "边打字，边出结果"],
-        name: "Raymail", tag: "AI 助手也能用的邮件软件", sub: "免费开源 · Mac 和 Windows · 邮件只在你的电脑上" },
+        name: "Glintmail", tag: "AI 助手也能用的邮件软件", sub: "免费开源 · Mac 和 Windows · 邮件只在你的电脑上" },
 }[lang];
 
 const FONT = `-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif`;

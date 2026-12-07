@@ -17,9 +17,14 @@ from PIL import Image, ImageChops, ImageFilter
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SIZES = (16, 20, 24, 30, 32, 36, 40, 48, 64, 96, 256)
 # artwork -> (Windows master, .ico the app and the exe use)
-ICONS = {"assets/icon.png": ("assets/icon-win.png", "app/logo.ico")}
+# the app icons people pick from (Settings, Appearance)
+ICON_NAMES = ("", "plane", "prism", "ribbon", "sky", "noir", "ragdoll", "painted", "ginger")
+ICONS = {f"assets/icon{'-' + k if k else ''}.png":
+         (f"assets/icon{'-' + k if k else ''}-win.png", f"app/logo{'-' + k if k else ''}.ico")
+         for k in ICON_NAMES}
 # PNG the app's page or the Dock shows -> (artwork, size)
-PAGE = {"app/logo.png": ("assets/icon.png", 256), "app/logo-mac.png": ("assets/icon-mac.png", 512)}
+PAGE = {**{f"app/logo{'-' + k if k else ''}.png": (f"assets/icon{'-' + k if k else ''}.png", 256) for k in ICON_NAMES},
+        **{f"app/logo{'-' + k if k else ''}-mac.png": (f"assets/icon{'-' + k if k else ''}-mac.png", 512) for k in ICON_NAMES}}
 
 
 def master(src):
@@ -30,12 +35,16 @@ def master(src):
 
 
 def edge(im):
-    """A 1px line just inside the tile's outline, a shade lighter than the tile."""
+    """A 1px line just inside the tile's outline: lighter on dark tiles, darker on light tiles."""
     a = im.getchannel("A")
     ring = ImageChops.subtract(a, a.filter(ImageFilter.MinFilter(3)))
-    light = Image.new("RGBA", im.size, (150, 140, 230, 0))
-    light.putalpha(ring.point(lambda v: v * 40 // 255))
-    return Image.alpha_composite(im, light)
+    # check edge brightness near top-center inside the tile
+    px = im.getpixel((im.width // 2, max(1, im.height // 12)))
+    lum = (px[0] + px[1] + px[2]) / 3
+    tint = (130, 165, 240, 0) if lum < 128 else (80, 90, 115, 0)
+    overlay = Image.new("RGBA", im.size, tint)
+    overlay.putalpha(ring.point(lambda v: v * 40 // 255))
+    return Image.alpha_composite(im, overlay)
 
 
 def sized(big, n):

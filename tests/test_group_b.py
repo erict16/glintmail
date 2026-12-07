@@ -3,14 +3,14 @@ import email, imaplib, os, re, shutil, smtplib, sys, tempfile, threading, time, 
 from email import policy
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import raymail as R  # noqa: E402
-import raymail_app as A  # noqa: E402
+import glintmail as R  # noqa: E402
+import glintmail_app as A  # noqa: E402
 
 
 def own_cfg(test, **kw):
     """A config of the test's own, in a temp data dir; the old one comes back after the test."""
     old = R.CFG
-    home = tempfile.mkdtemp(prefix="raymail-b-")
+    home = tempfile.mkdtemp(prefix="glintmail-b-")
     d = dict(R.DEFAULTS, user="me@example.com", name="Me", utc_offset_hours=8, data_dir=home)
     d.update(kw)
     R.CFG = R.Cfg(d)
@@ -145,7 +145,7 @@ class ProgramFiles(DemoBackend):
         opened = self.b.api_attachment({"id": i, "i": 0, "action": "open"})["path"]
         saved = self.b.api_attachment({"id": i, "i": 0, "action": "save"})["path"]
         for p in (opened, saved):
-            self.assertIn(";Raymail;", quarantine(p))
+            self.assertIn(";Glintmail;", quarantine(p))
 
     def test_windows_mark_of_the_web(self):
         import types
@@ -399,7 +399,7 @@ class ComposeDetails(DemoBackend):
         w = SendWorld(self, {7: draft.as_bytes(policy=R.OUT_POLICY)})
         w.files_sent = False                        # we put the copy in Sent ourselves
         r = R.send_draft(R.CFG.folders["drafts"], 7)
-        self.assertEqual(r["copy_in_sent"], "added by raymail")
+        self.assertEqual(r["copy_in_sent"], "added by glintmail")
         rcpts, out = w.smtp[0]
         self.assertEqual(rcpts, ["to@x.com", "boss@x.com"])
         self.assertNotIn(b"boss@x.com", out)       # the mail that went out does not say who was Bcc'd
@@ -478,7 +478,7 @@ class PicturesInTheText(DemoBackend):
 
     def test_light_mail_pictures(self):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import test_raymail as T
+        import test_glintmail as T
         m = T.BigMailServer()
         light = msg_of(R.fetch_light(m, "INBOX", 7))
         self.assertEqual([R.fname(p) for p in A.file_parts(light, True)], ["big.pdf"])
@@ -489,7 +489,7 @@ class PicturesInTheText(DemoBackend):
             b"300000", b"%d" % (R.SHOWN_MAX + 10))
         light = msg_of(R.fetch_light(T.BigMailServer(structure=big, parts=parts), "INBOX", 7))
         pic = light.get_payload()[1]
-        self.assertEqual(pic["X-Raymail-Part"], "2")
+        self.assertEqual(pic["X-Glintmail-Part"], "2")
         self.assertTrue(R.is_inline(pic, R.body_refs(light)))         # the text shows it
         self.assertEqual(len(A.file_parts(light, True)), 2)           # but it could not come along: open it as a file
         self.assertEqual(len(A.file_parts(light, False)), 1)

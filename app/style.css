@@ -1,4 +1,4 @@
-/* raymail: one quiet look, light and dark. Grey everywhere; the logo's indigo-violet marks the one main action. */
+/* glintmail: one quiet look, light and dark. Grey everywhere; the logo's cobalt blue marks the one main action. */
 :root {
   --bg: #ffffff;
   --side: #f9f9f8;
@@ -15,17 +15,17 @@
   --mark: #bcbcc1;          /* the list's replied / forwarded arrows: a shade softer than the text */
   --star: #7e7e83;
   --star-on: #3d3d40;       /* on a selected row */
-  --dot: #6d52f6;
-  --accent: #5b3df5;
-  --accent-hover: #4b2ee0;
+  --dot: #3b63f5;
+  --accent: #2d55e5;
+  --accent-hover: #2347cf;
   --accent-text: #ffffff;
-  --accent-ink: #5b3df5;
+  --accent-ink: #2d55e5;
   --danger: #c4372c;
   --warn-bg: #fbf3e6;
   --warn-text: #8a5a12;
   --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 28px rgba(0,0,0,.10);
   --shadow-lg: 0 2px 6px rgba(0,0,0,.05), 0 24px 64px rgba(0,0,0,.18);
-  --focus: rgba(91, 61, 245, .20);
+  --focus: rgba(45, 85, 229, .20);
   --ease: cubic-bezier(.2, .8, .2, 1);
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
           "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
@@ -50,17 +50,17 @@
   --mark: #5a5a5a;
   --star: #969696;
   --star-on: #c8c8c8;
-  --dot: #9d85ff;
-  --accent: #7c5cff;
-  --accent-hover: #8c70ff;
+  --dot: #6e94ff;
+  --accent: #4f78ff;
+  --accent-hover: #6187ff;
   --accent-text: #ffffff;
-  --accent-ink: #a994ff;
+  --accent-ink: #85a7ff;
   --danger: #ef6b5f;
   --warn-bg: #2f2718;
   --warn-text: #e3b366;
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.45);
   --shadow-lg: 0 2px 6px rgba(0,0,0,.3), 0 24px 64px rgba(0,0,0,.6);
-  --focus: rgba(124, 92, 255, .28);
+  --focus: rgba(79, 120, 255, .28);
   color-scheme: dark;
 }
 
@@ -576,6 +576,14 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
    The picked item is drawn by a thumb (app.js segmented) that sits inside the picked button and fills it, so it
    is always on the button's own box (WebKit too, #159); a pick slides it over. The control is its own stack: the
    sliding thumb passes under every label. The signature list (no thumb) keeps the button's own look. */
+/* the app icon picker (Settings, Appearance): 3x3 grid */
+.icon-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 340px; }
+.icon-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 8px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--raised); color: var(--text-2); font: inherit; font-size: 11.5px; line-height: 1.25;
+  text-align: center; cursor: pointer; transition: border-color .15s, box-shadow .15s, color .15s; }
+.icon-opt img { width: 52px; height: 52px; border-radius: 12px; -webkit-user-drag: none; }
+.icon-opt:hover { color: var(--text); }
+.icon-opt.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--text); font-weight: 600; }
 .seg { position: relative; isolation: isolate; display: inline-flex; padding: 2px; border-radius: 9px; background: var(--sunk); border: 1px solid var(--line); width: fit-content; }
 .seg button { position: relative; height: 28px; padding: 0 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); transition: background-color .18s, color .18s, box-shadow .18s; }
 .seg button > :not(.seg-thumb) { position: relative; z-index: 1; }
