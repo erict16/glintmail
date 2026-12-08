@@ -541,7 +541,7 @@ begin
   SetArrayLength(Lines, 3);
   Lines[0] := '@echo off';
   Lines[1] := 'rem ' + OURS;
-  Lines[2] := '"' + ExpandConstant('{app}') + '\glintmail.exe" %*';
+  Lines[2] := '"' + ExpandConstant('{app}') + '\glintmail-cli.exe" %*';
   SaveStringsToUTF8FileWithoutBOM(F, Lines, False);
   if not RegQueryStringValue(HKCU, 'Environment', 'Path', Path) then Path := '';
   if not PathHas(Path, BinDir) then begin
@@ -570,7 +570,7 @@ begin
   end;
 end;
 
-{ Ragdoll Mail's shortcuts go, and its `ragdoll` command (when it made it) now starts glintmail.exe }
+{ Ragdoll Mail's shortcuts go, and its `ragdoll` command (when it made it) now starts glintmail-cli.exe }
 procedure FromRagdollMail;
 var
   F: String;
@@ -584,7 +584,7 @@ begin
     SetArrayLength(Lines, 3);
     Lines[0] := '@echo off';
     Lines[1] := 'rem made by Ragdoll Mail, now Glintmail';
-    Lines[2] := '"' + ExpandConstant('{app}') + '\glintmail.exe" %*';
+    Lines[2] := '"' + ExpandConstant('{app}') + '\glintmail-cli.exe" %*';
     SaveStringsToUTF8FileWithoutBOM(F, Lines, False);
   end;
 end;

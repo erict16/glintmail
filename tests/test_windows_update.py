@@ -311,6 +311,22 @@ class Installer(unittest.TestCase):
         spec = read("glintmail.spec")
         self.assertIn('COLLECT(exe, a.binaries, a.datas, cli, c.binaries, c.datas, name="Glintmail")', spec)
 
+    def test_app_and_command_line_have_different_names(self):
+        """Windows file names ignore case: a command line called glintmail.exe overwrote Glintmail.exe,
+        so the app opened as the command line and closed at once."""
+        spec = read("glintmail.spec")
+        windows = spec[spec.index("else:"):]
+        names = re.findall(r'EXE\(.*?name="([^"]+)"', windows)
+        self.assertEqual(len(names), 2)
+        self.assertNotEqual(names[0].lower(), names[1].lower())
+        iss = read("packaging", "windows", "glintmail.iss")
+        self.assertIn('#define AppExe "%s.exe"' % names[0], iss)
+        self.assertIn("\\%s.exe\" %%*" % names[1], iss)
+        self.assertNotIn("\\glintmail.exe\" %*", iss)
+        with mock.patch.object(A.R, "FROZEN", True), mock.patch.object(A.R.sys, "platform", "win32"), \
+                mock.patch.object(A.R.sys, "executable", os.path.join("x", "Glintmail.exe")):
+            self.assertEqual(os.path.basename(A.R.cli_argv()[0]), names[1] + ".exe")
+
     @unittest.skipUnless(sys.platform == "win32", "the pictures use Windows' own fonts")
     @unittest.skipUnless(importlib.util.find_spec("PIL"), "Pillow is installed for the build, not for the tests")
     def test_every_picture_the_setup_loads_is_made(self):
