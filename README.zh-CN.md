@@ -21,7 +21,7 @@
   <a href="README.md"><b>English</b></a>
 </p>
 
-<p align="center"><img src="docs/demo.gif" width="860" alt="AI 助手在终端里通过 glintmail 搜邮件并起草回复，你在桌面端审阅后确认发送，本地搜索边打字边出结果"></p>
+<p align="center"><img src="docs/demo.gif" width="860" alt="你在聊天窗口里让 AI 助手回邮件，它通过 glintmail 搜邮件并起草回复，你在桌面端审阅后确认发送，本地搜索边打字边出结果"></p>
 
 ## 为什么做 Glintmail
 

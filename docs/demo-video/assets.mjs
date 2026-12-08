@@ -27,11 +27,11 @@ try {
       box-shadow:0 10px 30px rgba(0,0,0,.18)}
     :lang(zh-Hans) .cap{letter-spacing:.02em}
     .cursor{position:absolute;left:100px;top:200px;width:160px;height:240px}
-    .icon{position:absolute;left:100px;top:500px;width:300px;height:300px;filter:drop-shadow(0 18px 40px rgba(60,40,20,.20))}
+    .icon{position:absolute;left:100px;top:500px;width:300px;height:300px;filter:drop-shadow(0 18px 40px rgba(20,40,110,.22))}
     .name{position:absolute;left:100px;top:850px;font-size:112px;font-weight:700;letter-spacing:-.035em;color:#1d1d1f;white-space:nowrap;line-height:1.1;padding:0 4px 10px}
-    .tag{position:absolute;left:100px;top:1000px;font-size:54px;font-weight:600;color:#2f7671;white-space:nowrap;letter-spacing:-.01em;padding:0 4px 8px;line-height:1.2}
+    .tag{position:absolute;left:100px;top:1000px;font-size:54px;font-weight:600;color:#2256f5;white-space:nowrap;letter-spacing:-.01em;padding:0 4px 8px;line-height:1.2}
     :lang(zh-Hans) .tag{letter-spacing:.02em}
-    .sub{position:absolute;left:100px;top:1100px;font-size:34px;color:#5f5e5a;white-space:nowrap;padding:0 4px 8px;line-height:1.3}
+    .sub{position:absolute;left:100px;top:1100px;font-size:34px;color:#5b5f6b;white-space:nowrap;padding:0 4px 8px;line-height:1.3}
     </style></head><body>
     <div class="cursor"><svg viewBox="-2 -2 20 30" width="160" height="240"><path d="M0 0 L0 22.5 L5.4 17.4 L9 25.6 L12.6 24 L9.1 16.1 L16.2 16.1 Z"
       fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
@@ -43,15 +43,14 @@ try {
   await D.goto(pathToFileURL(resolve(out, "page.html")).href, 1200);
   await D.js("document.fonts.ready.then(() => 1)");
   // each piece alone, on a transparent page
-  const solo = async (sel, file) => {
+  const solo = async (sel, file, pad = 40) => {   // the icon gets more room, so its whole shadow is in the shot
     await D.js(`document.querySelectorAll("body > *").forEach(n => n.style.visibility = n.matches(${lit(sel)}) ? "visible" : "hidden")`);
     const b = await D.box(sel);
-    const pad = 40;
     await D.shot(`${out}/${file}`, { x: Math.max(0, b.x - pad), y: Math.max(0, b.y - pad), width: b.w + 2 * pad, height: b.h + 2 * pad });
   };
   for (let i = 0; i < C.caps.length; i++) await solo(`#c${i}`, `cap${i}.png`);
   await solo(".cursor", "cursor.png");
-  await solo(".icon", "icon.png");
+  await solo(".icon", "icon.png", 100);
   await solo(".name", "name.png");
   await solo(".tag", "tag.png");
   await solo(".sub", "sub.png");

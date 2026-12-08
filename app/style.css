@@ -580,6 +580,9 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
   height: 36px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--bg); outline: 0; user-select: text; width: 100%; }
 .form input, .sig-edit { transition: border-color .15s, box-shadow .2s; }
 .form input:focus, .form textarea:focus, .sig-edit:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); }
+/* port fields: no stepper arrows (WebKit draws them always) */
+.form input[type=number] { -webkit-appearance: textfield; appearance: textfield; }
+.form input[type=number]::-webkit-inner-spin-button, .form input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .form .two { display: grid; grid-template-columns: 1fr 96px; gap: 8px; }
 .form .note { color: var(--text-2); font-size: 12px; }
 .form .msg-ok { color: var(--text); display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
@@ -628,12 +631,13 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .sound-pick .seg button { padding: 0 10px; }      /* six choices fit the sheet in every language */
 .settings-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .settings { display: grid; grid-template-columns: 188px 1fr; flex: 1; min-height: 0; }
-.settings-nav { padding: 18px 10px; border-right: 1px solid var(--line); background: var(--side); border-radius: 14px 0 0 0; display: flex; flex-direction: column; gap: 2px; }
-.settings-nav h3 { margin: 0 10px 10px; font-size: 14px; font-weight: 650; }
+.settings-nav { padding: 22px 10px 18px; border-right: 1px solid var(--line); background: var(--side); border-radius: 14px 0 0 0; display: flex; flex-direction: column; gap: 2px; }
+/* the sheet's title sits on the page title's line, and starts where the icons below it start */
+.settings-nav h3 { margin: 0 11px 6px; font-size: 14px; line-height: 22px; font-weight: 650; }
 /* fields end 24px from the edge on every page, long or short: the scrollbar's 10px is always kept */
 .settings-body { padding: 22px 14px 22px 24px; overflow-x: hidden; overflow-y: scroll; min-height: 0; }
 .settings-body > * { animation: fade .2s ease-out; }
-.settings-body h2 { font-size: 15px; margin: 0 0 16px; }
+.settings-body h2 { font-size: 15px; line-height: 22px; margin: 0 0 16px; }
 .settings-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--line); }
 .settings-foot .grow { align-self: auto; }
 

@@ -14,7 +14,7 @@ T = json.load(open(take + "/take.json"))
 DPR, CW, CH = T["dpr"], T["w"], T["h"]
 M = T["marks"]
 frames = T["frames"]
-BG = (251, 249, 246)
+BG = (248, 249, 252)
 
 
 def ease(k):
@@ -31,15 +31,15 @@ def ease_out(k):
 FULL = (640, 400, 1.0)
 SEARCH = (452, 236, 1.72)
 DRAFTV = (706, 250, 1.12)        # the list on the left, the draft or the sent mail on the right, its lines whole
-TERMV = (600, 290, 1.3)
+CHATV = (610, 359, 1.25)        # the agent's chat window, whole, above the captions
 zh = lang == "zh"
 t0 = M["start"] + 0.05                      # the cut starts here
 cam = [  # (source time, view); between two keys the camera eases from one to the next
-    (t0, FULL), (M["term"] - 0.05, FULL), (M["term"] + 0.6, TERMV),
-    (M["reveal"] - 0.05, TERMV), (M["reveal"] + 0.7, FULL),
+    (t0, FULL), (M["term"] - 0.05, FULL), (M["term"] + 0.6, CHATV),
+    (M["reveal"] - 0.05, CHATV), (M["reveal"] + 0.7, FULL),
     (M["draftopen"] - 0.1, FULL), (M["draftopen"] + 0.7, DRAFTV),
-    (M["term2"] - 0.05, DRAFTV), (M["term2"] + 0.6, TERMV),
-    (M["reveal2"] - 0.05, TERMV), (M["reveal2"] + 0.7, FULL),
+    (M["term2"] - 0.05, DRAFTV), (M["term2"] + 0.6, CHATV),
+    (M["reveal2"] - 0.05, CHATV), (M["reveal2"] + 0.7, FULL),
     (M["sentopen"] - 0.1, FULL), (M["sentopen"] + 0.7, DRAFTV),
     (M["inbox"] - 0.6, DRAFTV), (M["inbox"] + 0.1, FULL),
     (M["type1"] - 0.1, FULL), (M["type1"] + 0.5, SEARCH),
@@ -185,11 +185,11 @@ def end_card(k):
 
 def make_bg():
     im = Image.new("RGBA", (W, H), BG + (255,))
-    # the hero's warm glow
+    # the landing's cool blue glow
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     g = ImageDraw.Draw(glow)
-    g.ellipse((W * 0.18, -H * 0.15, W * 0.82, H * 0.75), fill=(181, 131, 90, 46))
-    g.ellipse((W * 0.52, H * 0.35, W * 0.98, H * 0.95), fill=(47, 118, 113, 26))
+    g.ellipse((W * 0.18, -H * 0.15, W * 0.82, H * 0.75), fill=(86, 128, 255, 40))
+    g.ellipse((W * 0.52, H * 0.35, W * 0.98, H * 0.95), fill=(34, 86, 245, 22))
     glow = glow.filter(ImageFilter.GaussianBlur(170))
     im.alpha_composite(glow)
     return im
@@ -197,7 +197,8 @@ def make_bg():
 
 def _end_parts(im, k):
     icon = END["icon"].resize((int(END["icon"].width * 0.86), int(END["icon"].height * 0.86)), Image.LANCZOS)
-    parts = [(icon, 250, 0.0), (END["name"], 600, 0.12), (END["tag"], 760, 0.24), (END["sub"], 860, 0.36)]
+    parts = [(icon, 250 - 52, 0.0),   # icon.png has 60 px more margin than the others
+              (END["name"], 600, 0.12), (END["tag"], 760, 0.24), (END["sub"], 860, 0.36)]
     for img, y, delay in parts:
         a = ease_out((k - delay) / 0.7)
         if a <= 0:
@@ -215,8 +216,8 @@ def ring(r, alpha):
     big = Image.new("RGBA", (size * s, size * s), (0, 0, 0, 0))
     d = ImageDraw.Draw(big)
     c = size * s / 2
-    d.ellipse((c - r * s, c - r * s, c + r * s, c + r * s), fill=(47, 118, 113, int(60 * alpha)),
-              outline=(47, 118, 113, int(200 * alpha)), width=int(2.2 * s))
+    d.ellipse((c - r * s, c - r * s, c + r * s, c + r * s), fill=(34, 86, 245, int(60 * alpha)),
+              outline=(34, 86, 245, int(200 * alpha)), width=int(2.2 * s))
     return big.resize((size, size), Image.LANCZOS)
 
 
