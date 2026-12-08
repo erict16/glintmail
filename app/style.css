@@ -99,13 +99,16 @@ input, textarea, select { font: inherit; color: inherit; }
 .i.big { width: 20px; height: 20px; }
 ::selection { background: color-mix(in srgb, var(--dot) 22%, transparent); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-/* as on the Mac, a scrollbar shows while its box scrolls (app.js marks it .scrolling) and under the pointer,
+/* on the Mac (and Linux), a scrollbar shows while its box scrolls (app.js marks it .scrolling) and under the pointer,
    darker there, and is gone a moment after; its 10px stays, so nothing shifts */
 ::-webkit-scrollbar-thumb { background: transparent; border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
 .scrolling::-webkit-scrollbar-thumb { background-color: var(--line-2); }
 /* WebKit redraws a box's scrollbar only when the box's own style changes, not its scrollbar's alone */
 .scrolling { --sb-on: 1; }
-::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--text-3); }
+/* Windows: the bar stays shown, as in Windows' own apps; one that comes only while scrolling reads as none there */
+.win ::-webkit-scrollbar-thumb { background-color: var(--line-2); }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active,
+.win ::-webkit-scrollbar-thumb:hover, .win ::-webkit-scrollbar-thumb:active { background-color: var(--text-3); }
 
 /* ---------- layout */
 /* the list's width is set on .app alone and not passed down, so a drag of the line restyles one element, not the page */
