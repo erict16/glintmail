@@ -49,9 +49,9 @@ t_end_src = M["hit"] + 1.7                  # the app part ends; the end card fo
 caps = [  # (caption index, from, to, top or bottom) in source time
     (0, M["term"] + 0.2, M["termdone"] - 0.15, "b"),
     (1, M["termdone"] - 0.05, M["drafts"] + 0.2, "b"),
-    (2, M["drafts"] + 0.35, M["term2"] - 0.1, "b"),
+    (2, M["draftopen"] + 0.1, M["term2"] - 0.1, "b"),       # once the draft is open, not over an empty pane
     (3, M["term2"] + 0.2, M["reveal2"] + 0.3, "b"),
-    (4, M["reveal2"] + 0.45, M["inbox"] - 0.3, "b"),
+    (4, M["sentopen"] + 0.1, M["inbox"] - 0.3, "b"),
     (5, M["type1"] - 0.05, M["hit"] + 1.5, "b"),
 ]
 # speed: parts with nothing new on screen run a little faster (source seconds per output second).
@@ -59,6 +59,7 @@ caps = [  # (caption index, from, to, top or bottom) in source time
 # as the agent says the draft is saved, and the big hit (bar 16, at 38 s once make.sh repeats bars 6-9) comes with the end card.
 DROP, HIT = 10.05, 37.99
 END_FADE, END_HOLD = 0.6, 3.1
+LOOP_FADE = 0.9             # the end card fades back into the first frame, so the page's loop has no hard cut
 
 
 def fitted():
@@ -98,7 +99,7 @@ def src_time_map():
 
 TMAP = src_time_map()
 APP_LEN = TMAP[-1][0]
-TOTAL = APP_LEN + END_FADE + END_HOLD
+TOTAL = APP_LEN + END_FADE + END_HOLD + LOOP_FADE
 
 
 def to_src(o):
@@ -274,7 +275,10 @@ def render(o):
         base = end_bg().copy()
         base.alpha_composite(a2, ((W - a2.width) // 2, (H - a2.height) // 2))
         return Image.blend(base, end_bg(), ease(k / END_FADE)).convert("RGB")
-    return end_card(k - END_FADE).convert("RGB")
+    if k < END_FADE + END_HOLD:
+        return end_card(k - END_FADE).convert("RGB")
+    a = ease((k - END_FADE - END_HOLD) / LOOP_FADE)
+    return Image.blend(end_card(END_HOLD), app_frame(0), a).convert("RGB")
 
 
 if "--marks" in opts:   # when each mark comes in the cut (output seconds), to line the music up

@@ -1,7 +1,7 @@
 // Record one take of the demo: node record.mjs <en|zh> <outdir> [dpr]
 // The demo server must hold the mailbox in the same language (glintmail_app.py --demo --demo-lang <en|zh>).
 // Saves screencast frames, frames.json (times), mouse log, clicks, beat marks and element boxes.
-import { launch, lit, sleep } from "./drv.mjs";
+import { launch, lit, sleep, SLOW } from "./drv.mjs";
 import { writeFileSync } from "node:fs";
 
 const [lang = "en", out = "take-" + lang, dprArg] = process.argv.slice(2);
@@ -9,7 +9,7 @@ const DPR = +(dprArg || 2.5);
 const D = await launch({ width: 1280, height: 800, dpr: DPR, lang: lang === "zh" ? "zh-CN" : "en-US" });
 const boxes = {};
 // runs in the page: the traffic lights, and a light chat window (an AI agent's desktop app) driven by window.__chat
-function overlay(L) {
+function overlay(L, k = 1) {   // k: the slow-motion factor (SLOW in drv.mjs), for the page's own timers
   document.documentElement.classList.add("native", "mac");
   const s = document.createElement("style");
   s.textContent = `
@@ -18,7 +18,7 @@ function overlay(L) {
     .cw{position:fixed;left:250px;top:70px;width:720px;height:470px;display:flex;flex-direction:column;background:#fff;border-radius:14px;z-index:98;overflow:hidden;
       box-shadow:0 30px 80px rgba(20,24,40,.24),0 6px 18px rgba(20,24,40,.10),0 0 0 .5px rgba(0,0,0,.18);
       font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#1d1d1f;-webkit-font-smoothing:antialiased;
-      opacity:0;transform:translateY(24px) scale(.97);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+      opacity:0;transform:translateY(24px) scale(.97);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}
     .cw.on{opacity:1;transform:none}
     .cw-bar{flex:none;height:44px;display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid #efeff1;font-size:13px;font-weight:600;color:#3a3a3e}
     .cw-bar .d{position:absolute;left:16px;top:16px;display:flex;gap:8px}.cw-bar .d i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
@@ -56,7 +56,7 @@ function overlay(L) {
   const esc = (x) => x.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
   const typeInto = (node, text, ms, caret) => new Promise((done) => {
     let n = 0;
-    const step = () => { node.innerHTML = esc(text.slice(0, n)) + (caret ? '<span class="k"></span>' : ""); if (n++ < text.length) setTimeout(step, ms); else done(); };
+    const step = () => { node.innerHTML = esc(text.slice(0, n)) + (caret ? '<span class="k"></span>' : ""); if (n++ < text.length) setTimeout(step, ms * k); else done(); };
     step();
   });
   const empty = () => { field.innerHTML = '<span class="k"></span><span class="ph">' + esc(L.ph) + "</span>"; btn.classList.remove("go"); };
@@ -68,8 +68,8 @@ function overlay(L) {
     you: async (text, ms) => {
       btn.classList.add("go");
       await typeInto(field, text, ms, true);
-      await new Promise((r) => setTimeout(r, 260));
-      btn.classList.add("press"); setTimeout(() => btn.classList.remove("press"), 140);
+      await new Promise((r) => setTimeout(r, 260 * k));
+      btn.classList.add("press"); setTimeout(() => btn.classList.remove("press"), 140 * k);
       empty();
       add("m-you", esc(text));
     },
@@ -109,7 +109,7 @@ const T = lang === "zh"
 try {
   await D.goto(`http://127.0.0.1:${process.env.PORT || 8795}/#t=devtok`, 3000);
   // the Mac app's window: traffic lights over the sidebar, as in the native shell; and an AI agent's chat window to bring in later
-  await D.js(`(${overlay.toString()})(${lit(T.chat)})`);
+  await D.js(`(${overlay.toString()})(${lit(T.chat)}, ${SLOW})`);
   await sleep(300);
   // open the mail with the quote: the opening frame is a full, real mailbox
   const jane = await byText("#rows .row", T.who);
@@ -134,6 +134,9 @@ try {
   const run = (cmd) => D.js(`__chat.tool(${lit(cmd)}, 14)`);
   const show = (text) => D.js(`__chat.done(${lit(text)})`);
   const nav = async (label, ms = 800) => { const b = await byText("#nav .nav-item", label); await clickBox(b, ms); };
+  // the folder's list is in when the row is there; the mail is open when the reading pane is no longer empty
+  const rowFor = async (who) => { for (let i = 0; i < 30; i++) { const b = await byText("#rows .row", who); if (b) return b; await sleep(100); } throw new Error("no row for " + who); };
+  const opened = async () => { for (let i = 0; i < 40; i++) { if (await D.js(`!document.querySelector("#pane .pane-empty") && document.querySelector("#pane").children.length > 0`)) return; await sleep(50); } };
 
   // (a) you ask an AI agent in its chat window; it writes the reply with the glintmail command and saves it as a draft
   D.mark("term");
@@ -167,10 +170,10 @@ try {
 
   // (b) you find it in Drafts and read it
   D.mark("drafts");
-  await nav(T.drafts, 900);
-  await sleep(700);
-  const dr = await D.box("#rows .row");
-  await clickBox(dr, 650);
+  await nav(T.drafts, 800);
+  const dr = await rowFor(T.who);
+  await clickBox(dr, 550);
+  await opened();
   D.mark("draftopen");
   await sleep(2400);
 
@@ -196,10 +199,10 @@ try {
 
   // (d) it is in Sent
   D.mark("sent");
-  await nav(T.sent, 900);
-  await sleep(700);
-  const sr = await D.box("#rows .row");
-  await clickBox(sr, 650);
+  await nav(T.sent, 800);
+  const sr = await rowFor(T.who);
+  await clickBox(sr, 550);
+  await opened();
   D.mark("sentopen");
   await sleep(2000);
 
@@ -215,9 +218,12 @@ try {
   await D.type(T.q1.slice(0, 2), 110); await sleep(450); await D.type(T.q1.slice(2), 95);
   D.mark("typed1");
   await sleep(1000);
-  let hit = null;   // the mail with the words, once the list has narrowed to it
-  for (let i = 0; i < 20 && !hit; i++) { hit = await byText("#rows .row", T.hitWho); if (!hit) await sleep(150); }
-  if (hit) await clickBox(hit, 600);
+  let hit = null;   // the mail with the words, once the list has narrowed to it (before that, the same sender's row is still in the full inbox)
+  for (let i = 0; i < 30 && !hit; i++) {
+    if (await D.js(`document.querySelectorAll("#rows .row").length <= 2`)) hit = await byText("#rows .row", T.hitWho);
+    if (!hit) await sleep(150);
+  }
+  if (hit) { await clickBox(hit, 600); await opened(); }
   D.mark("hit");
   await sleep(1800);
   D.mark("end");

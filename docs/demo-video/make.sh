@@ -34,7 +34,7 @@ server() {   # a fresh demo mailbox for each take
 [ -n "$SKIP_RECORD" ] || for l in en zh; do
   rm -rf "take-$l"
   server $l
-  node "$HERE/record.mjs" $l "take-$l" 2.5
+  SLOW=${SLOW:-4} node "$HERE/record.mjs" $l "take-$l" 2.5   # in slow motion: smooth, see drv.mjs
   node "$HERE/assets.mjs" $l "assets-$l"
 done
 [ -n "$SKIP_RECORD" ] || stop
