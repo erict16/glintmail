@@ -19,7 +19,7 @@
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<p align="center"><img src="docs/demo.gif" width="860" alt="An AI agent in a terminal searches mail and drafts a reply with glintmail, you review the draft in the app, confirm send, and search results appear as you type"></p>
+<p align="center"><img src="docs/demo.gif" width="860" alt="You ask an AI agent in its chat window; it searches mail and drafts a reply with glintmail, you review the draft in the app, confirm send, and search results appear as you type"></p>
 
 ## Why Glintmail
 
