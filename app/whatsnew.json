@@ -1,57 +1,17 @@
 {
-  "version": "0.16.0",
+  "version": "0.16.1",
   "sections": [
     {
       "items": [
         {
-          "en": "Ragdoll Mail is now Glintmail, with a new blue icon. Your settings, your mail and your saved password stay as they are, and the command is now glintmail (an older ragdoll command keeps working).",
-          "zh-Hans": "Ragdoll Mail 改名为 Glintmail，换上了新的蓝色图标。设置、邮件和保存的密码都原样保留；命令改叫 glintmail（旧的 ragdoll 命令也还能用）。",
-          "zh-Hant": "Ragdoll Mail 更名為 Glintmail，換上了新的藍色圖示。設定、郵件和儲存的密碼都原樣保留；指令改叫 glintmail（舊的 ragdoll 指令也還能用）。",
-          "ja": "Ragdoll Mail は Glintmail になり、新しい青いアイコンになりました。設定、メール、保存したパスワードはそのままです。コマンドは glintmail になりました（以前の ragdoll コマンドも使えます）。",
-          "ko": "Ragdoll Mail이 Glintmail로 이름을 바꾸고 새 파란 아이콘을 달았습니다. 설정, 메일, 저장된 비밀번호는 그대로이며, 명령은 이제 glintmail입니다(예전 ragdoll 명령도 계속 됩니다).",
-          "es": "Ragdoll Mail ahora se llama Glintmail y estrena un icono azul. Tus ajustes, tu correo y la contraseña guardada siguen igual; el comando ahora es glintmail (el antiguo ragdoll sigue funcionando).",
-          "fr": "Ragdoll Mail s’appelle désormais Glintmail, avec une nouvelle icône bleue. Vos réglages, vos mails et le mot de passe enregistré restent tels quels ; la commande s’appelle maintenant glintmail (l’ancienne commande ragdoll marche toujours).",
-          "de": "Ragdoll Mail heißt jetzt Glintmail und hat ein neues blaues Symbol. Einstellungen, Mails und das gespeicherte Passwort bleiben, wie sie sind; der Befehl heißt jetzt glintmail (der alte Befehl ragdoll funktioniert weiter)."
-        },
-        {
-          "en": "Six app icons to pick from: Settings › Appearance › App icon. The Dock or the taskbar follows your pick.",
-          "zh-Hans": "有六个应用图标可选：设置 › 外观 › 应用图标。程序坞或任务栏会跟着换。",
-          "zh-Hant": "有六個應用程式圖示可選：設定 › 外觀 › 應用程式圖示。Dock 或工作列會跟著換。",
-          "ja": "アプリアイコンを 6 種類から選べます：設定 › 外観 › アプリのアイコン。Dock やタスクバーも選んだものに変わります。",
-          "ko": "앱 아이콘 6가지 중에서 고를 수 있습니다: 설정 › 화면 스타일 › 앱 아이콘. Dock이나 작업 표시줄도 따라 바뀝니다.",
-          "es": "Seis iconos de app para elegir: Ajustes › Apariencia › Icono de la app. El Dock o la barra de tareas lo siguen.",
-          "fr": "Six icônes d’app au choix : Réglages › Apparence › Icône de l’app. Le Dock ou la barre des tâches suit votre choix.",
-          "de": "Sechs App-Symbole zur Auswahl: Einstellungen › Erscheinungsbild › App-Symbol. Dock oder Taskleiste übernehmen die Wahl."
-        },
-        {
-          "en": "Pick an accent color in Settings › Appearance: blue, sky, teal, green, orange, pink, purple or graphite.",
-          "zh-Hans": "在「设置 › 外观」里可以选主题色：蓝、天蓝、青、绿、橙、粉、紫或石墨。",
-          "zh-Hant": "在「設定 › 外觀」裡可以選主題色：藍、天藍、青、綠、橙、粉紅、紫或石墨。",
-          "ja": "「設定 › 外観」でアクセントカラーを選べます：ブルー、スカイ、ティール、グリーン、オレンジ、ピンク、パープル、グラファイト。",
-          "ko": "설정 › 화면 스타일에서 강조 색상을 고를 수 있습니다: 파란색, 하늘색, 청록색, 초록색, 주황색, 분홍색, 보라색, 그래파이트.",
-          "es": "Elige un color de acento en Ajustes › Apariencia: azul, celeste, verde azulado, verde, naranja, rosa, morado o grafito.",
-          "fr": "Choisissez une couleur d’accentuation dans Réglages › Apparence : bleu, ciel, sarcelle, vert, orange, rose, violet ou graphite.",
-          "de": "Wähle eine Akzentfarbe unter Einstellungen › Erscheinungsbild: Blau, Himmelblau, Petrol, Grün, Orange, Rosa, Lila oder Graphit."
-        },
-        {
-          "en": "A password you type in Settings › Account now counts at once, even when one is also set on this computer for the command line. The yellow note about it is gone.",
-          "zh-Hans": "在“设置 › 账户”里填的密码现在马上生效，就算这台电脑上还为命令行设了密码也一样。那条黄色提示也去掉了。",
-          "zh-Hant": "在「設定 › 帳號」裡填的密碼現在馬上生效，就算這台電腦上還為命令列設了密碼也一樣。那條黃色提示也拿掉了。",
-          "ja": "設定 › アカウントで入力したパスワードがすぐに使われるようになりました。このパソコンにコマンドライン用のパスワードがあっても同じです。黄色の注意書きはなくなりました。",
-          "ko": "설정 › 계정에서 입력한 비밀번호가 바로 쓰입니다. 이 컴퓨터에 명령줄용 비밀번호가 따로 있어도 마찬가지입니다. 노란 안내 문구는 없앴습니다.",
-          "es": "La contraseña que escribes en Ajustes › Cuenta cuenta al momento, aunque también haya una guardada en el equipo para la línea de comandos. El aviso amarillo ya no aparece.",
-          "fr": "Le mot de passe saisi dans Réglages › Compte compte tout de suite, même si un autre est défini sur cet ordinateur pour la ligne de commande. La note jaune a disparu.",
-          "de": "Ein Passwort, das Sie unter Einstellungen › Konto eingeben, gilt jetzt sofort, auch wenn auf diesem Computer eines für die Befehlszeile gesetzt ist. Der gelbe Hinweis ist weg."
-        },
-        {
-          "en": "Drafts an agent saves with the glintmail command open at once, and a file in a draft opens with a click, so you can check it before you send.",
-          "zh-Hans": "AI 用 glintmail 命令存的草稿现在一点就开；草稿里的附件也能点开看，发之前可以先检查。",
-          "zh-Hant": "AI 用 glintmail 指令存的草稿現在一點就開；草稿裡的附件也能點開看，寄出前可以先檢查。",
-          "ja": "エージェントが glintmail コマンドで保存した下書きがすぐに開きます。下書きの添付ファイルもクリックで開けるので、送る前に確認できます。",
-          "ko": "에이전트가 glintmail 명령으로 저장한 임시 보관 메일이 바로 열리고, 임시 보관 메일의 파일도 클릭해서 열 수 있어 보내기 전에 확인할 수 있습니다.",
-          "es": "Los borradores que un agente guarda con el comando glintmail se abren al instante, y un archivo de un borrador se abre con un clic para revisarlo antes de enviar.",
-          "fr": "Les brouillons qu’un agent enregistre avec la commande glintmail s’ouvrent tout de suite, et un fichier d’un brouillon s’ouvre d’un clic, pour le vérifier avant l’envoi.",
-          "de": "Entwürfe, die ein Agent mit dem Befehl glintmail speichert, öffnen sich sofort, und eine Datei in einem Entwurf öffnet sich per Klick, damit Sie sie vor dem Senden prüfen können."
+          "en": "On Windows, Glintmail opens again. In 0.16.0 it closed as soon as it opened. The glintmail command keeps working as before.",
+          "zh-Hans": "Windows 上的 Glintmail 又能打开了。0.16.0 一打开就闪退。glintmail 命令照常能用。",
+          "zh-Hant": "Windows 上的 Glintmail 又能開啟了。0.16.0 一開啟就閃退。glintmail 指令照常能用。",
+          "ja": "Windows で Glintmail がまた開くようになりました。0.16.0 では開いてすぐに閉じていました。glintmail コマンドはこれまでどおり使えます。",
+          "ko": "Windows에서 Glintmail이 다시 열립니다. 0.16.0에서는 열자마자 닫혔습니다. glintmail 명령은 그대로 쓸 수 있습니다.",
+          "es": "En Windows, Glintmail vuelve a abrirse. En la 0.16.0 se cerraba nada más abrirse. El comando glintmail sigue funcionando como antes.",
+          "fr": "Sous Windows, Glintmail s’ouvre de nouveau. En 0.16.0, il se fermait dès l’ouverture. La commande glintmail marche comme avant.",
+          "de": "Unter Windows öffnet sich Glintmail wieder. In 0.16.0 schloss es sich sofort nach dem Öffnen. Der Befehl glintmail funktioniert wie bisher."
         }
       ]
     }
