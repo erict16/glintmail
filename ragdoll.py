@@ -5,7 +5,7 @@ file as its self-test. New copies use glintmail.py."""
 import os
 import sys
 
-__version__ = "0.16.0"      # the same as glintmail.py (tests/test_glintmail.py checks)
+__version__ = "0.16.1"      # the same as glintmail.py (tests/test_glintmail.py checks)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # -I leaves this folder off the path
 from glintmail import main  # noqa: E402

@@ -71,7 +71,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, getaddresses, make_msgid, parsedate_to_datetime
 import encodings.aliases, unicodedata
 
-__version__ = "0.16.0"
+__version__ = "0.16.1"
 FROZEN = bool(getattr(sys, "frozen", False))      # inside the built Glintmail app
 
 # Chinese mail clients label text GB2312 but use GBK characters (e.g. 喆 in 陈喆). Strict GB2312
@@ -4816,9 +4816,10 @@ def cli_argv():
     if FROZEN:
         exe = sys.executable
         if sys.platform == "win32":
-            # the window program has no console, so the release ships glintmail.exe beside it
-            if os.path.basename(exe).lower() != "glintmail.exe":
-                exe = os.path.join(os.path.dirname(exe), "glintmail.exe")
+            # the window program has no console, so the release ships glintmail-cli.exe beside it
+            # (not glintmail.exe: Windows names ignore case, so that one would overwrite Glintmail.exe)
+            if os.path.basename(exe).lower() != "glintmail-cli.exe":
+                exe = os.path.join(os.path.dirname(exe), "glintmail-cli.exe")
             return [exe]
         return [exe, "cli"]
     return [sys.executable or "python3", "-I", os.path.abspath(__file__)]
@@ -4844,7 +4845,7 @@ def install_cli(home=None):
         if b.startswith("/Volumes/") or "/AppTranslocation/" in b:
             raise OSError("Move Glintmail into Applications, open it from there, then try again.")
     if FROZEN and not os.path.exists(argv[0]):
-        raise OSError("glintmail.exe is missing next to the app. Unpack the whole download again.")
+        raise OSError("glintmail-cli.exe is missing next to the app. Unpack the whole download again.")
     if sys.platform == "win32":
         d = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.join(home, "AppData", "Local"),
                          "glintmail", "bin")

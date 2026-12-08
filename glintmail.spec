@@ -1,6 +1,7 @@
 # PyInstaller build for the desktop app:  pyinstaller glintmail.spec
 # macOS gives "dist/Glintmail.app"; Windows gives the folder "dist/Glintmail" with "Glintmail.exe"
-# (no console) and "glintmail.exe" (the command line, with a console) side by side.
+# (no console) and "glintmail-cli.exe" (the command line, with a console) side by side. Not "glintmail.exe":
+# Windows file names ignore case, so it would overwrite "Glintmail.exe" and the app would not open.
 import re
 import sys
 
@@ -40,5 +41,5 @@ else:
     # A window program has no console, so the glintmail command is its own small
     # console program beside it. On the Mac the app's own program is the command: <app> cli ...
     c = Analysis(["glintmail.py"], excludes=["tkinter", "unittest", "pydoc", "webview"])
-    cli = EXE(PYZ(c.pure), c.scripts, [], exclude_binaries=True, name="glintmail", console=True, icon=ICON)
+    cli = EXE(PYZ(c.pure), c.scripts, [], exclude_binaries=True, name="glintmail-cli", console=True, icon=ICON)
     coll = COLLECT(exe, a.binaries, a.datas, cli, c.binaries, c.datas, name="Glintmail")
