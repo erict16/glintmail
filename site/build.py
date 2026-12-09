@@ -310,8 +310,9 @@ def page(L):
 <link rel="alternate" hreflang="{L['lang']}" href="{url}">
 <link rel="alternate" hreflang="{L['hreflang']}" href="{other_url}">
 <link rel="alternate" hreflang="x-default" href="{SITE}">
-<link rel="icon" href="{up}img/icon-256.png">
-<link rel="apple-touch-icon" href="{up}img/icon-256.png">
+<link rel="icon" href="{up}img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{up}img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{up}img/apple-touch-icon.png">
 <meta name="theme-color" content="#050a1a">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{e(L['title'])}">
@@ -629,8 +630,9 @@ def guide(G):
 <link rel="alternate" hreflang="{G['lang']}" href="{url}">
 <link rel="alternate" hreflang="{G['hreflang']}" href="{other_url}">
 <link rel="alternate" hreflang="x-default" href="{SITE}{G['en_path']}">
-<link rel="icon" href="{up}img/icon-256.png">
-<link rel="apple-touch-icon" href="{up}img/icon-256.png">
+<link rel="icon" href="{up}img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{up}img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{up}img/apple-touch-icon.png">
 <meta name="theme-color" content="#050a1a">
 <meta property="og:type" content="article">
 <meta property="og:title" content="{e(G['title'])}">
