@@ -20,7 +20,8 @@
   #error Give the version: /DAppVersion=<0.12.1>
 #endif
 #define AppExe "Glintmail.exe"
-#define AppUserModelID "io.github.erict16.ragdoll-mail"
+; Glintmail's own id since 0.16.2 (#185); the app moves a shortcut pinned to the taskbar to it
+#define AppUserModelID "io.github.erict16.glintmail"
 
 [Setup]
 ; Never change AppId: upgrades and uninstall find the installed copy by it

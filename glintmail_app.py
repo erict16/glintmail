@@ -3450,7 +3450,9 @@ class Backend:
                 if r["id"] in sched:
                     r["sched"] = sched[r["id"]]["at"]
                     r["sched_error"] = sched[r["id"]].get("error")
-        return {"rows": out, "more": len(rows) == limit}
+        # a folder the sync has never opened is not known to be empty: the page waits on it while a sync runs (#187)
+        fetched = self.demo or bool(self.q("select 1 from state where folder=?", (folder,)))
+        return {"rows": out, "more": len(rows) == limit, "fetched": fetched}
 
     @staticmethod
     def list_filter(a, key):
@@ -6168,7 +6170,12 @@ def system_notice(title, body):
         pass
 
 
-WIN_APP_ID = "io.github.erict16.ragdoll-mail"     # the Mac app's bundle id: Windows shows notices under it
+# the id Windows shows notices, the taskbar button and the shortcuts under. Its own since 0.16.2: Windows keeps
+# the name it first saw for an id and never reads it again, so Ragdoll Mail's id kept saying "Ragdoll Mail" (#185)
+WIN_APP_ID = "io.github.erict16.glintmail"
+OLD_WIN_APP_ID = "io.github.erict16.ragdoll-mail"     # Ragdoll Mail's (the Mac bundle id): shortcuts and notice choices move off it
+NOTICE_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings"
+NOTICE_CHOICES = ("Enabled", "ShowInActionCenter", "ShowBanner", "SoundFile", "Rank", "AllowContentAboveLock")
 _WIN_TOASTS = []        # the last notices shown: kept, so a click on one still reaches bring_front
 
 
@@ -6208,6 +6215,31 @@ def win_app_id():
         winreg.SetValueEx(k, "DisplayName", 0, winreg.REG_SZ, APP_NAME)
         if icon and os.path.exists(icon):
             winreg.SetValueEx(k, "IconUri", 0, winreg.REG_SZ, icon)
+
+
+def win_keep_notice_choice(new=WIN_APP_ID, old=OLD_WIN_APP_ID):
+    """What the person chose for the old id's notices in Settings > System > Notifications (off, no sound, ...)
+    holds for the new id too (#185). Once Windows has an entry of its own for the new id, that one stands."""
+    import winreg
+    hk = winreg.HKEY_CURRENT_USER
+    try:
+        winreg.CloseKey(winreg.OpenKey(hk, NOTICE_KEY + "\\" + new))
+        return []
+    except OSError:
+        pass
+    got = {}
+    try:
+        with winreg.OpenKey(hk, NOTICE_KEY + "\\" + old) as k:
+            for name in NOTICE_CHOICES:
+                with contextlib.suppress(OSError):
+                    got[name] = winreg.QueryValueEx(k, name)
+    except OSError:
+        return []
+    if got:
+        with winreg.CreateKey(hk, NOTICE_KEY + "\\" + new) as k:
+            for name, (v, kind) in got.items():
+                winreg.SetValueEx(k, name, 0, kind, v)
+    return sorted(got)
 
 
 def win_notice(title, body):
@@ -6801,16 +6833,100 @@ def win_shortcut_icons(icon, exe=None, folders=None):
     return changed
 
 
-def win_window_app_id(hwnd, app_id):
-    """Give the window its own app id (System.AppUserModel.ID): the taskbar groups and draws it by that id."""
+def win_shortcut_app_ids(new=WIN_APP_ID, old=OLD_WIN_APP_ID, exe=None, folders=None):
+    """The shortcuts that open this app (exe) and still carry the old id take the new one (#185), so an icon pinned
+    to the taskbar before the id changed and the running window stay one button. Setup makes its own shortcuts
+    with the new id; one pinned to the taskbar it does not know. Only the id changes, and only from `old`.
+    Gives back the shortcuts it changed."""
+    import ctypes
+    from ctypes import wintypes
+    same = lambda p: os.path.normcase(os.path.realpath(p))
+    exe = same(exe or sys.executable)
+    PV = win_propvariant()
+    pkey = win_pkey_app_id()
+    ole32 = ctypes.windll.ole32
+    ole32.CoInitialize(None)
+    ole32.PropVariantClear.argtypes = [ctypes.c_void_p]
+    void, wstr = ctypes.c_void_p, ctypes.c_wchar_p
+    changed = []
+    for folder in (win_shortcut_folders() if folders is None else folders):
+        for lnk in sorted(glob.glob(os.path.join(folder, "*.lnk"))):
+            link, store, props = void(), void(), void()
+            if ole32.CoCreateInstance(win_guid("{00021401-0000-0000-C000-000000000046}"), None, 1,         # ShellLink
+                                      win_guid("{000214F9-0000-0000-C000-000000000046}"), ctypes.byref(link)) < 0:
+                return changed
+            try:
+                buf, pv = ctypes.create_unicode_buffer(1024), PV()
+                if (win_com(link, 0, [void, void], win_guid("{0000010B-0000-0000-C000-000000000046}"), ctypes.byref(store)) < 0
+                        or win_com(store, 5, [wstr, wintypes.DWORD], lnk, 2) < 0                 # Load, read and write
+                        or win_com(link, 3, [wstr, ctypes.c_int, void, wintypes.DWORD], buf, 1024, None, 0) != 0  # GetPath
+                        or same(buf.value) != exe
+                        or win_com(link, 0, [void, void], win_guid("{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}"), ctypes.byref(props)) < 0
+                        or win_com(props, 5, [void, void], pkey, ctypes.byref(pv)) < 0):          # GetValue
+                    continue
+                cur = ctypes.wstring_at(pv.p) if pv.vt == 31 and pv.p else ""                    # VT_LPWSTR
+                ole32.PropVariantClear(ctypes.byref(pv))
+                if cur != old:
+                    continue
+                text = ctypes.create_unicode_buffer(new)
+                nv = PV(vt=31, p=ctypes.cast(text, ctypes.c_void_p))
+                if (win_com(props, 6, [void, void], pkey, ctypes.byref(nv)) >= 0                  # SetValue
+                        and win_com(props, 7, []) >= 0                                                 # Commit
+                        and win_com(store, 6, [wstr, wintypes.BOOL], None, True) >= 0):           # Save
+                    ctypes.windll.shell32.SHChangeNotify(0x00002000, 0x0005, wstr(lnk), None)  # SHCNE_UPDATEITEM, SHCNF_PATHW
+                    changed.append(lnk)
+            finally:
+                for o in (props, store, link):
+                    if o.value:
+                        win_com(o, 2, [])       # Release
+    return changed
+
+
+def win_propvariant():
     import ctypes
 
     class PROPVARIANT(ctypes.Structure):
         _fields_ = [("vt", ctypes.c_ushort), ("reserved", ctypes.c_ushort * 3), ("p", ctypes.c_void_p), ("p2", ctypes.c_void_p)]
-    key = win_guid("{9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}")
-    pkey = (ctypes.c_ubyte * 20)(*key, 5, 0, 0, 0)                  # PKEY_AppUserModel_ID: the format id, then 5
+    return PROPVARIANT
+
+
+def win_pkey_app_id():
+    """PKEY_AppUserModel_ID: its format id, then 5."""
+    import ctypes
+    return (ctypes.c_ubyte * 20)(*win_guid("{9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}"), 5, 0, 0, 0)
+
+
+def win_setup_entry(exe=None, version=None):
+    """Settings > Apps shows this copy as it is: Glintmail, this version, this icon (#186). Setup writes that entry,
+    but a copy put in place another way, or a setup that stopped short, left Ragdoll Mail's name, an old version
+    and an icon file that is gone. Only the values that differ change. Gives back their names."""
+    import winreg
+    exe = exe or sys.executable
+    version = version or __version__
+    nums = [int(x) for x in re.findall(r"\d+", version)[:2]] + [0, 0]
+    want = {"DisplayName": (APP_NAME, winreg.REG_SZ), "DisplayVersion": (version, winreg.REG_SZ),
+            "DisplayIcon": (exe, winreg.REG_SZ), "Publisher": (APP_NAME, winreg.REG_SZ),
+            "MajorVersion": (nums[0], winreg.REG_DWORD), "MinorVersion": (nums[1], winreg.REG_DWORD)}
+    changed = []
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, SETUP_KEY, 0, winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE) as k:
+        for name, (v, kind) in want.items():
+            try:
+                cur = winreg.QueryValueEx(k, name)[0]
+            except OSError:
+                cur = None
+            if cur != v:
+                winreg.SetValueEx(k, name, 0, kind, v)
+                changed.append(name)
+    return changed
+
+
+def win_window_app_id(hwnd, app_id):
+    """Give the window its own app id (System.AppUserModel.ID): the taskbar groups and draws it by that id."""
+    import ctypes
+
+    pkey = win_pkey_app_id()
     text = ctypes.create_unicode_buffer(app_id)
-    pv = PROPVARIANT(vt=31, p=ctypes.cast(text, ctypes.c_void_p))   # VT_LPWSTR
+    pv = win_propvariant()(vt=31, p=ctypes.cast(text, ctypes.c_void_p))   # VT_LPWSTR
     store = ctypes.c_void_p()
     ctypes.windll.ole32.CoInitialize(None)
     if ctypes.windll.shell32.SHGetPropertyStoreForWindow(ctypes.c_void_p(hwnd), win_guid("{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}"),
@@ -7072,6 +7188,13 @@ def win_stop_response_copies(w):
 def run_window(url, home):
     import webview
     if setup_installed():
+        # Settings > Apps names this copy right (#186); the shortcuts, a pinned one too, and the notice choices
+        # move to the new id before anything is shown under it (#185)
+        for fix in (win_setup_entry, win_keep_notice_choice, win_shortcut_app_ids):
+            try:
+                fix()
+            except Exception:       # noqa: BLE001 - what it could not fix stays as it was
+                traceback.print_exc(file=sys.stderr)
         # the id the Start menu icon carries (packaging/windows): a pinned icon, the running window and its
         # notices are one app, also when Setup opened the new version after an update
         with contextlib.suppress(Exception):
