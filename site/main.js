@@ -1,5 +1,5 @@
-// Glintmail site: the right download first, the demo that stands up as you scroll,
-// the agent that types its draft, and the search race with its one big number.
+// Glintmail site: the right download first, the agent scene in the hero (ask, search, draft, check, yes, the paper
+// plane to Sent), the check that stops a bad draft, a live search over 5,044 sample mails, and the film.
 (() => {
   const $ = (s, n = document) => n.querySelector(s);
   const $$ = (s, n = document) => [...n.querySelectorAll(s)];
@@ -8,6 +8,7 @@
   const watch = (el, fn, threshold = 0.35) => {
     if (el) new IntersectionObserver((es) => es.forEach((e) => fn(e.isIntersecting)), { threshold }).observe(el);
   };
+  const zh = document.documentElement.lang.startsWith("zh");
 
   // ---- the download for this computer goes first
   if (/Windows/i.test(navigator.userAgent)) {
@@ -47,79 +48,196 @@
   addEventListener("click", (ev) => langs.forEach((d) => { if (!d.contains(ev.target)) d.open = false; }));
   addEventListener("keydown", (ev) => { if (ev.key === "Escape") langs.forEach((d) => { d.open = false; }); });
 
-  // ---- a line under the bar, sections that rise in
+  // ---- the bar gets its glass once the page moves; sections rise in
   const bar = $(".top");
   const onScroll = () => bar && bar.classList.toggle("scrolled", scrollY > 8);
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -10% 0px" });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
   $$(".reveal").forEach((n) => io.observe(n));
 
-  // ---- hero: the window lies back and stands up as you scroll
-  const shot = $(".shot");
-  if (shot) {
-    const tilt = () => {
-      const r = shot.getBoundingClientRect();
-      const t = still ? 0 : Math.min(1, Math.max(0, (r.top - innerHeight * 0.12) / (innerHeight * 0.55)));
-      shot.style.setProperty("--t", t.toFixed(3));
+  // ---- the hero scene
+  const sc = $("[data-scene]");
+  if (sc) {
+    const log = $("[data-log]", sc), d = log.dataset;
+    const q = $("[data-q]", sc), body = $("[data-body]", sc), pills = $$(".pill-ok", sc);
+    const drafts = $('[data-box="drafts"]', sc), sent = $('[data-box="sent"]', sc);
+    const send = $("[data-send]", sc), trail = $(".trail", sc), tpath = $(".trail path", sc), flyer = $(".flyer", sc);
+    const yes = $("[data-yes]", sc), no = $("[data-no]", sc), again = $("[data-again]", sc);
+    const WAIT = 3200;
+    sc.style.setProperty("--wait", WAIT + "ms");
+    let run = 0, vis = false, playing = false;
+    class Stop extends Error {}
+    const step = async (my, ms) => { await sleep(ms); if (my !== run) throw new Stop(); };
+    const count = (box, n) => { const b = $("b", box); b.textContent = n; box.classList.remove("bump"); void box.offsetWidth; box.classList.add("bump"); };
+    const add = (kind, text = "") => {
+      const m = document.createElement("div");
+      m.className = "msg " + kind;
+      m.textContent = text;
+      log.append(m);
+      return m;
     };
-    let raf = 0;
-    addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; tilt(); }); }, { passive: true });
-    addEventListener("resize", tilt);
-    tilt();
-  }
-
-  // ---- the demo video: loads after the page, plays while on screen; with reduced motion it waits for a click
-  const demo = $(".shot .demo");
-  if (demo && demo.dataset.src) {
-    demo.muted = true;
-    demo.src = demo.dataset.src;
-    if (still) demo.controls = true;
-    else {
-      demo.preload = "auto";
-      const play = () => demo.play().catch(() => { demo.controls = true; });
-      new IntersectionObserver((es) => { if (es[0].intersectionRatio >= 0.5) play(); else demo.pause(); }, { threshold: 0.5 }).observe(demo);
-    }
-  }
-  const snd = $(".shot .sound");
-  if (demo && snd) snd.addEventListener("click", () => {
-    const on = demo.muted;
-    demo.muted = !on;
-    if (on) { demo.volume = 0.6; demo.play().catch(() => {}); }
-    snd.setAttribute("aria-pressed", String(on));
-    snd.setAttribute("aria-label", on ? snd.dataset.off : snd.dataset.on);
-  });
-
-  // ---- the agent: the ask and the commands type out, then the draft lands; it plays again while in view
-  const duo = $(".duo");
-  if (duo) {
-    const lines = $$(".term .ln", duo);
-    if (still) { lines.forEach((l) => l.classList.add("in")); duo.classList.add("done"); }
-    else {
-      let vis = false, running = false;
-      const play = async () => {
-        running = true;
-        duo.classList.remove("done");
-        lines.forEach((l) => { l.classList.remove("in", "cur"); const t = $(".tx", l); if (t) t.textContent = ""; });
-        await sleep(350);
-        for (const l of lines) {
-          l.classList.add("in", "cur");
-          const t = $(".tx", l);
-          if (t) {
-            const full = t.dataset.t, gap = full.length > 44 ? 14 : 24;
-            for (let i = 1; i <= full.length; i++) { t.textContent = full.slice(0, i); await sleep(gap); }
-            await sleep(260);
-          } else await sleep(l.classList.contains("say") ? 600 : 300);
-          l.classList.remove("cur");
-          if (l.classList.contains("land")) duo.classList.add("done");
-        }
-        duo.classList.add("done");
-        await sleep(7000);
-        running = false;
-        if (vis) play();
+    const typeIn = async (my, el, text, gap) => {
+      for (let i = 1; i <= text.length; i++) { el.textContent = text.slice(0, i); await step(my, gap); }
+    };
+    const cmd = async (my, text, gap = 12) => {
+      const m = add("cmd");
+      const p = document.createElement("span"); p.className = "p"; p.textContent = "$";
+      const t = document.createElement("span");
+      m.append(p, t);
+      if (still) t.textContent = text; else await typeIn(my, t, text, gap);
+      return m;
+    };
+    const out = (m, text, ok) => {
+      const o = document.createElement("span");
+      o.className = "out" + (ok ? " ok" : "");
+      o.textContent = text;
+      m.append(o);
+    };
+    const reset = () => {
+      sc.className = "scene";
+      log.textContent = "";
+      q.textContent = "";
+      body.textContent = "";
+      body.classList.remove("typing");
+      pills.forEach((p) => p.classList.remove("in"));
+      $("b", drafts).textContent = "1";
+      $("b", sent).textContent = "";
+      tpath.setAttribute("d", "");
+      tpath.style.opacity = "0";
+      flyer.style.opacity = "0";
+    };
+    const choice = (my) => new Promise((res) => {
+      const done = (v) => { clearTimeout(t); yes.onclick = no.onclick = null; res(v); };
+      const t = setTimeout(() => done(my === run), WAIT);
+      yes.onclick = () => done(true);
+      no.onclick = () => done(false);
+    });
+    // the paper plane leaves the Send button on a curve and flies off the top right, drawing its dotted trail
+    const fly = (my) => new Promise((res) => {
+      const box = sc.getBoundingClientRect(), b = send.getBoundingClientRect();
+      const W = box.width, H = box.height;
+      trail.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const p0 = [b.left - box.left + b.width / 2, b.top - box.top + b.height / 2];
+      const p3 = [W + 60, -90];
+      const p1 = [p0[0] + 40, p0[1] + 120];
+      const p2 = [p3[0] - 260, p3[1] + 380];
+      const at = (t) => [0, 1].map((k) => (1 - t) ** 3 * p0[k] + 3 * (1 - t) ** 2 * t * p1[k] + 3 * (1 - t) * t ** 2 * p2[k] + t ** 3 * p3[k]);
+      const NOSE = -36.7;     // the plane's nose points up and to the right in its drawing
+      const t0 = performance.now(), dur = 1250;
+      tpath.style.opacity = "1";
+      flyer.style.opacity = "1";
+      const frame = (now) => {
+        if (my !== run) return res();
+        const raw = Math.min(1, (now - t0) / dur), t = raw * raw * (1.6 - 0.6 * raw);
+        const [x, y] = at(t), [x2, y2] = at(Math.min(1, t + 0.01));
+        const ang = Math.atan2(y2 - y, x2 - x) * 180 / Math.PI - NOSE;
+        const s = 1 + Math.sin(raw * Math.PI) * 0.25;
+        flyer.style.transform = `translate(${x - 23}px, ${y - 23}px) rotate(${ang}deg) scale(${s})`;
+        let dpath = `M${p0[0]} ${p0[1]}`;
+        for (let i = 1; i <= 40; i++) { const [px, py] = at((t * i) / 40); dpath += ` L${px.toFixed(1)} ${py.toFixed(1)}`; }
+        tpath.setAttribute("d", dpath);
+        if (raw < 1) requestAnimationFrame(frame);
+        else { flyer.style.opacity = "0"; tpath.style.transition = "opacity 1.2s"; tpath.style.opacity = "0"; setTimeout(() => { tpath.style.transition = ""; }, 1300); res(); }
       };
-      watch(duo, (v) => { vis = v; if (v && !running) play(); }, 0.35);
-    }
+      requestAnimationFrame(frame);
+    });
+    const finale = () => {
+      sc.classList.add("drafting", "signed", "attached", "sent", "found", "ended");
+      body.textContent = body.dataset.t;
+      pills.forEach((p) => p.classList.add("in"));
+      $("b", sent).textContent = "1";
+    };
+    const play = async () => {
+      const my = ++run;
+      playing = true;
+      reset();
+      if (still) {
+        add("you", d.ask);
+        for (const c of [`glintmail search "${d.query}"`, "glintmail draft --reply inbox:312 --attach Quote.pdf",
+          "glintmail check drafts:14 --reply"]) await cmd(my, c);
+        add("bot", d.ready); add("you", d.said); await cmd(my, "glintmail send drafts:14 --yes");
+        finale();
+        playing = false;
+        return;
+      }
+      try {
+        await step(my, 500);
+        await typeIn(my, add("you"), d.ask, 26);
+        await step(my, 350);
+        sc.classList.add("searching");
+        const c1 = cmd(my, `glintmail search "${d.query}" --json`);
+        await typeIn(my, q, d.query, 55);
+        out(await c1, d.found);
+        sc.classList.add("found");
+        await step(my, 900);
+        await cmd(my, "glintmail draft --reply inbox:312 --attach Quote.pdf");
+        sc.classList.remove("searching");
+        sc.classList.add("drafting");
+        count(drafts, "2");
+        await step(my, 450);
+        body.classList.add("typing");
+        await typeIn(my, body, body.dataset.t, zh ? 34 : 14);
+        body.classList.remove("typing");
+        sc.classList.add("signed");
+        await step(my, 220);
+        sc.classList.add("attached");
+        await step(my, 650);
+        const c3 = await cmd(my, "glintmail check drafts:14 --reply");
+        for (const p of pills) { await step(my, 150); p.classList.add("in"); }
+        out(c3, d.ok, true);
+        await step(my, 500);
+        add("bot", d.ready);
+        sc.classList.add("asking");
+        const go = await choice(my);
+        sc.classList.remove("asking");
+        if (my !== run) return;
+        if (!go) {
+          add("you", no.textContent);
+          await step(my, 400);
+          add("bot", d.kept);
+        } else {
+          add("you", d.said);
+          await step(my, 300);
+          await cmd(my, "glintmail send drafts:14 --yes");
+          sc.classList.add("pressed");
+          await step(my, 160);
+          sc.classList.remove("pressed");
+          await fly(my);
+          sc.classList.add("sent", "toast");
+          count(drafts, "1");
+          count(sent, "1");
+          await step(my, 2600);
+          sc.classList.remove("toast");
+        }
+        sc.classList.add("ended");
+        playing = false;
+        await step(my, 6000);
+        if (vis) play();
+      } catch (err) {
+        if (!(err instanceof Stop)) throw err;
+      } finally {
+        if (my === run) playing = false;
+      }
+    };
+    again.addEventListener("click", play);
+    watch(sc, (v) => { vis = v; if (v && !playing && !sc.classList.contains("ended")) play(); }, 0.25);
+  }
+
+  // ---- the check: three problems stop the draft, the agent fixes it, then it passes
+  const checker = $("[data-checker]");
+  if (checker) {
+    const bad = $$(".bad-run .ln", checker), good = $$(".good-run .ln", checker);
+    let done = false;
+    watch(checker, async (v) => {
+      if (!v || done) return;
+      done = true;
+      if (still) { [...bad, ...good].forEach((l) => l.classList.add("in")); return; }
+      await sleep(400);
+      for (const l of bad) { l.classList.add("in"); await sleep(260); }
+      await sleep(900);
+      for (const l of good) { l.classList.add("in"); await sleep(420); }
+    }, 0.4);
   }
 
   // ---- the big number counts up the first time it is seen
@@ -132,53 +250,142 @@
       if (!v || done) return;
       done = true;
       const t0 = performance.now();
-      const step = (now) => {
+      const tick = (now) => {
         const p = Math.min(1, (now - t0) / 1400);
         mega.textContent = Math.max(1, Math.round(n * (1 - (1 - p) ** 3))) + suf;
-        if (p < 1) requestAnimationFrame(step);
+        if (p < 1) requestAnimationFrame(tick);
       };
-      requestAnimationFrame(step);
+      requestAnimationFrame(tick);
     }, 0.6);
   }
 
-  // ---- the race: both searches, in real time, again on request
-  const race = $(".race");
-  if (race) {
-    const [ro, rs] = $$(".race-row", race);
-    const ours = +race.dataset.ours, srv = +race.dataset.srv, split = +race.dataset.split, unit = race.dataset.unit;
-    const so = $(".seg", ro), [s1, s2] = $$(".seg", rs), vo = $(".race-val b", ro), vs = $(".race-val b", rs);
-    let id = 0;
-    const set = (seg, p) => { seg.style.transform = "scaleX(" + p + ")"; };
-    const run = () => {
-      const my = ++id;
-      race.classList.remove("done");
-      [ro, rs].forEach((r) => r.classList.remove("fin"));
-      if (still) {
-        [so, s1, s2].forEach((g) => set(g, 1));
-        vo.textContent = vo.dataset.f; vs.textContent = vs.dataset.f;
-        ro.classList.add("fin"); rs.classList.add("fin"); race.classList.add("done");
+  // ---- the live search: 5,044 sample mails, 989 of them about an invoice (the real run's numbers)
+  const finder = $("[data-finder]");
+  if (finder) {
+    let seed = 20261121;
+    const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const pick = (a) => a[Math.floor(rnd() * a.length)];
+    const int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+    const people = ["Jane Doe", "Li Ming", "Tom Becker", "Priya Natarajan", "Carlos Ruiz", "Anna Schmidt", "Kenji Sato",
+      "Fatima Khan", "Sarah Kim", "Wang Fang", "Lucas Martin", "Olivia Brown", "Accounts Payable", "GitHub", "Freight desk", "IT Helpdesk"]
+      .concat(zh ? ["李明", "王芳", "张伟", "陈静", "刘洋", "赵磊"] : []);
+    const P = zh ? ["北京大厦", "港口大桥", "4 号线", "二号厂房", "北区仓库"] : ["Beijing tower", "Harbor bridge", "Line 4", "Plant 2", "North depot"];
+    const T = zh ? ["四季度计划", "预算", "安全检查", "招聘"] : ["Q4 planning", "budget", "safety review", "hiring"];
+    const D = zh ? ["周一", "周二", "周三", "周四", "周五"] : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    const M = zh ? ["一月", "三月", "五月", "九月", "十二月"] : ["January", "March", "May", "September", "December"];
+    const inv = zh
+      ? [(n, po) => `发票 ${n}（PO-${po}）invoice`, (n) => `Re: 发票 ${n} 付款日期 / invoice`, (n) => `逾期发票 ${n}（invoice）`,
+         (n, po) => `Fwd: invoice 发票和装箱单 PO-${po}`, (n) => `关于发票 ${n} 的问题 invoice`, (n) => `更正后的发票 ${n} invoice`]
+      : [(n, po) => `Invoice ${n} for PO-${po}`, (n) => `Re: Invoice ${n}, payment date`, (n) => `Overdue invoice ${n}`,
+         (n, po) => `Fwd: Invoice and packing list, PO-${po}`, (n) => `Question about invoice ${n}`, (n) => `Corrected invoice ${n}`];
+    const invSnip = zh ? ["发票见附件，30 天内付款。", "请确认发票金额。", "上一张发票有误，已更正。"]
+      : ["Please find the invoice attached.", "Payment is due in 30 days.", "The last invoice had a typo, corrected here."];
+    const other = zh
+      ? [(po) => `PO-${po} 报价单`, () => `${pick(P)} 图纸 第 ${int(1, 9)} 版`, () => `会议纪要：${pick(T)}`, () => `第 ${int(1, 52)} 周发货计划`,
+         (po) => `Re: PO-${po} 收货地址`, () => `${int(2024, 2026)} 年合同续签`, (po) => `订单 PO-${po} 已发货`, () => `${pick(D)}一起吃午饭？`,
+         () => `${pick(P)} 测试报告`, () => `${pick(M)}值班表`, () => `Release v0.${int(1, 16)}.${int(0, 9)} published`, () => `${int(2024, 2026)} 年价格表`,
+         () => `Re: ${pick(P)} 样品`, () => `下${pick(D)}培训`, () => `${pick(D)}现场考察`, () => `${pick(P)} 图纸更新`, () => `Shipping schedule, week ${int(1, 52)}`]
+      : [(po) => `Quote for PO-${po}`, () => `Drawings for ${pick(P)}, rev ${int(1, 9)}`, () => `Meeting notes: ${pick(T)}`, () => `Shipping schedule, week ${int(1, 52)}`,
+         (po) => `Re: Delivery address for PO-${po}`, () => `Contract renewal ${int(2024, 2026)}`, (po) => `Your order PO-${po} has shipped`, () => `Lunch on ${pick(D)}?`,
+         () => `Test report, ${pick(P)}`, () => `Holiday rota for ${pick(M)}`, () => `Release v0.${int(1, 16)}.${int(0, 9)} published`, () => `Price list ${int(2024, 2026)}`,
+         () => `Re: Samples for ${pick(P)}`, () => `Training next ${pick(D)}`, () => `Site visit on ${pick(D)}`, () => `Updated drawings, ${pick(P)}`];
+    const snip = zh ? ["附件请查收。", "能改到周四吗？", "我们这边没问题，谢谢。", "麻烦今天回复一下。", "详见下文。"]
+      : ["See the attached file.", "Can we move it to Thursday?", "Thanks, all good on our side.", "Could you reply today?", "Details below."];
+    const NOW = Date.UTC(2026, 11, 8);
+    const mails = [];
+    for (let i = 0; i < 5044; i++) {
+      const po = int(1000, 1999), n = int(20000, 29999);
+      const isInv = i < 989;
+      const subj = isInv ? pick(inv)(n, po) : pick(other)(po);
+      mails.push({ who: pick(people), subj, snip: isInv ? pick(invSnip) : pick(snip), ts: NOW - int(0, 1100) * 864e5 - int(0, 86399) * 1e3 });
+    }
+    mails.sort((a, b) => b.ts - a.ts);
+    mails.forEach((m) => { m.hay = (m.who + " " + m.subj + " " + m.snip).toLowerCase(); });
+    const fmtDate = (ts) => {
+      const x = new Date(ts);
+      return zh ? `${x.getUTCFullYear()}-${String(x.getUTCMonth() + 1).padStart(2, "0")}-${String(x.getUTCDate()).padStart(2, "0")}`
+        : x.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    };
+    const input = $("input", finder), res = $("[data-res]", finder), cnt = $("[data-count]", finder), ms = $("[data-ms]", finder);
+    const marked = (text, terms) => {
+      const frag = document.createDocumentFragment(), low = text.toLowerCase();
+      let i = 0;
+      while (i < text.length) {
+        let best = -1, len = 0;
+        for (const t of terms) { const k = low.indexOf(t, i); if (k >= 0 && (best < 0 || k < best)) { best = k; len = t.length; } }
+        if (best < 0) { frag.append(text.slice(i)); break; }
+        if (best > i) frag.append(text.slice(i, best));
+        const m = document.createElement("mark"); m.textContent = text.slice(best, best + len); frag.append(m);
+        i = best + len;
+      }
+      return frag;
+    };
+    const search = () => {
+      const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const t0 = performance.now();
+      const hits = terms.length ? mails.filter((m) => terms.every((t) => m.hay.includes(t))) : mails;
+      const took = performance.now() - t0;
+      cnt.textContent = hits.length.toLocaleString("en-US");
+      ms.textContent = took < 0.1 ? "<0.1" : took.toFixed(took < 10 ? 2 : 1);
+      res.textContent = "";
+      if (!hits.length) {
+        const li = document.createElement("li"); li.className = "none"; li.textContent = res.dataset.none; res.append(li);
         return;
       }
-      [so, s1, s2].forEach((g) => set(g, 0));
+      for (const m of hits.slice(0, 6)) {
+        const li = document.createElement("li");
+        const who = document.createElement("span"); who.className = "who"; who.append(marked(m.who, terms));
+        const what = document.createElement("span"); what.className = "what"; what.append(marked(m.subj, terms), " · ", marked(m.snip, terms));
+        const when = document.createElement("span"); when.className = "when"; when.textContent = fmtDate(m.ts);
+        li.append(who, what, when);
+        res.append(li);
+      }
+    };
+    // both searches side by side: ours is done before the server has signed in
+    const segO = $(".ours .seg", finder), [s1, s2] = $$(".srv .seg", finder), tO = $("[data-ours-t]", finder), tS = $("[data-srv-t]", finder);
+    const srv = +finder.dataset.srv, split = +finder.dataset.split;
+    let raceId = 0;
+    const race = () => {
+      const my = ++raceId;
+      if (still) return;
+      [segO, s1, s2].forEach((s) => { s.style.transform = "scaleX(0)"; });
       const t0 = performance.now();
       const frame = (now) => {
-        if (my !== id) return;
+        if (my !== raceId) return;
         const el = (now - t0) / 1000;
-        const po = Math.min(1, el / ours);
-        set(so, po);
-        vo.textContent = po < 1 ? el.toFixed(3) + unit : vo.dataset.f;
-        ro.classList.toggle("fin", po >= 1);
-        const p1 = Math.min(1, el / split), p2 = Math.min(1, Math.max(0, (el - split) / (srv - split)));
-        set(s1, p1); set(s2, p2);
-        vs.textContent = p2 < 1 ? Math.min(el, srv).toFixed(2) + unit : vs.dataset.f;
-        if (p2 < 1) requestAnimationFrame(frame);
-        else { rs.classList.add("fin"); race.classList.add("done"); }
+        segO.style.transform = `scaleX(${Math.min(1, el / 0.12)})`;
+        s1.style.transform = `scaleX(${Math.min(1, el / split)})`;
+        s2.style.transform = `scaleX(${Math.min(1, Math.max(0, (el - split) / (srv - split)))})`;
+        tS.textContent = el < srv ? el.toFixed(2) + (zh ? " 秒" : " s") : tS.dataset.done;
+        if (el < srv) requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);
     };
-    let ran = false;
-    watch(race, (v) => { if (v && !ran) { ran = true; setTimeout(run, 450); } }, 0.5);
-    const again = $(".rerun", race);
-    if (again) again.addEventListener("click", run);
+    let deb = 0;
+    input.addEventListener("input", () => { search(); clearTimeout(deb); deb = setTimeout(race, 350); });
+    $$("[data-try]", finder).forEach((b) => b.addEventListener("click", () => { input.value = b.dataset.try; search(); race(); input.focus(); }));
+    search();
+    let seen = false;
+    watch(finder, (v) => { if (v && !seen) { seen = true; race(); } }, 0.4);
   }
+
+  // ---- the film: loads only when asked, with sound
+  const film = $(".film");
+  if (film) {
+    const v = $("video", film), btn = $(".play", film);
+    btn.addEventListener("click", () => {
+      if (!v.src) v.src = v.dataset.src;
+      v.controls = true;
+      film.classList.add("on");
+      v.play().catch(() => {});
+    });
+  }
+
+  // ---- install commands copy with one click
+  $$("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+    const label = $("span", b), was = label.textContent;
+    try { await navigator.clipboard.writeText(b.dataset.copy); } catch { return; }
+    label.textContent = b.dataset.done;
+    setTimeout(() => { label.textContent = was; }, 1600);
+  }));
 })();
