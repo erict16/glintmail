@@ -319,13 +319,6 @@ h2.big { font-size: clamp(40px, 6.6vw, 84px); line-height: 1.02; letter-spacing:
 .fact p { margin: 0; color: var(--text-2); font-size: 15.5px; }
 
 /* ---- why it exists, in one line */
-.quote { padding-top: 140px; text-align: center; }
-.quote img { width: 60px; height: 60px; margin: 0 auto 28px; border-radius: 14px; box-shadow: 0 12px 32px rgba(34, 86, 245, .3); }
-.quote blockquote { margin: 0 auto; max-width: 860px; font-size: clamp(22px, 2.8vw, 32px); line-height: 1.4; letter-spacing: -.02em; font-weight: 500; text-wrap: balance; }
-.quote blockquote::before { content: "“"; }
-.quote blockquote::after { content: "”"; }
-.quote .sign { margin: 22px 0 0; color: var(--text-3); font-size: 15px; }
-.quote .sign::before { content: "— "; }
 
 /* ---- questions */
 #compare { padding-top: 140px; }
@@ -395,7 +388,7 @@ footer .grow { flex: 1; }
   .race-row .race-track { grid-column: 1 / -1; grid-row: 2; }
   .race-val { text-align: right; }
   .race-foot { flex-direction: column; }
-  .facts-wrap, #compare, .quote, #questions { padding-top: 96px; }
+  .facts-wrap, #compare, #questions { padding-top: 96px; }
   .finale { padding: 120px 0 110px; }
   .glint.far { display: none; }
 }

@@ -146,7 +146,7 @@ async function api(name, args = {}) {
 const S = {
   boot: null, folder: "inbox", rows: [], more: false, query: "", loadingMore: false,
   sel: null, thread: null, focus: null, compose: null, rev: 0, update: null, error: null,
-  theme: "system", showImages: new Set(), attsOpen: new Set(), syncing: false, sched: null, multi: new Set(), anchor: null,
+  theme: "system", showImages: new Set(), attsOpen: new Set(), syncing: false, unfetched: false, sched: null, multi: new Set(), anchor: null,
   filter: {}, newsN: 0,
   scope: "all", person: null, personFiles: false, finds: null,     // search: which kind, a person's view (#139)
 };
@@ -1058,8 +1058,11 @@ function renderRows() {
     if (S.loading) { box.replaceChildren(); return; }
     if (lead) { box.replaceChildren(lead); return; }
     const filtered = filterOn();
-    const msg = S.query || filtered ? t("no_results") : (S.syncing && S.folder === "inbox" ? t("syncing") : t("no_mail"));
-    box.innerHTML = `<div class="rows-empty">${S.syncing && !S.query && !filtered ? icon("loader-circle", "big spin") : icon(S.query ? "search" : filtered ? "list-filter" : FOLDER_ICON[S.folder] || "folder-open", "big")}<span>${esc(msg)}</span></div>`;
+    // the spinner and its words go together, and only while a sync can still bring mail here: the Inbox, or a
+    // folder the sync has not opened yet. Any other empty folder is simply empty (#187)
+    const waiting = !S.query && !filtered && S.syncing && (S.folder === "inbox" || S.unfetched);
+    const msg = S.query || filtered ? t("no_results") : waiting ? t("syncing") : t("no_mail");
+    box.innerHTML = `<div class="rows-empty">${waiting ? icon("loader-circle", "big spin") : icon(S.query ? "search" : filtered ? "list-filter" : FOLDER_ICON[S.folder] || "folder-open", "big")}<span>${esc(msg)}</span></div>`;
     return;
   }
   const html = S.rows.map(rowTemplate);
@@ -1312,11 +1315,12 @@ async function loadList({ quiet = false } = {}) {
     const keep = quiet && !S.filter.unread ? [S.sel && S.rows.some((x) => x.id === S.sel) ? S.sel : null, S.rows.at(-1)?.id].filter(Boolean) : [];
     // people and files come at the same time as the mail, and show with it: nothing jumps in later
     const findsJob = S.query || S.person ? loadFinds().then((v) => ({ v }), (e) => ({ e })) : Promise.resolve({ v: null });
-    let rows = [], more = true, offset = 0;
+    let rows = [], more = true, offset = 0, unfetched = false;
     const have = new Set();
     while (more && (rows.length < want || (keep.some((id) => !have.has(id)) && rows.length < want + MAX_PAGE))) {
       const r = await fetchRows(offset, Math.min(MAX_PAGE, Math.max(PAGE, want - rows.length)));
       if (seq !== listSeq) return;
+      if (!offset) unfetched = r.fetched === false;
       offset += r.rows.length;
       for (const x of r.rows) if (!have.has(x.id)) { have.add(x.id); rows.push(x); }
       more = !!r.more && r.rows.length > 0;
@@ -1335,8 +1339,8 @@ async function loadList({ quiet = false } = {}) {
         rows.splice(at < 0 ? rows.length : at, 0, cur);
       }
     }
-    if (quiet && JSON.stringify(rows) === JSON.stringify(S.rows) && more === S.more && JSON.stringify(found.v) === JSON.stringify(S.finds)) return;
-    S.rows = rows; S.more = more; S.finds = found.v;
+    if (quiet && JSON.stringify(rows) === JSON.stringify(S.rows) && more === S.more && unfetched === S.unfetched && JSON.stringify(found.v) === JSON.stringify(S.finds)) return;
+    S.rows = rows; S.more = more; S.finds = found.v; S.unfetched = unfetched;
     renderRows();                       // a refresh keeps the row under the eye in place (renderRows)
     if (!quiet) $("#rows").scrollTop = 0;
   } catch (e) { if (seq === listSeq && S.loading) { S.loading = false; renderRows(); } if (!quiet) fail(e); }
@@ -1854,7 +1858,7 @@ function drawScopes() {
     });
   }
   scopeBar.hidden = !(S.query || S.person);
-  if (scopeBar.hidden) return;
+  if (scopeBar.hidden) return leadHeight();
   if (!scopeBar.childElementCount) {
     scopeBar.append(...SCOPES.map((k) => el("button", { class: "scope", role: "tab", "data-scope": k, onclick: () => setScope(k) })));
   }
@@ -1867,6 +1871,12 @@ function drawScopes() {
     b.tabIndex = k === on ? 0 : -1;
     b.title = MOD + (SCOPES.indexOf(k) + 1);
   }
+  leadHeight();
+}
+// the scope row pushes the list down: the empty reading pane's icon goes down with it, so the two empty icons
+// stay on one line while searching too (#188)
+function leadHeight() {
+  $("#app").style.setProperty("--list-lead", (scopeBar && !scopeBar.hidden ? scopeBar.offsetHeight : 0) + "px");
 }
 function setScope(k) {
   if (!S.query && !S.person) return;
@@ -2043,12 +2053,12 @@ function goBack() {
   else { S.sel = null; syncSel(); showEmpty(); $("#rows").focus({ preventScroll: true }); }
 }
 
-// the empty reading pane: the icon's envelope and glint as a faint line drawing, no tile
-const EMPTY_MARK = `<svg class="empty-mark" viewBox="0 0 96 96" aria-hidden="true"><defs><mask id="em-cut"><rect width="96" height="96" fill="#fff"/><circle cx="78" cy="22" r="17" fill="#000"/></mask></defs><g mask="url(#em-cut)" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="30" width="66" height="48" rx="9"/><path d="M13 35l30 22a4 4 0 0 0 4.4 0L73 35"/></g><path fill="currentColor" d="M78 7c.9 8.2 4.8 12.1 13 13-8.2.9-12.1 4.8-13 13-.9-8.2-4.8-12.1-13-13 8.2-.9 12.1-4.8 13-13z"/></svg>`;
+// the empty reading pane: drawn like the list's "No mail here", an open-source line icon over one line of words,
+// both on the lines of the list's (#188)
 function showEmpty() {
   S.thread = null; S.focus = null; S.sched = null; S.multi.clear();
   threadSeq++; schedSeq++;            // a mail or a scheduled one still on its way stays out of the empty pane
-  $("#pane").innerHTML = `<div class="pane-empty">${EMPTY_MARK}</div>`;
+  $("#pane").innerHTML = `<div class="pane-empty">${icon("mail-open", "big")}<span>${esc(t("no_open"))}</span></div>`;
   renderToolbar();
 }
 
@@ -4315,7 +4325,7 @@ function logoSrc() { return appIcon()[1]; }
 function showAppIcon() {
   const src = logoSrc(), fav = document.querySelector('link[rel="icon"]');
   if (fav) fav.href = src;
-  for (const img of document.querySelectorAll(".pane-empty img, img.logo, img.upd-logo")) img.src = src;
+  for (const img of document.querySelectorAll("img.logo, img.upd-logo")) img.src = src;
 }
 
 // a segmented control: [value, label, icon?] items; the picked one sits on a thumb that slides to the next pick
@@ -4703,7 +4713,8 @@ function applyStatus(st) {
   offerUpdateOnce();
   S.status = st;
   drawProblem();
-  if (st.rev !== S.rev) { S.rev = st.rev; loadList({ quiet: true }); }
+  // a sync that ends asks again whether a folder not yet opened has been now, even with no new mail (#187)
+  if (st.rev !== S.rev || (wasSyncing && !S.syncing && S.unfetched)) { S.rev = st.rev; loadList({ quiet: true }); }
   else if (wasSyncing !== S.syncing && !S.rows.length) renderRows();
   showNews(st.news);
   showAsks(st.asks);
@@ -4914,8 +4925,16 @@ function nativeWindow() {
   syncWindowTheme();
   if (WIN) winFrame();
 }
-// Windows: the app draws its own title bar (win_frameless in glintmail_app.py): Windows' own window buttons in its
-// own symbol font, and the bars move the window through Windows, so it still snaps to the sides
+// Windows: the app draws its own title bar (win_frameless in glintmail_app.py). The window buttons sit in the
+// toolbar's row and are drawn like its icons (thin lines, round hover), so they belong to the app rather than to a
+// strip on top of it; the bars move the window through Windows, so it still snaps to the sides
+// the window buttons' marks, on a 16-pixel grid with half-pixel lines so they stay sharp
+const WIN_GLYPH = Object.fromEntries(Object.entries({
+  min: '<path d="M3.5 8.5h9"/>',
+  max: '<rect x="3.5" y="3.5" width="9" height="9" rx="2"/>',
+  restore: '<rect x="3.5" y="5.5" width="7" height="7" rx="1.5"/><path d="M6 3.5h4.5a2 2 0 0 1 2 2V10"/>',
+  close: '<path d="m4 4 8 8M12 4l-8 8"/>',
+}).map(([k, d]) => [k, `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`]));
 async function winFrame() {
   // the page can be ready before the window has dropped Windows' title bar, so ask again for a few seconds
   let st;
@@ -4932,19 +4951,20 @@ async function winFrame() {
   const minB = btn("min", "min"), maxB = btn("max", "max"), closeB = btn("close", "close");
   function setMax(m) {
     root.classList.toggle("win-max", !!m);
-    maxB.textContent = m ? "" : "";
-    minB.textContent = ""; closeB.textContent = "";
+    maxB.innerHTML = WIN_GLYPH[m ? "restore" : "max"];
+    minB.innerHTML = WIN_GLYPH.min; closeB.innerHTML = WIN_GLYPH.close;
     minB.dataset.tip = t("win_min"); maxB.dataset.tip = t(m ? "win_restore" : "win_max"); closeB.dataset.tip = t("win_close");
     for (const b of [minB, maxB, closeB]) b.setAttribute("aria-label", b.dataset.tip);
   }
   box.replaceChildren(minB, maxB, closeB);
+  box.classList.add("pywebview-drag-region");      // the room around the buttons moves the window too
   box.hidden = false;
   setMax(st.max);
   let rt;
   addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => api("win", { do: "state" }).then((r) => setMax(r.max)).catch(() => {}), 120); });
   // a press on a bar moves the window; a double press maximizes it, as on a real title bar
   document.addEventListener("mousedown", (e) => {
-    if (e.button !== 0 || !e.target.closest(".pywebview-drag-region")) return;
+    if (e.button !== 0 || !e.target.closest(".pywebview-drag-region") || e.target.closest(".win-btn")) return;
     e.preventDefault();
     press(e.detail === 2 ? "max" : "drag");
   });

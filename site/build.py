@@ -130,9 +130,6 @@ EN = {
          "with us."),
         ("check", "Free and open source", "No ads, no subscription. MIT license, so anyone can check what it does."),
     ],
-    "quote": "Mail apps with a command line were either hard to use or charged $20+ a month for it. I wanted one "
-             "that's fast, easy and open source. So I built Glintmail.",
-    "sign": "Eric Tan, who reads his own mail in it every day",
 
     "q_h2": "Questions",
     "q": [
@@ -211,8 +208,6 @@ ZH = dict(EN, **{
         ("lock", "邮件只在你手里", "软件只和你自己的邮件服务器打交道，中间没有别家的云，也不用注册账号。"),
         ("check", "免费，开源", "没有广告，不用订阅。代码按 MIT 许可开源，谁都可以查它做了什么。"),
     ],
-    "quote": "能用命令行的邮件软件，要么难用，要么每月收 20 多美元。我想要一个又快又好用、代码开源的，所以自己做了 Glintmail。",
-    "sign": "Eric Tan，每天都用它收发自己的邮件",
 
     "q_h2": "常见问题",
     "q": [
@@ -347,7 +342,7 @@ def page(L):
     <div class="pill">{'<b></b>'.join(e(x) for x in L['pill'])}</div>
     <h1>{L['h1']}<span class="spark" aria-hidden="true"></span></h1>
     <p class="lead">{e(L['lead'])}</p>
-    <div class="cta">{dl('mac', 'primary')}{dl('win', '')}</div>
+    <div class="cta">{dl('mac', 'primary')}{dl('win', 'primary')}</div>
   </div>
   <div class="shot"><div class="glow" aria-hidden="true"></div><div class="tilt">
     <video class="demo" data-src="{up}media/demo-{L['demo']}.mp4" poster="{up}media/demo-{L['demo']}.webp" width="1920" height="1200"
@@ -388,12 +383,6 @@ def page(L):
   <p class="sub center gaps reveal">{e(C['gaps'])}</p>
 </div></section>
 
-<section class="quote"><div class="wrap reveal">
-  <img src="{up}img/icon.webp" alt="" width="56" height="56" loading="lazy">
-  <blockquote>{e(L['quote'])}</blockquote>
-  <p class="sign">{e(L['sign'])}</p>
-</div></section>
-
 <section id="questions"><div class="wrap">
   <h2 class="center reveal">{e(L['q_h2'])}</h2>
   <div class="faq">
@@ -407,7 +396,7 @@ def page(L):
   <img src="{up}img/icon.webp" alt="" width="76" height="76" loading="lazy">
   <h2>{L['e_h2']}</h2>
   <p class="sub">{e(L['e_sub'])}</p>
-  <div class="cta">{dl('mac', 'primary')}{dl('win', '')}</div>
+  <div class="cta">{dl('mac', 'primary')}{dl('win', 'primary')}</div>
 </div></section>
 </main>
 
@@ -667,7 +656,7 @@ def guide(G):
   <div class="kicker">{e(G['kick'])}</div>
   <h1>{e(G['h1'])}</h1>
   <p class="lead">{e(G['lead'])}</p>
-  <div class="cta">{dl('mac', 'primary')}{dl('win', '')}</div>
+  <div class="cta">{dl('mac', 'primary')}{dl('win', 'primary')}</div>
 {body}
   <h2>{e(G['q_h'])}</h2>
   <div class="faq">
@@ -678,7 +667,7 @@ def guide(G):
 <div class="end"><div class="wrap">
   <img src="{up}img/icon.webp" alt="" width="72" height="72" loading="lazy">
   <h2 style="margin:0 auto">{e(G['cta_h'])}</h2>
-  <div class="cta" style="animation:none">{dl('mac', 'primary')}{dl('win', '')}</div>
+  <div class="cta" style="animation:none">{dl('mac', 'primary')}{dl('win', 'primary')}</div>
 </div></div>
 </main>
 

@@ -13,7 +13,7 @@
   if (/Windows/i.test(navigator.userAgent)) {
     $$(".cta").forEach((cta) => {
       const [mac, w] = [$("[data-os=mac]", cta), $("[data-os=win]", cta)];
-      if (mac && w) { mac.classList.remove("primary"); w.classList.add("primary"); cta.prepend(w); }
+      if (mac && w) cta.prepend(w);
     });
   }
 
