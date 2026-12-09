@@ -1858,7 +1858,7 @@ function drawScopes() {
     });
   }
   scopeBar.hidden = !(S.query || S.person);
-  if (scopeBar.hidden) return;
+  if (scopeBar.hidden) return leadHeight();
   if (!scopeBar.childElementCount) {
     scopeBar.append(...SCOPES.map((k) => el("button", { class: "scope", role: "tab", "data-scope": k, onclick: () => setScope(k) })));
   }
@@ -1871,6 +1871,12 @@ function drawScopes() {
     b.tabIndex = k === on ? 0 : -1;
     b.title = MOD + (SCOPES.indexOf(k) + 1);
   }
+  leadHeight();
+}
+// the scope row pushes the list down: the empty reading pane's icon goes down with it, so the two empty icons
+// stay on one line while searching too (#188)
+function leadHeight() {
+  $("#app").style.setProperty("--list-lead", (scopeBar && !scopeBar.hidden ? scopeBar.offsetHeight : 0) + "px");
 }
 function setScope(k) {
   if (!S.query && !S.person) return;
@@ -2047,10 +2053,15 @@ function goBack() {
   else { S.sel = null; syncSel(); showEmpty(); $("#rows").focus({ preventScroll: true }); }
 }
 
+// the empty reading pane: the paper plane of the app's plane icon, cut out of its tile and faint (#188). The wings
+// are lighter than the fold under them, as in the icon; currentColor, so it follows light and dark
+const EMPTY_PLANE = `<span class="i big plane"><svg xmlns="http://www.w3.org/2000/svg" viewBox="105 113 800 800" fill="currentColor" aria-hidden="true">` +
+  `<path d="M128 497L882 232L712 800L490 684L386 770L320 582Z" stroke="currentColor" stroke-width="28" stroke-linejoin="round" opacity=".7"/>` +
+  `<path d="M320 582L872 238L430 625L386 770Z"/><path d="M430 625L490 684L386 770Z" opacity=".75"/></svg></span>`;
 function showEmpty() {
   S.thread = null; S.focus = null; S.sched = null; S.multi.clear();
   threadSeq++; schedSeq++;            // a mail or a scheduled one still on its way stays out of the empty pane
-  $("#pane").innerHTML = `<div class="pane-empty">${icon("mail", "big")}<span class="ghost" aria-hidden="true">&nbsp;</span></div>`;
+  $("#pane").innerHTML = `<div class="pane-empty">${EMPTY_PLANE}<span class="ghost" aria-hidden="true">&nbsp;</span></div>`;
   renderToolbar();
 }
 

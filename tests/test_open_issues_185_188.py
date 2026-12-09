@@ -178,18 +178,24 @@ def rules():
 
 def pad(body):
     """(top, bottom) of a `padding:` with two to four lengths in px."""
-    v = [int(x) for x in re.search(r"(?:^|;)\s*padding:\s*([^;]+)", body).group(1).replace("px", "").split()]
+    raw = re.search(r"(?:^|;)\s*padding:\s*([^;]+)", body).group(1)
+    raw = re.sub(r"calc\((\d+)px \+ var\(--list-lead, 0px\)\)", r"\1px", raw)     # no search row: 0
+    v = [int(x) for x in raw.replace("px", "").split()]
     return v[0], v[2] if len(v) > 2 else v[0]
 
 
 class EmptyPane(unittest.TestCase):
     """#188: the empty reading pane shows the Lucide mail icon on the line of the list's empty icon."""
 
-    def test_lucide_icon_not_a_drawing(self):
+    def test_the_apps_paper_plane(self):
+        """Eric, 9th Dec 2026: the plane cut out of the plane icon, faint, in place of the Lucide envelope."""
         js = read("app", "app.js")
         self.assertNotIn("EMPTY_MARK", js)
-        self.assertIn('<div class="pane-empty">${icon("mail", "big")}<span class="ghost" aria-hidden="true">&nbsp;</span></div>', js)
-        self.assertIn('"mail"', read("app", "icons.js"))
+        self.assertIn('<div class="pane-empty">${EMPTY_PLANE}<span class="ghost" aria-hidden="true">&nbsp;</span></div>', js)
+        plane = js[js.index("const EMPTY_PLANE"):js.index("function showEmpty()")]
+        self.assertIn('class="i big plane"', plane)          # the list's big icon box: same size and faintness
+        self.assertIn('fill="currentColor"', plane)
+        self.assertNotRegex(plane, r"#[0-9a-fA-F]{3,6}\b")    # no colour of its own: it follows the theme
         self.assertNotIn("empty-mark", read("app", "style.css"))
 
     def test_same_size_and_colour(self):
@@ -209,6 +215,15 @@ class EmptyPane(unittest.TestCase):
         rows, empty, pane = pad(r[".rows"]), pad(r[".rows-empty"]), pad(r[".pane-empty"])
         self.assertEqual(pane, (rows[0] + empty[0], rows[1] + empty[1]))
         self.assertNotIn("padding", r[".pane"])
+
+    def test_same_line_while_searching(self):
+        """The search's scope row sits over the list: the pane's icon moves down by its height too."""
+        self.assertIn("calc(22px + var(--list-lead, 0px))", rules()[".pane-empty"])
+        js = read("app", "app.js")
+        self.assertIn('$("#app").style.setProperty("--list-lead", (scopeBar && !scopeBar.hidden ? scopeBar.offsetHeight : 0) + "px");', js)
+        body = js[js.index("function drawScopes()"):js.index("function leadHeight()")]
+        self.assertIn("if (scopeBar.hidden) return leadHeight();", body)
+        self.assertIn("  leadHeight();\n}", body)
 
 
 if __name__ == "__main__":
