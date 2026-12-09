@@ -270,9 +270,8 @@ class Build(unittest.TestCase):
         with open(os.path.join(os.path.dirname(__file__), "..", ".github", "workflows", "build.yml"), encoding="utf-8") as f:
             wf = f.read()
         self.assertIn(A.MAC_ASSET, wf)
-        # and what Ragdoll Mail 0.15.0 looks for: its file names, its app's folder name, the same bundle id
-        for name in ("ragdoll-mail-mac.dmg", "ragdoll-mail-windows-x64-setup.exe", '"dmg-legacy/Ragdoll Mail.app"'):
-            self.assertIn(name, wf)
+        # only Glintmail's own files: no packages under Ragdoll Mail's old name on the release page
+        self.assertNotIn("ragdoll", wf.lower())
         self.assertEqual(A.BUNDLE_ID, "io.github.erict16.ragdoll-mail")
         with open(os.path.join(os.path.dirname(__file__), "..", "glintmail.spec"), encoding="utf-8") as f:
             self.assertIn('bundle_identifier="%s"' % A.BUNDLE_ID, f.read())

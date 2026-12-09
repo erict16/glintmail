@@ -4,7 +4,6 @@ import datetime as dt
 import io
 import json
 import os
-import re
 import socket
 import sys
 import tempfile
