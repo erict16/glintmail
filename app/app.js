@@ -4925,8 +4925,16 @@ function nativeWindow() {
   syncWindowTheme();
   if (WIN) winFrame();
 }
-// Windows: the app draws its own title bar (win_frameless in glintmail_app.py): Windows' own window buttons in its
-// own symbol font, and the bars move the window through Windows, so it still snaps to the sides
+// Windows: the app draws its own title bar (win_frameless in glintmail_app.py). The window buttons sit in the
+// toolbar's row and are drawn like its icons (thin lines, round hover), so they belong to the app rather than to a
+// strip on top of it; the bars move the window through Windows, so it still snaps to the sides
+// the window buttons' marks, on a 16-pixel grid with half-pixel lines so they stay sharp
+const WIN_GLYPH = Object.fromEntries(Object.entries({
+  min: '<path d="M3.5 8.5h9"/>',
+  max: '<rect x="3.5" y="3.5" width="9" height="9" rx="2"/>',
+  restore: '<rect x="3.5" y="5.5" width="7" height="7" rx="1.5"/><path d="M6 3.5h4.5a2 2 0 0 1 2 2V10"/>',
+  close: '<path d="m4 4 8 8M12 4l-8 8"/>',
+}).map(([k, d]) => [k, `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`]));
 async function winFrame() {
   // the page can be ready before the window has dropped Windows' title bar, so ask again for a few seconds
   let st;
@@ -4943,19 +4951,20 @@ async function winFrame() {
   const minB = btn("min", "min"), maxB = btn("max", "max"), closeB = btn("close", "close");
   function setMax(m) {
     root.classList.toggle("win-max", !!m);
-    maxB.textContent = m ? "" : "";
-    minB.textContent = ""; closeB.textContent = "";
+    maxB.innerHTML = WIN_GLYPH[m ? "restore" : "max"];
+    minB.innerHTML = WIN_GLYPH.min; closeB.innerHTML = WIN_GLYPH.close;
     minB.dataset.tip = t("win_min"); maxB.dataset.tip = t(m ? "win_restore" : "win_max"); closeB.dataset.tip = t("win_close");
     for (const b of [minB, maxB, closeB]) b.setAttribute("aria-label", b.dataset.tip);
   }
   box.replaceChildren(minB, maxB, closeB);
+  box.classList.add("pywebview-drag-region");      // the room around the buttons moves the window too
   box.hidden = false;
   setMax(st.max);
   let rt;
   addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => api("win", { do: "state" }).then((r) => setMax(r.max)).catch(() => {}), 120); });
   // a press on a bar moves the window; a double press maximizes it, as on a real title bar
   document.addEventListener("mousedown", (e) => {
-    if (e.button !== 0 || !e.target.closest(".pywebview-drag-region")) return;
+    if (e.button !== 0 || !e.target.closest(".pywebview-drag-region") || e.target.closest(".win-btn")) return;
     e.preventDefault();
     press(e.detail === 2 ? "max" : "drag");
   });

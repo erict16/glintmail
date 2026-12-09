@@ -116,15 +116,17 @@ input, textarea, select { font: inherit; color: inherit; }
 .side { position: relative; min-height: 0; overflow: hidden; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; padding: 0 10px 10px; }
 .side-top { height: var(--head-h); flex: none; display: flex; align-items: center; margin: 0 -10px; padding: 0 10px 0 14px; }
 .native.mac:not(.fullscreen) .side-top { padding-left: 88px; }
-/* Windows without its title bar strip: Windows' own window buttons, top right, in its own symbol font */
-.win-ctl { position: fixed; top: 0; right: 0; z-index: 70; display: flex; height: 32px; }
-.win-btn { width: 46px; height: 100%; display: grid; place-items: center; color: var(--text); background: none; border-radius: 0;
-  font: 10px/1 "Segoe Fluent Icons", "Segoe MDL2 Assets"; transition: background-color .1s; }
-.win-btn:hover { background: var(--hover); }
-.win-btn:active { background: color-mix(in srgb, var(--text) 14%, transparent); }
+/* Windows without its title bar strip: the window buttons sit in the toolbar's row and look like its icons, a thin
+   line apart from them; close still turns Windows' red under the mouse */
+.win-ctl { position: fixed; top: 0; right: 0; z-index: 70; display: flex; align-items: center; gap: 2px; height: var(--head-h); padding: 0 10px 0 13px; }
+.win-ctl::before { content: ""; position: absolute; left: 0; top: 50%; width: 1px; height: 18px; margin-top: -9px; background: var(--line); }
+.win-btn { width: 34px; height: 30px; display: grid; place-items: center; color: var(--text-2); background: none; border-radius: 8px; transition: background-color .15s, color .15s; }
+.win-btn svg { display: block; }
+.win-btn:hover { background: var(--hover); color: var(--text); }
+.win-btn:active { background: color-mix(in srgb, var(--text) 12%, transparent); }
 .win-btn.close:hover { background: #c42b1c; color: #fff; }
 .win-btn.close:active { background: color-mix(in srgb, #c42b1c 85%, #000); color: #fff; }
-.frameless .toolbar { padding-right: max(146px, calc((100% - 820px) / 2 + 26px)); }
+.frameless .toolbar { padding-right: max(150px, calc((100% - 820px) / 2 + 26px)); }
 .side-top .grow { align-self: stretch; }
 /* the sidebar's right edge: drag to make it wider or narrower, double-click for the default width */
 .side-grip { position: absolute; top: 0; bottom: 0; right: 0; width: 6px; cursor: col-resize; z-index: 3; }

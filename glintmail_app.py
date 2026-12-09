@@ -6833,6 +6833,14 @@ def win_shortcut_icons(icon, exe=None, folders=None):
     return changed
 
 
+def win_app_exe():
+    """Glintmail.exe, the program Setup and the shortcuts name, also when the window was opened by
+    glintmail-cli.exe beside it (`glintmail app`)."""
+    here = os.path.dirname(os.path.abspath(sys.executable or ""))
+    gui = os.path.join(here, APP_NAME + ".exe")
+    return gui if os.path.isfile(gui) else sys.executable
+
+
 def win_shortcut_app_ids(new=WIN_APP_ID, old=OLD_WIN_APP_ID, exe=None, folders=None):
     """The shortcuts that open this app (exe) and still carry the old id take the new one (#185), so an icon pinned
     to the taskbar before the id changed and the running window stay one button. Setup makes its own shortcuts
@@ -6841,7 +6849,7 @@ def win_shortcut_app_ids(new=WIN_APP_ID, old=OLD_WIN_APP_ID, exe=None, folders=N
     import ctypes
     from ctypes import wintypes
     same = lambda p: os.path.normcase(os.path.realpath(p))
-    exe = same(exe or sys.executable)
+    exe = same(exe or win_app_exe())
     PV = win_propvariant()
     pkey = win_pkey_app_id()
     ole32 = ctypes.windll.ole32
@@ -6901,7 +6909,7 @@ def win_setup_entry(exe=None, version=None):
     but a copy put in place another way, or a setup that stopped short, left Ragdoll Mail's name, an old version
     and an icon file that is gone. Only the values that differ change. Gives back their names."""
     import winreg
-    exe = exe or sys.executable
+    exe = exe or win_app_exe()
     version = version or __version__
     nums = [int(x) for x in re.findall(r"\d+", version)[:2]] + [0, 0]
     want = {"DisplayName": (APP_NAME, winreg.REG_SZ), "DisplayVersion": (version, winreg.REG_SZ),

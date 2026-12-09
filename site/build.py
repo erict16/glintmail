@@ -41,6 +41,15 @@ ICONS = {
     "server": '<rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>',
     "cloud-off": '<path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/>',
     "arrow-right": '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    "arrow-up": '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+    "trash-2": '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+    "folder-input": '<path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"/><path d="M2 13h10"/><path d="m9 16 3-3-3-3"/>',
+    "printer": '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+    "baseline": '<path d="M4 20h16"/><path d="m6 16 6-12 6 12"/><path d="M8 12h8"/>',
+    "x": '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    "list-filter": '<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>',
+    "square-pen": '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/>',
+    "mail-open": '<path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/>',
     "check-plain": '<path d="M20 6 9 17l-5-5"/>',
 }
 
@@ -98,14 +107,20 @@ EN = {
                  ("Priya Natarajan", "Meeting notes: Q4 planning", "Notes from today: Q4 targets confirmed.", "Sun")],
         "mail": ["Hi Alex,", "Thanks for the quick turnaround. Could you send the signed quote for PO-1234? "
                  "We would like to close it this week.", "Jane"],
-        "to_me": "to me",
-        "agent": "Agent", "ask": "Reply to Jane and attach the signed quote.", "found": "1 mail · 3 ms",
-        "ok": "CHECK OK", "ready": "The draft is in Glintmail. Shall I send it?", "yes": "Yes, send it",
-        "no": "Not yet", "kept": "OK, it stays in Drafts.", "said": "Yes, send it.", "sent": "Sent to Jane Doe",
-        "to": "To", "subj": "Re: Quote for PO-1234",
+        "to_me": "To me", "addr": "jane@acme-industrial.com", "date": "Today, 08:35",
+        "agent": "Claude Code", "ask": "Reply to Jane and attach the signed quote.", "found": "1 mail · 3 ms",
+        "ok": "All good", "ready": "The reply is in Drafts with Quote.pdf attached, and the check passed.",
+        "ask_h": "Send the reply to Jane Doe?", "yes": "Send", "no": "Not yet",
+        "kept": "OK, it stays in Drafts until you say so.", "done": "Sent. It's in your Sent folder now.",
+        "placeholder": "Ask Claude Code",
+        "tools": ["Searched your mail", "Saved a reply in Drafts", "Checked the draft", "Sent the reply"],
+        "to": "To", "to_x": "To: Jane Doe", "subj": "Re: Quote for PO-1234",
         "body": "Hi Jane, the signed quote for PO-1234 is attached. Please confirm the delivery address by Friday.",
-        "sig": "Alex", "file": "Quote.pdf", "size": "312 KB", "send": "Send",
-        "checks": ["Subject", "Attachment", "No blanks", "Signature"], "sent_line": "Sent just now",
+        "sig": "Alex", "file": "Quote.pdf", "size": "312 KB",
+        "drafts": "Drafts", "ready_toast": "Draft ready: Re: Quote for PO-1234", "open": "Open", "cc": ["Cc", "Bcc"],
+        "font": ["Font", "Size"], "no_open": "No mail selected", "scopes": ["All", "Mail", "People", "Files"],
+        "other_draft": ("To: Li Ming", "Re: Drawings to confirm", "Thanks, the drawings look right. We will confirm the wiring tomorrow.", "Yesterday"),
+        "draft_when": "08:41",
         "again": "Play again",
     },
     "works": "Works with any agent that runs commands",
@@ -221,14 +236,20 @@ ZH = dict(EN, **{
                  ("Tom Becker", "11 月发货的装箱单", "装箱单见附件。", "周一"),
                  ("Priya Natarajan", "会议纪要：四季度计划", "今天的纪要：四季度目标已确认。", "周日")],
         "mail": ["Alex 你好，", "谢谢这么快回复。能把 PO-1234 签好的报价单发我吗？我们想这周就定下来。", "Jane"],
-        "to_me": "发给我",
-        "agent": "AI 助手", "ask": "回复 Jane，附上签好的报价单。", "found": "1 封 · 3 毫秒",
-        "ok": "CHECK OK", "ready": "草稿已经在 Glintmail 里了，要发吗？", "yes": "发吧", "no": "先别发",
-        "kept": "好的，草稿留在草稿箱里。", "said": "发吧。", "sent": "已发给 Jane Doe",
-        "to": "收件人", "subj": "Re: PO-1234 报价单",
+        "to_me": "发给我", "addr": "jane@acme-industrial.com", "date": "今天 08:35",
+        "agent": "Claude Code", "ask": "回复 Jane，附上签好的报价单。", "found": "1 封 · 3 毫秒",
+        "ok": "没问题", "ready": "回复已经存进草稿箱，附上了 Quote.pdf，检查也通过了。",
+        "ask_h": "把回复发给 Jane Doe？", "yes": "发送", "no": "先别发",
+        "kept": "好的，等你说发再发，草稿先留在草稿箱。", "done": "已发出，在“已发送”里能看到。",
+        "placeholder": "让 Claude Code 帮你做点什么",
+        "tools": ["搜了你的邮件", "把回复存进草稿箱", "检查了草稿", "发出了回复"],
+        "to": "收件人", "to_x": "致：Jane Doe", "subj": "Re: PO-1234 报价单",
         "body": "Jane 你好，PO-1234 签好的报价单见附件。麻烦周五前确认一下收货地址。",
-        "sig": "Alex", "file": "Quote.pdf", "size": "312 KB", "send": "发送",
-        "checks": ["标题", "附件", "没有占位符", "签名"], "sent_line": "刚刚已发送",
+        "sig": "Alex", "file": "Quote.pdf", "size": "312 KB",
+        "drafts": "草稿箱", "ready_toast": "草稿写好了：Re: PO-1234 报价单", "open": "打开", "cc": ["抄送", "密送"],
+        "font": ["字体", "字号"], "no_open": "没有选中的邮件", "scopes": ["全部", "邮件", "联系人", "文件"],
+        "other_draft": ("致：李明", "回复：图纸请确认", "图纸已收到，尺寸没有问题。接线方式我们明天确认后回复。", "昨天"),
+        "draft_when": "08:41",
         "again": "再看一遍",
     },
     "works": "能执行命令的 AI 助手都能用",
@@ -333,52 +354,66 @@ def glint(cls="glint"):
 
 
 def scene(L, up):
-    """The hero: an agent's chat beside a Glintmail window. main.js plays it: the ask, the search, the draft
-    that writes itself, the check, the question, and the paper plane to Sent."""
+    """The hero: an agent's chat beside a Glintmail window drawn as the app draws it. main.js plays it: the ask,
+    the search, the "Draft ready" notice and Open, the check, the question, and the paper plane to Sent."""
     e, s = html.escape, L["scene"]
     nav_icons = ["inbox", "star", "file", "send", "archive"]
     counts = ["3", "", "1", "", ""]
-    side = "".join('<span class="w-nav%s"%s>%s<span>%s</span><b>%s</b></span>' % (
-        " on" if i == 0 else "", ' data-box="%s"' % ("drafts" if i == 2 else "sent" if i == 3 else "") if i in (2, 3) else "",
-        icon(n), e(t), counts[i]) for i, (n, t) in enumerate(zip(nav_icons, s["nav"])))
-    rows = "".join('<div class="w-row%s"%s><span class="w-from">%s%s</span><span class="w-when">%s</span>'
-                   '<span class="w-subj">%s</span><span class="w-snip">%s</span></div>' % (
-                       " jane on" if i == 0 else "", ' data-row="jane"' if i == 0 else "",
-                       '<i class="dot"></i>' if i == 1 else "", e(f), e(w), e(sj), e(sn))
+    side = "".join('<span class="w-nav%s" data-box="%s">%s<span>%s</span><b>%s</b></span>' % (
+        " on" if i == 0 else "", ["inbox", "starred", "drafts", "sent", "archive"][i], icon(n), e(t), counts[i])
+        for i, (n, t) in enumerate(zip(nav_icons, s["nav"])))
+    row = lambda cls, f, sj, sn, w, dot="": ('<div class="w-row%s"><span class="w-from">%s%s</span><span class="w-when">%s</span>'  # noqa: E731
+                                            '<span class="w-subj">%s</span><span class="w-snip">%s</span></div>' % (cls, dot, e(f), e(w), e(sj), e(sn)))
+    rows = "".join(row(" jane on" if i == 0 else "", f, sj, sn, w, '<i class="dot"></i>' if i == 1 else "")
                    for i, (f, sj, sn, w) in enumerate(s["rows"]))
+    od = s["other_draft"]
+    drafts = row(" mine", s["to_x"], s["subj"], s["body"], s["draft_when"]) + row(" theirs", *od)
     jane = s["rows"][0]
     mail = "".join("<p>%s</p>" % e(x) for x in s["mail"])
-    checks = "".join('<span class="pill-ok">%s%s</span>' % (icon("check-plain"), e(c)) for c in s["checks"])
+    scopes = "".join('<span%s>%s</span>' % (' class="on"' if i == 0 else "", e(x)) for i, x in enumerate(s["scopes"]))
+    tools = lambda *xs: "".join('<i class="sep"></i>' if x == "|" else '<span class="w-ic%s">%s</span>' % (  # noqa: E731
+        " on" if x == "baseline" else "", icon(x)) for x in xs)
     return f"""<div class="scene" data-scene>
     <p class="vh">{e(L['scene_alt'])}</p>
     <div class="win" aria-hidden="true">
-      <div class="w-side"><div class="w-lights"><i></i><i></i><i></i></div>{side}</div>
-      <div class="w-list"><div class="w-head"><b>{e(s['list'])}</b><span class="w-search">{icon('search')}<span data-q></span><i class="caret"></i><em>{e(s['search'])}</em></span></div>{rows}</div>
+      <div class="w-side"><div class="w-lights"><i></i><i></i><i></i><span class="w-ic">{icon('square-pen')}</span></div>{side}</div>
+      <div class="w-list">
+        <div class="w-head"><b class="t-inbox">{e(s['list'])}</b><b class="t-drafts">{e(s['drafts'])}</b>
+          <span class="w-search">{icon('search')}<span data-q></span><i class="caret"></i><span class="w-x">{icon('x')}</span></span>
+          <span class="w-ic w-find">{icon('search')}</span><span class="w-ic">{icon('list-filter')}</span></div>
+        <div class="w-scopes">{scopes}</div>
+        <div class="w-rows w-inbox">{rows}</div>
+        <div class="w-rows w-drafts">{drafts}</div>
+      </div>
       <div class="w-read">
         <div class="w-mail">
+          <div class="w-tools">{tools('archive', 'trash-2', 'folder-input', 'mail', 'printer', 'star')}</div>
           <h4>{e(jane[1])}</h4>
-          <div class="w-meta"><span class="av">JD</span><span><b>{e(jane[0])}</b><small>{e(s['to_me'])} · {e(jane[3])}</small></span></div>
+          <div class="w-meta"><span class="av">J</span><span><b>{e(jane[0])} <small>&lt;{e(s['addr'])}&gt;</small></b><small>{e(s['to_me'])}</small></span><small class="w-date">{e(s['date'])}</small></div>
           <div class="w-body">{mail}</div>
         </div>
         <div class="w-draft">
-          <div class="d-top"><span>{icon('file-text')}{e(s['nav'][2])}</span><img src="{up}img/icon.webp" alt="" width="18" height="18"></div>
-          <div class="d-line"><span>{e(s['to'])}</span><b class="chip">Jane Doe</b></div>
+          <div class="w-tools"><span class="w-ic w-send" data-send>{icon('send')}</span>{tools('calendar-clock', '|', 'paperclip', 'baseline', '|', 'trash-2')}</div>
+          <div class="d-line"><span>{e(s['to'])}</span><b class="chip">Jane Doe{icon('x')}</b><em>{e(s['cc'][0])}</em><em>{e(s['cc'][1])}</em></div>
           <div class="d-subj">{e(s['subj'])}</div>
-          <div class="d-body"><p data-body data-t="{e(s['body'])}"></p><p class="d-sig">{e(s['sig'])}</p></div>
+          <div class="d-fmt"><span>{e(s['font'][0])}{icon('chevron')}</span><span>{e(s['font'][1])}{icon('chevron')}</span><i class="sep"></i><b>B</b><i>I</i><u>U</u><s>S</s></div>
+          <div class="d-body"><p>{e(s['body'])}</p><p>{e(s['sig'])}</p></div>
           <div class="d-att">{icon('paperclip')}<b>{e(s['file'])}</b><small>{e(s['size'])}</small></div>
-          <div class="d-checks">{checks}</div>
-          <div class="d-foot"><span class="d-sent">{icon('check-plain')}{e(s['sent_line'])}</span><span class="d-send" data-send>{icon('send')}{e(s['send'])}</span></div>
         </div>
+        <div class="w-empty">{icon('mail-open')}<span>{e(s['no_open'])}</span></div>
       </div>
-      <div class="w-toast">{icon('check-plain')}{e(s['sent'])}</div>
+      <div class="w-toast"><span>{e(s['ready_toast'])}</span><b>{e(s['open'])}</b></div>
     </div>
     <div class="agent">
-      <div class="a-bar"><i></i><i></i><i></i><span>{e(s['agent'])}</span></div>
+      <div class="a-bar"><i></i><i></i><i></i><span>{e(s['agent'])}</span><button type="button" class="a-again" data-again>{icon('refresh-cw')}{e(s['again'])}</button></div>
       <div class="a-log" data-log
         data-ask="{e(s['ask'])}" data-found="{e(s['found'])}" data-ok="{e(s['ok'])}" data-ready="{e(s['ready'])}"
-        data-kept="{e(s['kept'])}" data-said="{e(s['said'])}" data-query="{e(s['query'])}"></div>
-      <div class="a-ask" data-choice><button type="button" class="a-yes" data-yes>{e(s['yes'])}<i></i></button><button type="button" class="a-no" data-no>{e(s['no'])}</button></div>
-      <button type="button" class="a-again" data-again>{icon('refresh-cw')}{e(s['again'])}</button>
+        data-kept="{e(s['kept'])}" data-done="{e(s['done'])}" data-query="{e(s['query'])}" data-tools="{e('|'.join(s['tools']))}"></div>
+      <div class="a-foot">
+        <div class="a-ask" data-choice><b>{icon('send')}{e(s['ask_h'])}</b><span><button type="button" class="a-no" data-no>{e(s['no'])}</button><button type="button" class="a-yes" data-yes>{e(s['yes'])}<i></i></button></span></div>
+        <div class="a-input"><span data-typing></span><i class="caret"></i><em>{e(s['placeholder'])}</em><span class="a-go" data-go>{icon('arrow-up')}</span></div>
+      </div>
+      <template data-icons>{icon('search')}{icon('file-text')}{icon('shield-check')}{icon('send')}{icon('check-plain')}</template>
     </div>
     <svg class="trail" aria-hidden="true"><path d=""/></svg>
     {plane('flyer')}
@@ -471,7 +506,7 @@ def page(L):
     <div class="pill">{glint('g')}{'<b></b>'.join(e(x) for x in L['pill'])}</div>
     <h1>{L['h1'][:-1]}<span class="stop">{L['h1'][-1]}</span></h1>
     <p class="lead">{e(L['lead'])}</p>
-    <div class="cta">{dl('mac', 'primary')}{dl('win', '')}</div>
+    <div class="cta">{dl('mac', 'primary')}{dl('win', 'primary')}</div>
     <a class="watch" href="#film">{icon('play')}{e(L['watch'])}</a>
   </div>
   <div class="wrap wide">{scene(L, up)}</div>
@@ -566,12 +601,12 @@ def page(L):
 
 <section class="finale"><div class="wrap">
   <div class="sky reveal">
-    <svg class="sky-trail" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 360 C 260 380, 420 140, 700 170 S 1080 40, 1240 20"/></svg>
+    <svg class="sky-trail" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 110 C 240 30, 520 120, 800 70 S 1060 30, 1120 60"/></svg>
     {plane('sky-plane')}
     {glint('g g1')}{glint('g g2')}{glint('g g3')}
     <h2>{L['e_h2'][:-1]}<span class="stop">{L['e_h2'][-1]}</span></h2>
     <p class="sub">{e(L['e_sub'])}</p>
-    <div class="cta">{dl('mac', 'primary')}{dl('win', '')}</div>
+    <div class="cta">{dl('mac', 'primary')}{dl('win', 'primary')}</div>
     <div class="insts">{install}</div>
   </div>
 </div></section>
@@ -835,7 +870,7 @@ def guide(G):
   <div class="kicker">{e(G['kick'])}</div>
   <h1>{e(G['h1'])}</h1>
   <p class="lead">{e(G['lead'])}</p>
-  <div class="cta">{dl('mac', 'primary')}{dl('win', '')}</div>
+  <div class="cta">{dl('mac', 'primary')}{dl('win', 'primary')}</div>
 {body}
   <h2>{e(G['q_h'])}</h2>
   <div class="faq">
@@ -846,7 +881,7 @@ def guide(G):
 <div class="end"><div class="wrap">
   <img src="{up}img/icon.webp" alt="" width="72" height="72" loading="lazy">
   <h2 style="margin:0 auto">{e(G['cta_h'])}</h2>
-  <div class="cta" style="animation:none">{dl('mac', 'primary')}{dl('win', '')}</div>
+  <div class="cta" style="animation:none">{dl('mac', 'primary')}{dl('win', 'primary')}</div>
 </div></div>
 </main>
 

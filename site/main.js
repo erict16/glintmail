@@ -14,7 +14,7 @@
   if (/Windows/i.test(navigator.userAgent)) {
     $$(".cta").forEach((cta) => {
       const [mac, w] = [$("[data-os=mac]", cta), $("[data-os=win]", cta)];
-      if (mac && w) { mac.classList.remove("primary"); w.classList.add("primary"); cta.prepend(w); }
+      if (mac && w) cta.prepend(w);
     });
   }
 
@@ -56,15 +56,16 @@
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
   $$(".reveal").forEach((n) => io.observe(n));
 
-  // ---- the hero scene
+  // ---- the hero scene: a chat with the agent beside a Glintmail window
   const sc = $("[data-scene]");
   if (sc) {
-    const log = $("[data-log]", sc), d = log.dataset;
-    const q = $("[data-q]", sc), body = $("[data-body]", sc), pills = $$(".pill-ok", sc);
-    const drafts = $('[data-box="drafts"]', sc), sent = $('[data-box="sent"]', sc);
+    const log = $("[data-log]", sc), d = log.dataset, tools = d.tools.split("|");
+    const [icSearch, icDraft, icCheck, icSend, icOk] = [...$("template[data-icons]", sc).content.children];
+    const q = $("[data-q]", sc), typing = $("[data-typing]", sc);
+    const inbox = $('[data-box="inbox"]', sc), drafts = $('[data-box="drafts"]', sc), sent = $('[data-box="sent"]', sc);
     const send = $("[data-send]", sc), trail = $(".trail", sc), tpath = $(".trail path", sc), flyer = $(".flyer", sc);
     const yes = $("[data-yes]", sc), no = $("[data-no]", sc), again = $("[data-again]", sc);
-    const WAIT = 3200;
+    const WAIT = 3600;
     sc.style.setProperty("--wait", WAIT + "ms");
     let run = 0, vis = false, playing = false;
     class Stop extends Error {}
@@ -80,38 +81,43 @@
     const typeIn = async (my, el, text, gap) => {
       for (let i = 1; i <= text.length; i++) { el.textContent = text.slice(0, i); await step(my, gap); }
     };
-    const cmd = async (my, text, gap = 12) => {
-      const m = add("cmd");
-      const p = document.createElement("span"); p.className = "p"; p.textContent = "$";
-      const t = document.createElement("span");
-      m.append(p, t);
-      if (still) t.textContent = text; else await typeIn(my, t, text, gap);
+    // one step of the agent's work: what it did in words, the command under it, a spinner until it is done
+    const tool = (ic, label, cmd) => {
+      const m = add("tool run");
+      const i = document.createElement("span"); i.className = "t-ic"; i.append(ic.cloneNode(true));
+      const t = document.createElement("span"); t.className = "t-txt";
+      const b = document.createElement("b"); b.textContent = label;
+      const c = document.createElement("code"); c.textContent = cmd;
+      t.append(b, c);
+      m.append(i, t);
       return m;
     };
-    const out = (m, text, ok) => {
+    const done = (m, text, ok) => {
+      m.classList.remove("run");
       const o = document.createElement("span");
-      o.className = "out" + (ok ? " ok" : "");
-      o.textContent = text;
+      o.className = "t-out" + (ok ? " ok" : "");
+      if (ok) o.append(icOk.cloneNode(true));
+      o.append(text);
       m.append(o);
     };
     const reset = () => {
       sc.className = "scene";
       log.textContent = "";
       q.textContent = "";
-      body.textContent = "";
-      body.classList.remove("typing");
-      pills.forEach((p) => p.classList.remove("in"));
+      typing.textContent = "";
+      inbox.classList.add("on");
+      drafts.classList.remove("on");
+      sent.classList.remove("land");
       $("b", drafts).textContent = "1";
-      $("b", sent).textContent = "";
       tpath.setAttribute("d", "");
       tpath.style.opacity = "0";
       flyer.style.opacity = "0";
     };
     const choice = (my) => new Promise((res) => {
-      const done = (v) => { clearTimeout(t); yes.onclick = no.onclick = null; res(v); };
-      const t = setTimeout(() => done(my === run), WAIT);
-      yes.onclick = () => done(true);
-      no.onclick = () => done(false);
+      const fin = (v) => { clearTimeout(t); yes.onclick = no.onclick = null; res(v); };
+      const t = setTimeout(() => fin(my === run), WAIT);
+      yes.onclick = () => fin(true);
+      no.onclick = () => fin(false);
     });
     // the paper plane leaves the Send button on a curve and flies off the top right, drawing its dotted trail
     const fly = (my) => new Promise((res) => {
@@ -119,9 +125,10 @@
       const W = box.width, H = box.height;
       trail.setAttribute("viewBox", `0 0 ${W} ${H}`);
       const p0 = [b.left - box.left + b.width / 2, b.top - box.top + b.height / 2];
-      const p3 = [W + 60, -90];
-      const p1 = [p0[0] + 40, p0[1] + 120];
-      const p2 = [p3[0] - 260, p3[1] + 380];
+      const t = sent.getBoundingClientRect(), home = t.width > 0;
+      const p3 = home ? [t.left - box.left + 30, t.top - box.top + t.height / 2] : [W + 60, -90];
+      const p1 = home ? [p0[0] - 40, p0[1] - 150] : [p0[0] + 40, p0[1] + 120];
+      const p2 = home ? [p3[0] + 160, p3[1] - 200] : [p3[0] - 260, p3[1] + 380];
       const at = (t) => [0, 1].map((k) => (1 - t) ** 3 * p0[k] + 3 * (1 - t) ** 2 * t * p1[k] + 3 * (1 - t) * t ** 2 * p2[k] + t ** 3 * p3[k]);
       const NOSE = -36.7;     // the plane's nose points up and to the right in its drawing
       const t0 = performance.now(), dur = 1250;
@@ -132,7 +139,7 @@
         const raw = Math.min(1, (now - t0) / dur), t = raw * raw * (1.6 - 0.6 * raw);
         const [x, y] = at(t), [x2, y2] = at(Math.min(1, t + 0.01));
         const ang = Math.atan2(y2 - y, x2 - x) * 180 / Math.PI - NOSE;
-        const s = 1 + Math.sin(raw * Math.PI) * 0.25;
+        const s = (1 + Math.sin(raw * Math.PI) * 0.35) * (home ? 1 - raw * 0.55 : 1);
         flyer.style.transform = `translate(${x - 23}px, ${y - 23}px) rotate(${ang}deg) scale(${s})`;
         let dpath = `M${p0[0]} ${p0[1]}`;
         for (let i = 1; i <= 40; i++) { const [px, py] = at((t * i) / 40); dpath += ` L${px.toFixed(1)} ${py.toFixed(1)}`; }
@@ -142,77 +149,90 @@
       };
       requestAnimationFrame(frame);
     });
-    const finale = () => {
-      sc.classList.add("drafting", "signed", "attached", "sent", "found", "ended");
-      body.textContent = body.dataset.t;
-      pills.forEach((p) => p.classList.add("in"));
-      $("b", sent).textContent = "1";
-    };
+    const CMDS = [`glintmail search "${d.query}" --json`, "glintmail draft --reply inbox:312 --attach Quote.pdf",
+      "glintmail check drafts:14 --reply", "glintmail send drafts:14 --yes"];
     const play = async () => {
       const my = ++run;
       playing = true;
       reset();
-      if (still) {
+      if (still) {     // no motion: the finished conversation, and the mail in Sent
         add("you", d.ask);
-        for (const c of [`glintmail search "${d.query}"`, "glintmail draft --reply inbox:312 --attach Quote.pdf",
-          "glintmail check drafts:14 --reply"]) await cmd(my, c);
-        add("bot", d.ready); add("you", d.said); await cmd(my, "glintmail send drafts:14 --yes");
-        finale();
+        done(tool(icSearch, tools[0], CMDS[0]), d.found);
+        done(tool(icDraft, tools[1], CMDS[1]), "drafts:14");
+        done(tool(icCheck, tools[2], CMDS[2]), d.ok, true);
+        add("bot", d.ready);
+        done(tool(icSend, tools[3], CMDS[3]), "Jane Doe", true);
+        add("bot", d.done);
+        sc.classList.add("in-drafts", "drafting", "sent", "ended");
+        inbox.classList.remove("on");
+        drafts.classList.add("on");
         playing = false;
         return;
       }
       try {
+        await step(my, 600);
+        sc.classList.add("typing");
+        await typeIn(my, typing, d.ask, 32);
+        await step(my, 250);
+        sc.classList.add("go");
+        await step(my, 140);
+        sc.classList.remove("typing", "go");
+        typing.textContent = "";
+        add("you", d.ask);
         await step(my, 500);
-        await typeIn(my, add("you"), d.ask, 26);
-        await step(my, 350);
-        sc.classList.add("searching");
-        const c1 = cmd(my, `glintmail search "${d.query}" --json`);
+        const t1 = tool(icSearch, tools[0], CMDS[0]);
+        sc.classList.add("searching", "typing-q");
         await typeIn(my, q, d.query, 55);
-        out(await c1, d.found);
+        sc.classList.remove("typing-q");
+        await step(my, 200);
+        done(t1, d.found);
         sc.classList.add("found");
         await step(my, 900);
-        await cmd(my, "glintmail draft --reply inbox:312 --attach Quote.pdf");
-        sc.classList.remove("searching");
-        sc.classList.add("drafting");
+        // the draft lands in Drafts; the app says so, with Open (the real "Draft ready" notice)
+        const t2 = tool(icDraft, tools[1], CMDS[1]);
+        await step(my, 800);
+        done(t2, "drafts:14");
         count(drafts, "2");
+        sc.classList.add("toast");
+        await step(my, 1300);
+        sc.classList.add("opening");
+        await step(my, 260);
+        sc.classList.remove("toast", "opening", "searching", "found");
+        inbox.classList.remove("on");
+        drafts.classList.add("on");
+        sc.classList.add("in-drafts", "drafting");
+        await step(my, 1200);
+        const t3 = tool(icCheck, tools[2], CMDS[2]);
+        await step(my, 800);
+        done(t3, d.ok, true);
         await step(my, 450);
-        body.classList.add("typing");
-        await typeIn(my, body, body.dataset.t, zh ? 34 : 14);
-        body.classList.remove("typing");
-        sc.classList.add("signed");
-        await step(my, 220);
-        sc.classList.add("attached");
-        await step(my, 650);
-        const c3 = await cmd(my, "glintmail check drafts:14 --reply");
-        for (const p of pills) { await step(my, 150); p.classList.add("in"); }
-        out(c3, d.ok, true);
-        await step(my, 500);
         add("bot", d.ready);
+        await step(my, 500);
         sc.classList.add("asking");
         const go = await choice(my);
         sc.classList.remove("asking");
         if (my !== run) return;
         if (!go) {
-          add("you", no.textContent);
-          await step(my, 400);
+          await step(my, 250);
           add("bot", d.kept);
         } else {
-          add("you", d.said);
-          await step(my, 300);
-          await cmd(my, "glintmail send drafts:14 --yes");
+          await step(my, 250);
+          const t4 = tool(icSend, tools[3], CMDS[3]);
           sc.classList.add("pressed");
-          await step(my, 160);
+          await step(my, 180);
           sc.classList.remove("pressed");
           await fly(my);
-          sc.classList.add("sent", "toast");
+          sent.classList.add("land");
+          sc.classList.add("sent");
           count(drafts, "1");
-          count(sent, "1");
-          await step(my, 2600);
-          sc.classList.remove("toast");
+          done(t4, "Jane Doe", true);
+          await step(my, 400);
+          add("bot", d.done);
+          await step(my, 1200);
         }
         sc.classList.add("ended");
         playing = false;
-        await step(my, 6000);
+        await step(my, 7000);
         if (vis) play();
       } catch (err) {
         if (!(err instanceof Stop)) throw err;
@@ -384,7 +404,14 @@
   // ---- install commands copy with one click
   $$("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
     const label = $("span", b), was = label.textContent;
-    try { await navigator.clipboard.writeText(b.dataset.copy); } catch { return; }
+    try { await navigator.clipboard.writeText(b.dataset.copy); } catch {
+      // no clipboard here: the command is selected, ready to copy by hand
+      const code = b.parentElement.querySelector("code"), r = document.createRange();
+      r.selectNodeContents(code);
+      getSelection().removeAllRanges();
+      getSelection().addRange(r);
+      return;
+    }
     label.textContent = b.dataset.done;
     setTimeout(() => { label.textContent = was; }, 1600);
   }));

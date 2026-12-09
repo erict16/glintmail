@@ -130,6 +130,20 @@ class SetupEntry(unittest.TestCase):
                 A.win_setup_entry(exe="x", version="1.0")
 
 
+class AppExe(unittest.TestCase):
+    """The setup entry and the shortcuts name Glintmail.exe, also when glintmail-cli.exe opened the window."""
+
+    def test_the_window_exe_beside_the_cli(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        cli, gui = os.path.join(d, "glintmail-cli.exe"), os.path.join(d, A.APP_NAME + ".exe")
+        open(cli, "w").close()
+        with mock.patch.object(A.sys, "executable", cli):
+            self.assertEqual(A.win_app_exe(), cli)          # no window exe beside it: itself
+            open(gui, "w").close()
+            self.assertEqual(A.win_app_exe(), gui)
+
+
 class EmptyFolderSpinner(unittest.TestCase):
     """#187: the spinner shows only with "Getting your mail…", and only while a sync can bring mail here."""
 
