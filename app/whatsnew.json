@@ -1,57 +1,17 @@
 {
-  "version": "0.16.2",
+  "version": "0.16.3",
   "sections": [
     {
       "items": [
         {
-          "en": "A brighter app icon: a lighter envelope and a warmer star.",
-          "zh-Hans": "应用图标更亮了：信封更通透，星星更暖。",
-          "zh-Hant": "應用程式圖示更亮了：信封更通透，星星更暖。",
-          "ja": "アプリのアイコンが明るくなりました。封筒はより透明感があり、星はより暖かい色です。",
-          "ko": "앱 아이콘이 더 밝아졌습니다. 봉투는 더 투명하고 별은 더 따뜻한 색입니다.",
-          "es": "Un icono más luminoso: un sobre más claro y una estrella más cálida.",
-          "fr": "Une icône plus lumineuse : une enveloppe plus claire et une étoile plus chaude.",
-          "de": "Ein helleres App-Symbol: ein hellerer Umschlag und ein wärmerer Stern."
-        },
-        {
-          "en": "When no mail is open, the reading pane shows an envelope and \"No mail selected\", like an empty folder does.",
-          "zh-Hans": "没有打开邮件时，右边显示一个信封和“没有选中的邮件”，和空文件夹的样子一样。",
-          "zh-Hant": "沒有開啟郵件時，右邊顯示一個信封和「沒有選取的郵件」，和空資料夾的樣子一樣。",
-          "ja": "メールを開いていないとき、右側に封筒と「メールが選択されていません」が表示されます。空のフォルダと同じ見た目です。",
-          "ko": "메일을 열지 않았을 때 오른쪽에 봉투와 \"선택한 메일이 없습니다\"가 표시됩니다. 빈 폴더와 같은 모양입니다.",
-          "es": "Sin ningún correo abierto, el panel de lectura muestra un sobre y «Ningún correo seleccionado», como una carpeta vacía.",
-          "fr": "Quand aucun message n’est ouvert, le volet de lecture affiche une enveloppe et « Aucun message sélectionné », comme un dossier vide.",
-          "de": "Ist keine E-Mail geöffnet, zeigt der Lesebereich einen Umschlag und „Keine E-Mail ausgewählt“, wie ein leerer Ordner."
-        },
-        {
-          "en": "The spinner next to \"No mail here\" no longer keeps turning. It shows only while a folder is being fetched for the first time.",
-          "zh-Hans": "“这里没有邮件”旁边的转圈不会一直转了，只在第一次拉取这个文件夹时出现。",
-          "zh-Hant": "「這裡沒有郵件」旁邊的轉圈不會一直轉了，只在第一次擷取這個資料夾時出現。",
-          "ja": "「メールはありません」の横のくるくるが回り続けなくなりました。フォルダを初めて取得するときだけ表示されます。",
-          "ko": "\"메일이 없습니다\" 옆의 로딩 표시가 계속 돌지 않습니다. 폴더를 처음 가져올 때만 나타납니다.",
-          "es": "El indicador junto a «No hay correos aquí» ya no gira sin parar. Solo aparece mientras una carpeta se descarga por primera vez.",
-          "fr": "Le petit rond à côté de « Aucun message ici » ne tourne plus sans fin. Il n’apparaît que pendant le premier chargement d’un dossier.",
-          "de": "Das Drehsymbol neben „Keine E-Mails“ dreht sich nicht mehr endlos. Es erscheint nur, während ein Ordner zum ersten Mal geladen wird."
-        },
-        {
-          "en": "On Windows, the minimize, maximize and close buttons sit in the toolbar's row and look like the rest of the app.",
-          "zh-Hans": "Windows 上，最小化、最大化和关闭按钮放进了工具栏那一行，和应用其他地方一个样子。",
-          "zh-Hant": "Windows 上，最小化、最大化和關閉按鈕放進了工具列那一行，和應用程式其他地方一個樣子。",
-          "ja": "Windows で、最小化・最大化・閉じるボタンがツールバーの行に入り、アプリのほかの部分と同じ見た目になりました。",
-          "ko": "Windows에서 최소화, 최대화, 닫기 버튼이 도구 모음 줄에 들어가 앱의 다른 부분과 같은 모양이 되었습니다.",
-          "es": "En Windows, los botones de minimizar, maximizar y cerrar están en la fila de la barra de herramientas y se ven como el resto de la app.",
-          "fr": "Sous Windows, les boutons réduire, agrandir et fermer sont dans la rangée de la barre d’outils et ont l’allure du reste de l’app.",
-          "de": "Unter Windows sitzen Minimieren, Maximieren und Schließen in der Zeile der Symbolleiste und sehen aus wie der Rest der App."
-        },
-        {
-          "en": "On Windows, notices and Settings > Apps now say Glintmail with the right version, and a pinned taskbar icon stays one button with the window.",
-          "zh-Hans": "Windows 上，通知和“设置 > 应用”里显示的是 Glintmail 和正确的版本号；固定在任务栏的图标和窗口还是同一个按钮。",
-          "zh-Hant": "Windows 上，通知和「設定 > 應用程式」裡顯示的是 Glintmail 和正確的版本號；釘選在工作列的圖示和視窗還是同一個按鈕。",
-          "ja": "Windows で、通知と「設定 > アプリ」に Glintmail と正しいバージョンが表示されます。タスクバーにピン留めしたアイコンはウィンドウと同じボタンのままです。",
-          "ko": "Windows에서 알림과 \"설정 > 앱\"에 Glintmail과 올바른 버전이 표시됩니다. 작업 표시줄에 고정한 아이콘은 창과 같은 버튼으로 유지됩니다.",
-          "es": "En Windows, los avisos y Configuración > Aplicaciones muestran Glintmail con la versión correcta, y el icono anclado a la barra de tareas sigue siendo un solo botón con la ventana.",
-          "fr": "Sous Windows, les notifications et Paramètres > Applications indiquent Glintmail avec la bonne version, et l’icône épinglée à la barre des tâches reste un seul bouton avec la fenêtre.",
-          "de": "Unter Windows zeigen Mitteilungen und Einstellungen > Apps Glintmail mit der richtigen Version, und ein angeheftetes Taskleisten-Symbol bleibt eine Schaltfläche mit dem Fenster."
+          "en": "The download page lists only Glintmail's own files. The copies under the old Ragdoll Mail name are gone.",
+          "zh-Hans": "下载页只列出 Glintmail 自己的安装包，旧名字 Ragdoll Mail 的那两份去掉了。",
+          "zh-Hant": "下載頁只列出 Glintmail 自己的安裝包，舊名字 Ragdoll Mail 的那兩份拿掉了。",
+          "ja": "ダウンロードページには Glintmail のファイルだけが並びます。旧名 Ragdoll Mail のコピーはなくなりました。",
+          "ko": "다운로드 페이지에는 Glintmail 파일만 나옵니다. 예전 이름 Ragdoll Mail로 된 사본은 없어졌습니다.",
+          "es": "La página de descargas muestra solo los archivos de Glintmail. Las copias con el antiguo nombre Ragdoll Mail ya no están.",
+          "fr": "La page de téléchargement ne propose plus que les fichiers de Glintmail. Les copies sous l’ancien nom Ragdoll Mail ont disparu.",
+          "de": "Die Download-Seite zeigt nur noch die Dateien von Glintmail. Die Kopien unter dem alten Namen Ragdoll Mail sind weg."
         }
       ]
     }

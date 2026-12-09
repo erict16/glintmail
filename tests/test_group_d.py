@@ -1,5 +1,5 @@
 """Offline tests of sync, connections, errors, settings and prefs (0.11 group D)."""
-import contextlib, imaplib, io, json, os, socket, sys, threading, time, unittest, unittest.mock
+import contextlib, imaplib, json, os, socket, sys, threading, time, unittest, unittest.mock
 
 sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))

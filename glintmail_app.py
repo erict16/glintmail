@@ -319,8 +319,8 @@ open "$app"
 """
 
 
-# Ragdoll Mail 0.15.0 updates itself from ragdoll-mail-mac.dmg, which holds Glintmail under the old folder name
-# "Ragdoll Mail.app" (the build makes it). Once Glintmail has quit, that folder takes the new name.
+# Ragdoll Mail 0.15.0 updated itself to 0.16.0-0.16.2 from ragdoll-mail-mac.dmg, which put Glintmail in under the old
+# folder name "Ragdoll Mail.app". Once Glintmail has quit, that folder takes the new name.
 LEGACY_APP = "Ragdoll Mail.app"
 MAC_RENAME = r"""
 i=0
