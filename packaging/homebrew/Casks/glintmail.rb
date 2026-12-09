@@ -2,8 +2,8 @@
 #   brew install --cask erict16/tap/glintmail
 # packaging/bump.py fills in version and sha256 from a release.
 cask "glintmail" do
-  version "0.16.1"
-  sha256 "8d5147226479fc1dbd550104577db96fabb56b3ac828ad2f9ce0cc11ccef91af"
+  version "0.16.3"
+  sha256 "2c587dea4fb6a741252e880b18fd20d0954ff89e2c76d06df849ebe5f8232006"
 
   url "https://github.com/erict16/glintmail/releases/download/v#{version}/glintmail-mac.dmg"
   name "Glintmail"
