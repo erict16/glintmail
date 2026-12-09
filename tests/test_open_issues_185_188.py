@@ -187,15 +187,14 @@ def pad(body):
 class EmptyPane(unittest.TestCase):
     """#188: the empty reading pane shows the Lucide mail icon on the line of the list's empty icon."""
 
-    def test_the_apps_paper_plane(self):
-        """Eric, 9th Dec 2026: the plane cut out of the plane icon, faint, in place of the Lucide envelope."""
+    def test_the_lucide_mail_icon(self):
+        """Eric, 9th Dec 2026: back to an open-source line icon, with one line of words, like the list's "No mail here"."""
         js = read("app", "app.js")
         self.assertNotIn("EMPTY_MARK", js)
-        self.assertIn('<div class="pane-empty">${EMPTY_PLANE}<span class="ghost" aria-hidden="true">&nbsp;</span></div>', js)
-        plane = js[js.index("const EMPTY_PLANE"):js.index("function showEmpty()")]
-        self.assertIn('class="i big plane"', plane)          # the list's big icon box: same size and faintness
-        self.assertIn('fill="currentColor"', plane)
-        self.assertNotRegex(plane, r"#[0-9a-fA-F]{3,6}\b")    # no colour of its own: it follows the theme
+        self.assertNotIn("EMPTY_PLANE", js)
+        self.assertIn('<div class="pane-empty">${icon("mail-open", "big")}<span>${esc(t("no_open"))}</span></div>', js)
+        i18n = read("app", "i18n.js")
+        self.assertEqual(i18n.count("no_open:"), i18n.count("no_mail:"))   # every language has the words
         self.assertNotIn("empty-mark", read("app", "style.css"))
 
     def test_same_size_and_colour(self):
@@ -204,7 +203,7 @@ class EmptyPane(unittest.TestCase):
         for k in ("color: var(--text-3)", "gap: 10px", "flex-direction: column", "min-height: 100%", "box-sizing: border-box"):
             self.assertIn(k, r[".pane-empty"])
             self.assertIn(k, r[".rows-empty"])
-        self.assertIn("visibility: hidden", r[".pane-empty .ghost"])
+        self.assertIn("text-align: center", r[".pane-empty"])
 
     def test_same_line(self):
         """Both columns start under a header of one height; the pane's padding is the list's and its empty block's

@@ -2053,15 +2053,12 @@ function goBack() {
   else { S.sel = null; syncSel(); showEmpty(); $("#rows").focus({ preventScroll: true }); }
 }
 
-// the empty reading pane: the paper plane of the app's plane icon, cut out of its tile and faint (#188). The wings
-// are lighter than the fold under them, as in the icon; currentColor, so it follows light and dark
-const EMPTY_PLANE = `<span class="i big plane"><svg xmlns="http://www.w3.org/2000/svg" viewBox="105 113 800 800" fill="currentColor" aria-hidden="true">` +
-  `<path d="M128 497L882 232L712 800L490 684L386 770L320 582Z" stroke="currentColor" stroke-width="28" stroke-linejoin="round" opacity=".7"/>` +
-  `<path d="M320 582L872 238L430 625L386 770Z"/><path d="M430 625L490 684L386 770Z" opacity=".75"/></svg></span>`;
+// the empty reading pane: drawn like the list's "No mail here", an open-source line icon over one line of words,
+// both on the lines of the list's (#188)
 function showEmpty() {
   S.thread = null; S.focus = null; S.sched = null; S.multi.clear();
   threadSeq++; schedSeq++;            // a mail or a scheduled one still on its way stays out of the empty pane
-  $("#pane").innerHTML = `<div class="pane-empty">${EMPTY_PLANE}<span class="ghost" aria-hidden="true">&nbsp;</span></div>`;
+  $("#pane").innerHTML = `<div class="pane-empty">${icon("mail-open", "big")}<span>${esc(t("no_open"))}</span></div>`;
   renderToolbar();
 }
 
