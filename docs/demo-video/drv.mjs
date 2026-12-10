@@ -5,7 +5,10 @@ import { writeFileSync, mkdirSync } from "node:fs";
 const CH = process.env.CHROME || (process.platform === "win32"
   ? `${process.env.LOCALAPPDATA}/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-win64/chrome-headless-shell.exe`
   : `${process.env.HOME}/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell`);
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// SLOW=4 records in slow motion: the page's animations and every wait run 4 times slower, and the times written
+// (frames, mouse, marks) are divided back. Headless Chromium sends only a few frames a second, so this is what makes the film smooth.
+export const SLOW = +(process.env.SLOW || 1);
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
 // a value written into page code as a JS literal: JSON, with the characters that could end a script or a line escaped
 const ESC = String.fromCharCode(92) + "u";
 const UNSAFE = new RegExp("[<>/" + String.fromCharCode(0x2028, 0x2029) + "]", "g");
@@ -40,6 +43,7 @@ export async function launch({ width = 1280, height = 800, dpr = 2, theme = "lig
     return r.result?.result?.value;
   };
   await send("Page.enable");
+  if (SLOW > 1) { await send("Animation.enable"); await send("Animation.setPlaybackRate", { playbackRate: 1 / SLOW }); }
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: dpr, mobile: false });
   if (theme) await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
   if (lang) {
@@ -49,7 +53,7 @@ export async function launch({ width = 1280, height = 800, dpr = 2, theme = "lig
   }
   if (transparent)await send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
   const D = { send, js, kill, handlers, width, height, dpr, mouse: { x: width * 0.62, y: height * 0.7 }, mlog: [], clicks: [], marks: [], t0: null };
-  D.now = () => (D.t0 == null ? 0 : (performance.now() - D.t0) / 1000);
+  D.now = () => (D.t0 == null ? 0 : (performance.now() - D.t0) / 1000 / SLOW);
   D.mark = (name) => { D.marks.push([name, D.now()]); };
   D.goto = async (url, wait = 2500) => { await send("Page.navigate", { url }); await sleep(wait); };
   D.shot = async (out, clip, omitBackground) => {
@@ -82,18 +86,30 @@ export async function launch({ width = 1280, height = 800, dpr = 2, theme = "lig
     await send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: vk, modifiers: mods });
   };
   // screencast: every frame saved with its time
+  // the screencast sometimes sends nothing for seconds (a mail that opened never reaches the film): when it has been
+  // quiet for 0.4 s, a screenshot fills in
   D.record = async (dir) => {
-    mkdirSync(dir, { recursive: true }); D.frames = []; let n = 0;
+    mkdirSync(dir, { recursive: true }); D.frames = []; let n = 0, last = performance.now(), busy = false;
+    const keep = (data, t) => {
+      const f = `${dir}/f${String(n++).padStart(5, "0")}.jpg`;
+      writeFileSync(f, Buffer.from(data, "base64"));
+      D.frames.push([t, f]); last = performance.now();
+    };
     handlers.set("Page.screencastFrame", async (p) => {
       send("Page.screencastFrameAck", { sessionId: p.sessionId });
       if (D.t0 == null) return;
-      const f = `${dir}/f${String(n++).padStart(5, "0")}.jpg`;
-      writeFileSync(f, Buffer.from(p.data, "base64"));
-      D.frames.push([D.now(), f]);
+      keep(p.data, D.now());
     });
     D.t0 = performance.now();
     await send("Page.startScreencast", { format: "jpeg", quality: 96, maxWidth: width * dpr, maxHeight: height * dpr, everyNthFrame: 1 });
+    D.filler = setInterval(async () => {
+      if (busy || performance.now() - last < 400) return;
+      busy = true;
+      const t = D.now(), r = await send("Page.captureScreenshot", { format: "jpeg", quality: 96 });
+      if (r.result?.data) keep(r.result.data, t);
+      busy = false;
+    }, 100);
   };
-  D.stop = async () => { await send("Page.stopScreencast"); };
+  D.stop = async () => { clearInterval(D.filler); await send("Page.stopScreencast"); D.frames.sort((a, b) => a[0] - b[0]); };
   return D;
 }
