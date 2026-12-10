@@ -3333,6 +3333,7 @@ class Backend:
             p = self.change_prefs(a)
         if a.get("icon") in APP_ICONS:
             set_app_icon(a["icon"])
+            mac_bundle_icon_later(a["icon"])      # and after the app has quit (Dock, Finder)
             if sys.platform == "win32":
                 with contextlib.suppress(Exception):
                     win_app_id()
@@ -6825,9 +6826,61 @@ def set_app_icon(name=None):
             # shows that shortcut's icon, not the window's: the shortcuts take the picked icon too ("" is the
             # app file's own, as Setup made them), and the taskbar is made to look again.
             if setup_installed() and win_shortcut_icons("" if name == "default" else f):
+                win_shell_icons_changed()
                 win_taskbar_refresh(WINDOW.hwnd)
     except Exception:       # noqa: BLE001 - the icon stays as it was
         traceback.print_exc(file=sys.stderr)
+
+
+def mac_bundle_icon(name, only_if_needed=False, bundle=None):
+    """The picked icon on the .app itself (Finder's own custom icon, the file "Icon\\r" in the bundle), so the
+    Dock, Finder and Launchpad keep it once the app has quit: setApplicationIconImage lasts only while it runs.
+    "default" takes the custom icon away. Not on the disk image, a copy macOS moved aside, or a bundle this user
+    may not change. only_if_needed (at start): only when the bundle does not show it yet, as after an update
+    put a new bundle in place. The signature stays valid: codesign leaves the bundle's top folder alone.
+    True when it changed the bundle."""
+    if sys.platform != "darwin":
+        return False
+    b = bundle or (R.mac_bundle() if FROZEN else None)
+    if not b or b.startswith("/Volumes/") or "/AppTranslocation/" in b:
+        return False
+    b = os.path.realpath(b)
+    if not os.access(b, os.W_OK):
+        return False
+    name = name if name in APP_ICONS else "default"
+    custom = os.path.exists(os.path.join(b, "Icon\r"))
+    if only_if_needed and custom == (name != "default"):
+        return False
+    f = os.path.join(STATIC, APP_ICONS[name][1])
+    if name != "default" and not os.path.exists(f):
+        return False
+    import AppKit
+    ws = AppKit.NSWorkspace.sharedWorkspace()
+    img = AppKit.NSImage.alloc().initWithContentsOfFile_(f) if name != "default" else None
+    done = bool(ws.setIcon_forFile_options_(img, b, 0))
+    ws.noteFileSystemChanged_(b)        # the Dock and Finder look again
+    return done
+
+
+def mac_bundle_icon_later(name, only_if_needed=False):
+    """mac_bundle_icon on the main thread (AppKit), without waiting; a failure leaves the icon as it was."""
+    if sys.platform != "darwin" or not FROZEN:
+        return
+
+    def run():
+        try:
+            mac_bundle_icon(name, only_if_needed)
+        except Exception:       # noqa: BLE001
+            traceback.print_exc(file=sys.stderr)
+    from PyObjCTools import AppHelper
+    AppHelper.callAfter(run)
+
+
+def win_shell_icons_changed():
+    """Windows keeps the pictures it drew for shortcuts: the taskbar's pinned button and the Start menu showed
+    the old icon again once the window had closed. SHCNE_ASSOCCHANGED makes the shell draw them anew."""
+    import ctypes
+    ctypes.windll.shell32.SHChangeNotify(0x08000000, 0x0000, None, None)    # SHCNE_ASSOCCHANGED, SHCNF_IDLIST
 
 
 def win_guid(s):
@@ -7279,6 +7332,7 @@ def run_window(url, home):
         mac_full_frame_rate()
         w.events.before_show += lambda: mac_titlebar(w)
         w.events.shown += lambda: mac_titlebar(w)
+        w.events.shown += lambda: mac_bundle_icon_later(picked_icon(), only_if_needed=True)   # a new bundle after an update
     elif sys.platform == "win32":
         def shown():
             WINDOW.hwnd = WINDOW.hwnd or win_hwnd(w)

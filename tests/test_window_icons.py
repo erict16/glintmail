@@ -149,6 +149,15 @@ class WindowsTaskbarIcon(unittest.TestCase):
         self.assertEqual(A.win_shortcut_icons("", exe=exe, folders=[tmp]), [ours])     # the app's own icon again
         self.assertEqual(A.win_shortcut_icons("", exe=exe, folders=[tmp]), [])
 
+    def test_the_shell_draws_the_shortcuts_again(self):
+        """After the shortcuts change, the pinned button and the Start menu draw the new icon once the window has
+        closed too: the shell is told its pictures are out of date."""
+        src = read("glintmail_app.py")
+        body = src[src.index("def set_app_icon("):src.index("def mac_bundle_icon(")]
+        self.assertLess(body.index("win_shell_icons_changed()"), body.index("win_taskbar_refresh(WINDOW.hwnd)"))
+        fn = src[src.index("def win_shell_icons_changed("):src.index("def win_guid(")]
+        self.assertIn("SHChangeNotify(0x08000000", fn)
+
     def test_notice_icon_is_a_new_path_for_a_new_picture(self):
         """Windows keeps a notice's picture by its path: each picture gets a path of its own; old copies go."""
         tmp = tempfile.mkdtemp()
@@ -171,6 +180,73 @@ class WindowsTaskbarIcon(unittest.TestCase):
         self.assertEqual(os.listdir(folder), [os.path.basename(values["IconUri"])])
         with open(values["IconUri"], "rb") as f, open(os.path.join(A.STATIC, A.APP_ICON[0]), "rb") as g:
             self.assertEqual(f.read(), g.read())
+
+
+class MacBundleIcon(unittest.TestCase):
+    """The picked icon goes on the .app itself, so the Dock and Finder keep it after the app has quit."""
+
+    def setUp(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        self.app = os.path.join(tmp, "Glintmail.app")
+        os.makedirs(os.path.join(self.app, "Contents", "MacOS"))
+        self.calls = []
+        test = self
+
+        class Workspace:
+            def setIcon_forFile_options_(self, img, path, opts):
+                test.calls.append((img, path))
+                icon = os.path.join(path, "Icon\r")
+                if img is None:
+                    os.path.exists(icon) and os.remove(icon)
+                else:
+                    open(icon, "wb").close()
+                return True
+
+            def noteFileSystemChanged_(self, path):
+                pass
+
+        class Image:
+            @staticmethod
+            def alloc():
+                return Image()
+
+            def initWithContentsOfFile_(self, f):
+                return ("image", os.path.basename(f))
+
+        ws = Workspace()
+        appkit = SimpleNamespace(NSWorkspace=SimpleNamespace(sharedWorkspace=lambda: ws), NSImage=Image)
+        for p in (mock.patch.object(A.sys, "platform", "darwin"), mock.patch.dict(sys.modules, {"AppKit": appkit})):
+            p.start()
+            self.addCleanup(p.stop)
+
+    @unittest.skipIf(sys.platform == "win32", "a file name with a carriage return (Icon\\r) is not allowed on Windows")
+    def test_picked_icon_stays_on_the_bundle(self):
+        self.assertTrue(A.mac_bundle_icon("ginger", bundle=self.app))
+        self.assertEqual(self.calls[-1], (("image", "logo-ginger-mac.png"), os.path.realpath(self.app)))
+        self.assertTrue(os.path.exists(os.path.join(self.app, "Icon\r")))
+        self.assertTrue(A.mac_bundle_icon("default", bundle=self.app))      # the bundle's own icon again
+        self.assertEqual(self.calls[-1][0], None)
+        self.assertFalse(os.path.exists(os.path.join(self.app, "Icon\r")))
+
+    @unittest.skipIf(sys.platform == "win32", "a file name with a carriage return (Icon\\r) is not allowed on Windows")
+    def test_at_start_only_when_the_bundle_lacks_it(self):
+        self.assertFalse(A.mac_bundle_icon("default", only_if_needed=True, bundle=self.app))
+        self.assertTrue(A.mac_bundle_icon("plane", only_if_needed=True, bundle=self.app))   # a new bundle (update)
+        self.assertFalse(A.mac_bundle_icon("plane", only_if_needed=True, bundle=self.app))
+        self.assertTrue(A.mac_bundle_icon("default", only_if_needed=True, bundle=self.app))
+        self.assertEqual(len(self.calls), 2)
+
+    def test_not_on_the_disk_image_or_a_moved_copy(self):
+        for b in ("/Volumes/Glintmail/Glintmail.app", "/private/var/folders/x/AppTranslocation/y/d/Glintmail.app"):
+            self.assertFalse(A.mac_bundle_icon("ginger", bundle=b))
+        self.assertEqual(self.calls, [])
+
+    def test_wired_to_the_pick_and_the_start(self):
+        src = read("glintmail_app.py")
+        prefs = src[src.index("def api_prefs("):src.index("def change_prefs(")]
+        self.assertIn('mac_bundle_icon_later(a["icon"])', prefs)
+        self.assertIn("mac_bundle_icon_later(picked_icon(), only_if_needed=True)", src)
 
 
 class FilterMarks(unittest.TestCase):
