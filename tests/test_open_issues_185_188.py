@@ -201,12 +201,20 @@ def pad(body):
 class EmptyPane(unittest.TestCase):
     """#188: the empty reading pane shows the Lucide mail icon on the line of the list's empty icon."""
 
-    def test_the_lucide_mail_icon(self):
-        """Eric, 9th Dec 2026: back to an open-source line icon, with one line of words, like the list's "No mail here"."""
+    def test_the_welcome(self):
+        """Eric, 9th Dec 2026: no made-up marks. 10th Dec 2026: redesign it, "wow": the app's own icon (the one chosen
+        in Settings) over a glow of the accent, the time and date, the folder's unread as one pill; the words stay for
+        screen readers."""
         js = read("app", "app.js")
         self.assertNotIn("EMPTY_MARK", js)
         self.assertNotIn("EMPTY_PLANE", js)
-        self.assertIn('<div class="pane-empty">${icon("mail-open", "big")}<span>${esc(t("no_open"))}</span></div>', js)
+        self.assertIn('$("#pane").replaceChildren(welcome());', js)
+        w = js[js.index("function welcome()"):]
+        w = w[:w.index("\n}\n")]
+        self.assertIn('src: logoSrc()', w)
+        self.assertIn('el("span", { class: "sr" }, t("no_open"))', w)
+        self.assertIn("if (box.isConnected) paint(); else clearInterval(welcomeTimer);", w)
+        self.assertIn("REDUCED.matches", w)
         i18n = read("app", "i18n.js")
         self.assertEqual(i18n.count("no_open:"), i18n.count("no_mail:"))   # every language has the words
         self.assertNotIn("empty-mark", read("app", "style.css"))

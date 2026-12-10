@@ -309,8 +309,6 @@ class AppServer(unittest.TestCase):
         self.assertEqual(len(news), len(before) + 1)
         x = news[-1]
         self.assertEqual((x["subject"], x["from"]["addr"]), ("Delivery date for order 4502", "sofia.rossi@example.it"))
-        self.assertTrue(x["snippet"].startswith("Hi Alex, Can you confirm"))    # the notice's line of the mail itself
-        self.assertLessEqual(len(x["snippet"]), 120)
         self.assertGreater(x["n"], max([b["n"] for b in before], default=0))
         self.assertIn(x["id"], [r["id"] for r in self.rows("inbox", unread=True)])
         self.assertEqual(self.api("boot")[1]["data"]["news"], news)     # a page opened later does not repeat it

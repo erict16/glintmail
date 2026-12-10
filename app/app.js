@@ -307,37 +307,27 @@ function leave(node, ms = 150) {
   setTimeout(() => node.remove(), ms);
 }
 
-// A pill or a mail notice that closes by itself: its time runs only while somebody can read it. It stops while
-// the pointer is on it, while focus is in it, and while the window is hidden or behind another one; after a stop
-// it keeps at least a second and a half, so it never vanishes the moment the pointer leaves. Its bar drains with it.
+// A pill that closes by itself: its time runs only while somebody can read it. It stops while the pointer is on
+// it, while focus is in it, and while the window is hidden or behind another one; after a stop it keeps at least
+// a second and a half, so it never vanishes the moment the pointer leaves.
 const CLOCKS = new Set();
 const looking = () => document.hasFocus() && !document.hidden;
-function clock(node, ms, done, bar) {
+function clock(node, ms, done) {
   let left = ms, at = 0, id = 0;
   const holds = new Set();
-  const anim = bar && !REDUCED.matches ? bar.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: ms, easing: "linear", fill: "forwards" }) : null;
-  const run = () => { at = performance.now(); clearTimeout(id); id = setTimeout(() => { CLOCKS.delete(c); done(); }, left); anim?.play(); };
+  const run = () => { at = performance.now(); clearTimeout(id); id = setTimeout(() => { CLOCKS.delete(c); done(); }, left); };
   const c = {
     hold(why) {
       if (holds.has(why)) return;
-      if (!holds.size) { clearTimeout(id); left -= performance.now() - at; anim?.pause(); }
+      if (!holds.size) { clearTimeout(id); left -= performance.now() - at; }
       holds.add(why);
     },
     free(why) {
       if (!holds.delete(why) || holds.size) return;
-      if (left < 1500) {
-        // the bar drains what it still shows over the new time, without a jump
-        if (anim) anim.playbackRate = Math.max(0.01, (ms - (anim.currentTime || 0)) / 1500);
-        left = 1500;
-      }
+      left = Math.max(left, 1500);
       run();
     },
-    // the notice took in more mail: its time starts again
-    again(n = ms) {
-      left = n;
-      if (anim) { ms = n; anim.effect.updateTiming({ duration: n }); anim.playbackRate = 1; anim.currentTime = 0; }
-      if (!holds.size) run();
-    },
+    again(n = ms) { left = n; CLOCKS.add(c); if (!holds.size) run(); },
     stop() { clearTimeout(id); CLOCKS.delete(c); },
   };
   node.addEventListener("pointerenter", () => c.hold("hover"));
@@ -345,7 +335,7 @@ function clock(node, ms, done, bar) {
   node.addEventListener("focusin", () => c.hold("focus"));
   node.addEventListener("focusout", (e) => { if (!node.contains(e.relatedTarget)) c.free("focus"); });
   CLOCKS.add(c);
-  if (looking()) run(); else { holds.add("away"); anim?.pause(); }
+  if (looking()) run(); else holds.add("away");
   return c;
 }
 const awayAll = () => { for (const c of CLOCKS) if (looking()) c.free("away"); else c.hold("away"); };
@@ -353,8 +343,7 @@ addEventListener("blur", awayAll);
 addEventListener("focus", awayAll);
 document.addEventListener("visibilitychange", awayAll);
 
-// The pills and the mail notice move as one: when one comes or goes the others glide to their new places (FLIP),
-// so nothing jumps.
+// When a pill comes or goes the others glide to their new places (FLIP), so nothing jumps.
 function glide(box, change) {
   const kids = [...box.children].filter((n) => !n.classList.contains("out"));
   const was = new Map(kids.map((n) => [n, n.getBoundingClientRect().top]));
@@ -366,46 +355,91 @@ function glide(box, change) {
     if (Math.abs(dy) > 0.5) n.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 280, easing: EASE, composite: "add" });
   }
 }
-function leaveGlide(node, ms) {
-  if (!node?.isConnected || node.classList.contains("out")) return;
-  if (REDUCED.matches) { node.remove(); dodge(); return; }
-  node.classList.add("out");
-  setTimeout(() => { if (node.parentNode) glide(node.parentNode, () => node.remove()); dodge(); }, ms);
+// a pill whose words change eases to its new width instead of jumping
+function morph(node, change) {
+  const w = node.offsetWidth;
+  change();
+  if (REDUCED.matches || !node.isConnected) return;
+  const to = node.offsetWidth;
+  if (Math.abs(to - w) > 1) node.animate([{ width: w + "px" }, { width: to + "px" }], { duration: 260, easing: EASE });
 }
-// Esc closes a pill or the notice that has focus; the mailbox's own single keys do not act while focus is in one
-function pillKeys(node, close, open) {
+// Esc closes the pill that has focus; the mailbox's own single keys do not act while focus is in one
+function pillKeys(node, close) {
   node.addEventListener("keydown", (e) => {
     if (K.isIME(e) || isMod(e)) return;
     if (e.key === "Escape") { e.preventDefault(); close(); $("#rows")?.focus(); }
-    else if (open && e.key === "Enter" && e.target === node) { e.preventDefault(); open(); }
     if (e.key !== "Tab") e.stopPropagation();
   });
 }
+// the pause before a send, counted down by a ring where the pill's icon goes: Undo works until it is empty
+function ring(ms) {
+  const n = el("span", { class: "toast-lead toast-ring", html: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" class="track"/><circle cx="10" cy="10" r="7" class="left" pathLength="100"/></svg>' });
+  if (!REDUCED.matches) n.querySelector(".left").animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 100 }], { duration: ms, easing: "linear", fill: "forwards" });
+  return n;
+}
+const lead = (name) => el("span", { class: "toast-lead", html: icon(name, name === "loader-circle" ? "spin" : "") });
 
-// short messages: a pill at the foot of the window, centred in it; a sync problem waits in the sidebar (drawProblem)
+// Short messages: a dark pill at the foot of the window, centred in it; a sync problem waits in the sidebar
+// (drawProblem). opts: icon (one of the app's icons, for what happened), sub (what it happened to, a subject),
+// action { label, run }, ms (how long it stays; 0: until closed), bar (the pause before a send, in ms: a ring counts
+// it down), error, id (a pill with the same id takes the place of the one before it, in the same spot)
+const PILLS = new WeakMap();    // a pill on screen -> what toast() gave back for it
 function toast(text, opts = {}) {
   const box = $("#toasts");
-  // a toast with an id takes the place of the one before it (text size steps, for one), in the same spot
-  const old = opts.id ? $$(`.toast[data-id="${opts.id}"]`, box).filter((n) => !n.classList.contains("out")) : [];
-  const node = el("div", { "data-id": opts.id, class: "toast" + (opts.error ? " err" : ""), role: opts.error ? "alert" : "status" },
-    opts.error ? el("span", { class: "toast-ic", html: icon("triangle-alert") }) : null,
-    el("span", { class: "toast-text" }, text));
-  let done = false, c = null;
-  const close = () => { if (done) return; done = true; c?.stop(); leaveGlide(node, 180); };
-  if (opts.action) node.append(el("button", { class: "toast-act", onclick: () => { close(); opts.action.run(); } }, opts.action.label));
+  // the same words again (an error that repeats, a second click) do not stack a twin: the pill there nods and stays
+  const say = text + "\u0001" + (opts.sub || "");
+  const twin = !opts.id && $$(".toast", box).find((n) => !n.classList.contains("out") && n.dataset.say === say && PILLS.has(n));
+  if (twin) { PILLS.get(twin).again(); return PILLS.get(twin); }
+  const old =opts.id ? $$(`.toast[data-id="${opts.id}"]`, box).filter((n) => !n.classList.contains("out")) : [];
+  const first = opts.error ? lead("triangle-alert") : opts.bar ? ring(opts.bar) : opts.icon ? lead(opts.icon) : null;
+  const node = el("div", { "data-id": opts.id, "data-say": say, class: "toast" + (opts.error ? " err" : "") + (first ? " has-lead" : ""), role: opts.error ? "alert" : "status" },
+    first,
+    el("span", { class: "toast-text" }, el("span", { class: "toast-main" }, text), opts.sub ? el("span", { class: "toast-sub", dir: "auto" }, opts.sub) : null));
+  let shut = false, c = null;
+  const close = () => {
+    if (shut) return;
+    shut = true; c?.stop();
+    if (!node.isConnected || node.classList.contains("out")) return;
+    if (REDUCED.matches) { node.remove(); return; }
+    node.classList.add("out");
+    setTimeout(() => { if (node.parentNode) glide(node.parentNode, () => node.remove()); }, 180);
+  };
+  let act = opts.action ? el("button", { class: "toast-act", onclick: () => { close(); opts.action.run(); } }, opts.action.label) : null;
+  if (act) { node.append(act); node.classList.add("has-act"); }
   pillKeys(node, close);
-  // the bar drains for as long as the toast stays: a toast that closes by itself always has one
+  if (old.length) {
+    const w = old[0].offsetWidth;
+    node.classList.add("swap");
+    old[0].replaceWith(node);
+    old.slice(1).forEach((n) => n.remove());
+    if (!REDUCED.matches) node.animate([{ width: w + "px" }, { width: node.offsetWidth + "px" }], { duration: 260, easing: EASE });
+  } else glide(box, () => box.append(node));
   const ms = opts.ms ?? (opts.error ? 7000 : 3200);
-  const barMs = opts.bar || ms;
-  const bar = barMs ? el("span", { class: "toast-bar" }) : null;
-  if (bar) node.append(bar);
-  if (old.length) { node.classList.add("swap"); old[0].replaceWith(node); old.slice(1).forEach((n) => n.remove()); }
-  else glide(box, () => box.append(node));
-  if (ms) c = clock(node, ms, close, bar);
-  // a bar that is not the toast's own time (the wait before a send) runs on regardless
-  else if (bar && !REDUCED.matches) bar.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: barMs, easing: "linear", fill: "forwards" });
-  dodge();
-  return { close, node, set: (s) => { node.querySelector(".toast-text").textContent = s; } };
+  if (ms) c = clock(node, ms, close);
+  const swapLead = (n) => { const was = node.querySelector(".toast-lead"); if (was) was.replaceWith(n); else node.prepend(n); node.classList.add("has-lead"); };
+  const dropAct = () => { act?.remove(); act = null; node.classList.remove("has-act"); };
+  const h = {
+    close, node,
+    // shown again: its time starts over and it gives a small nod (an error a small shake), so the repeat is seen
+    again: () => {
+      if (ms) c?.again(ms);
+      if (!REDUCED.matches) node.animate(opts.error
+        ? [{ transform: "none" }, { transform: "translateX(-5px)" }, { transform: "translateX(4px)" }, { transform: "translateX(-2px)" }, { transform: "none" }]
+        : [{ transform: "none" }, { transform: "scale(1.04)" }, { transform: "none" }], { duration: 320, easing: "ease-out" });
+    },
+    set: (s) => morph(node, () => { node.querySelector(".toast-main").textContent = s; }),
+    // the send has started: Undo goes, the ring turns into a spinner
+    settle: () => morph(node, () => { dropAct(); swapLead(lead("loader-circle")); }),
+    // it went: the same pill says so with a tick, then goes by itself
+    done: (s) => {
+      if (shut) return toast(s, { icon: "check" });
+      morph(node, () => { dropAct(); swapLead(lead("check")); node.querySelector(".toast-main").textContent = s; });
+      node.querySelector(".toast-lead").classList.add("pop");
+      c?.stop(); c = clock(node, 2600, close);
+    },
+  };
+  PILLS.set(node, h);
+  return h;
 }
 const fail = (e) => toast(e?.message || String(e), { error: true });
 
@@ -1811,7 +1845,7 @@ function moveMail(ids, to) {
   UNDO.push(job);
   if (UNDO.length > 10) UNDO.shift();
   job.toast = toast(to === "archive" ? t("archived") : to === "trash" ? t("trashed") : to === "inbox" ? t("restored") : t("moved_to", folderName(to)), {
-    ms: 5000,
+    icon: to === "archive" ? "archive" : to === "trash" ? "trash-2" : to === "inbox" ? "inbox" : "folder-input", ms: 5000,
     action: { label: t("undo"), run: () => { UNDO.splice(UNDO.indexOf(job) >>> 0, 1); job.undo(); } },
   });
 }
@@ -2135,8 +2169,44 @@ function goBack() {
 function showEmpty() {
   S.thread = null; S.focus = null; S.sched = null; S.multi.clear();
   threadSeq++; schedSeq++;            // a mail or a scheduled one still on its way stays out of the empty pane
-  $("#pane").innerHTML = `<div class="pane-empty">${icon("mail-open", "big")}<span>${esc(t("no_open"))}</span></div>`;
+  $("#pane").replaceChildren(welcome());
   renderToolbar();
+}
+// No mail open: the app's own icon floats on a soft glow of the accent, the time and the date under it, and the
+// folder's unread mail as one pill that opens the first of them. The words "No mail selected" stay for screen readers.
+let welcomeTimer = 0;
+function welcome() {
+  const time = el("div", { class: "we-time" }), date = el("div", { class: "we-date" });
+  const unread = el("button", { class: "we-unread", onclick: () => { const r = S.rows.find((x) => x.unread); if (r) selectRow(r.id); } });
+  const logo = el("img", { class: "we-logo", src: logoSrc(), alt: "", draggable: "false" });
+  const box = el("div", { class: "pane-empty welcome" },
+    el("div", { class: "we-aura", "aria-hidden": "true" }, el("i"), el("i"), el("i")),
+    el("div", { class: "we-stage" }, el("div", { class: "we-tilt" }, logo)),
+    time, date, unread,
+    el("span", { class: "sr" }, t("no_open")));
+  const paint = () => {
+    const now = Date.now() / 1000, hm = fmt(now, HM);      // the list's own clock, its zone and 12/24 hours
+    if (time.textContent !== hm) time.textContent = hm;
+    const d = fmt(now, { weekday: "long", month: "long", day: "numeric" });
+    if (date.textContent !== d) date.textContent = d;
+    const n = S.rows.filter((x) => x.unread).length;
+    unread.hidden = !n;
+    const say = `${n} ${t("f_unread").toLocaleLowerCase(LOCALE)}`;
+    if (n && unread.dataset.say !== say) { unread.dataset.say = say; unread.replaceChildren(el("span", { class: "dot" }), say); }
+  };
+  clearInterval(welcomeTimer);
+  welcomeTimer = setInterval(() => { if (box.isConnected) paint(); else clearInterval(welcomeTimer); }, 1000);
+  paint();
+  // the icon leans a little toward the pointer
+  if (!REDUCED.matches) {
+    box.addEventListener("pointermove", (e) => {
+      const r = box.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      logo.parentNode.style.transform = `rotateY(${(x * 14).toFixed(2)}deg) rotateX(${(-y * 14).toFixed(2)}deg)`;
+    });
+    box.addEventListener("pointerleave", () => { logo.parentNode.style.transform = ""; });
+  }
+  return box;
 }
 
 function renderToolbar() {
@@ -2701,7 +2771,7 @@ function rsvpRow(m, card) {
     let undone = false, rush = false, finish;
     const held = { undo: () => { undone = true; }, now: () => { rush = true; }, quiet: false, ok: false, done: new Promise((res) => { finish = res; }) };
     HELD.set(r.draft, held);
-    const tt = toast(t("rsvp_sending"), wait ? { action: { label: t("undo"), run: held.undo }, ms: 0, bar: wait } : { ms: 0 });
+    const tt = toast(t("rsvp_sending"), wait ? { action: { label: t("undo"), run: held.undo }, ms: 0, bar: wait } : { ms: 0, icon: "loader-circle" });
     const end = Date.now() + wait;
     try {
       while (wait && Date.now() < end && !undone && !rush) await sleep(100);
@@ -2714,15 +2784,13 @@ function rsvpRow(m, card) {
           return;
         }
       }
-      tt.node.querySelector(".toast-act")?.remove();
-      tt.node.querySelector(".toast-bar")?.remove();
+      tt.settle();
       const res = await api("rsvp_send", { id: m.id, draft: r.draft, answer: ans, wait: !!wait });
       if (res.cancelled) { tt.close(); settle(b, html, false); return; }
       held.ok = true;
-      tt.close();
       const after = res.problems_after_sending || [];
-      if (after.length) toast(after.map(tr).join(" "), { error: true, ms: 12000 });
-      else toast(t("rsvp_sent"));
+      if (after.length) { tt.close(); toast(after.map(tr).join(" "), { error: true, ms: 12000 }); }
+      else tt.done(t("rsvp_sent"));
       settle(b, html, false);
       v.answer = ans;
       note.value = "";
@@ -3989,7 +4057,7 @@ async function sendWithUndo(id, onUndo) {
   let undone = false, rush = false, finish;
   const held = { undo: () => { undone = true; }, now: () => { rush = true; }, quiet: false, ok: false, done: new Promise((r) => { finish = r; }) };
   HELD.set(id, held);
-  const tt = toast(t("sending"), wait ? { action: { label: t("undo"), run: held.undo }, ms: 0, bar: wait } : { ms: 0 });
+  const tt = toast(t("sending"), wait ? { action: { label: t("undo"), run: held.undo }, ms: 0, bar: wait } : { ms: 0, icon: "loader-circle" });
   const end = Date.now() + wait;
   try {
     while (wait && Date.now() < end && !undone && !rush) await sleep(100);
@@ -3998,8 +4066,7 @@ async function sendWithUndo(id, onUndo) {
       // too late: it had started to go out, so it is waited for below like any other send
       if (r.cancelled) { tt.close(); if (!held.quiet) onUndo?.(); return; }
     }
-    tt.node.querySelector(".toast-act")?.remove();
-    tt.node.querySelector(".toast-bar")?.remove();
+    tt.settle();
     await sendHeld(id, tt, onUndo, held, wait);
   } finally { HELD.delete(id); finish(); }
 }
@@ -4008,10 +4075,9 @@ async function sendHeld(id, tt, onUndo, held, wait) {
     const res = await api(wait ? "send_wait" : "send", { id });
     if (res.cancelled) { tt.close(); return; }
     held.ok = true;
-    tt.close();
     const after = res.problems_after_sending || [];
-    if (after.length) toast(after.map(tr).join(" "), { error: true, ms: 12000 });
-    else toast(t("sent_ok"));
+    if (after.length) { tt.close(); toast(after.map(tr).join(" "), { error: true, ms: 12000 }); }
+    else tt.done(t("sent_ok"));
     refreshCounts();
     if (["sent", "drafts", "scheduled"].includes(S.folder)) loadList({ quiet: true });
     if (S.thread && !S.compose) openThread(S.focus || S.sel);
@@ -4749,104 +4815,25 @@ function notice(live, one) {
 async function refreshCounts() {
   try { const st = await api("status", { focus: inFront(), web_notice: canNotice() }); applyStatus(st); } catch { /* next poll */ }
 }
-// new mail: a notice at the window's lower right with who it is from, the subject and the mail's first line
+// new mail: the list shows it (the row, its dot, the Inbox count), so the page adds no pill of its own; with the
+// window behind another one the system's notice says it
 function showNews(feed) {
   const fresh = (feed || []).filter((x) => x.n > S.newsN);
   if (!fresh.length) return;
   S.newsN = Math.max(...fresh.map((x) => x.n));
   const now = Date.now() / 1000, live = fresh.filter((x) => now - x.at < 90);
   if (PREFS.notify === false || !live.length) return;
-  if (NEWS && !NEWS.node.isConnected) { NEWS.clock.stop(); NEWS = null; }
-  // mail that comes while the notice shows joins it, the newest first
-  const items = [...live].reverse().concat(NEWS?.items || []).filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i);
-  drawNews(items);
   if (!inFront() && canNotice()) notice(live, live.length === 1 ? live[0] : null);
 }
-const NEWS_MS = 8000;
-let NEWS = null;          // the notice on screen: { node, items, clock }
-function newsBox() {
-  return $("#notices") || document.body.appendChild(el("div", { id: "notices", class: "notices", role: "region", "aria-label": t("notifications") }));
-}
-function drawNews(items) {
-  const box = newsBox(), one = items.length === 1 ? items[0] : null, ids = items.map((x) => x.id);
-  const say = one ? `${t("new_mail")}: ${who(one.from)}, ${one.subject || t("no_subject")}` : t("n_new_mail", items.length);
-  const close = () => {
-    if (NEWS?.node !== node) return;
-    NEWS.clock.stop(); NEWS = null;
-    node.classList.add("out");
-    setTimeout(() => { node.remove(); dodge(); }, REDUCED.matches ? 0 : 200);
-  };
-  const open = (x) => { close(); if (x) openMail(x.id); else openNews(null); };
-  const act = (name, tip, run) => iconBtn(name, tip, (e) => { e.stopPropagation(); close(); run(); }, { cls: "tiny" });
-  const subj = (x) => x.subject || t("no_subject");
-  const kids = [
-    el("div", { class: "avatar" }, initials(items[0].from), one ? null : el("span", { class: "notice-n" }, String(items.length))),
-    one
-      ? el("div", { class: "notice-main" },
-        el("div", { class: "notice-who" }, who(one.from)),
-        el("div", { class: "notice-subj" }, subj(one)),
-        one.snippet ? el("div", { class: "notice-snip" }, one.snippet) : null)
-      : el("div", { class: "notice-main" },
-        el("div", { class: "notice-who" }, t("n_new_mail", items.length)),
-        items.slice(0, 3).map((x) => el("button", { class: "notice-line", tabindex: -1, onclick: (e) => { e.stopPropagation(); open(x); } },
-          el("span", { class: "who" }, who(x.from)), el("span", { class: "subj" }, subj(x))))),
-    el("div", { class: "notice-acts" },
-      act("mail-open", t("read"), () => markMail(ids, "seen", true)),
-      one ? act("archive", t("archive_it"), () => moveMail(ids, "archive")) : null,
-      act("x", t("close"), () => {})),
-    NEWS?.node.querySelector(".toast-bar") || el("span", { class: "toast-bar" }),
-  ];
-  const was = NEWS?.node;
-  const node = was || el("div", { class: "notice", role: "article", tabindex: 0, onclick: () => NEWS?.open() });
-  node.className = "notice" + (one ? "" : " many");
-  node.setAttribute("aria-label", say);
-  // the card keeps its place and focus while it takes in more mail; only what it says changes
-  const hadFocus = was && was.contains(document.activeElement);
-  node.replaceChildren(...kids);
-  if (hadFocus) node.focus();
-  // a screen reader hears the new mail once, in a few words; the card's buttons are for when it goes there
-  const sr = $("#notice-say") || document.body.appendChild(el("div", { id: "notice-say", class: "sr", "aria-live": "polite" }));
-  sr.textContent = ""; setTimeout(() => { sr.textContent = say; }, 60);
-  if (was) {
-    Object.assign(NEWS, { items, open: () => open(one) });
-    NEWS.clock.again(NEWS_MS);
-    if (!REDUCED.matches) node.animate([{ transform: "scale(1)" }, { transform: "scale(1.015)", offset: .35 }, { transform: "scale(1)" }], { duration: 260, easing: EASE });
-  } else {
-    pillKeys(node, () => close(), () => NEWS?.open());
-    // Up and Down move between the lines of a notice of several mails
-    node.addEventListener("keydown", (e) => {
-      if (K.isIME(e) || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
-      const ls = $$(".notice-line", node), i = ls.indexOf(document.activeElement);
-      const to = ls[e.key === "ArrowDown" ? Math.min(ls.length - 1, i + 1) : i - 1];
-      e.preventDefault();
-      (to || node).focus();
-    });
-    box.append(node);
-    NEWS = { node, items, open: () => open(one), clock: clock(node, NEWS_MS, () => close(), node.querySelector(".toast-bar")) };
-  }
-  dodge();
-}
-// the centred pills step up above the notice when the two would touch (a narrow window, a long pill)
-function dodge() {
-  const pills = $("#toasts");
-  if (!pills) return;
-  requestAnimationFrame(() => {
-    const card = $("#notices .notice:not(.out)");
-    let lift = "";
-    if (card) {
-      const a = card.getBoundingClientRect();
-      const w = Math.max(0, ...[...pills.children].map((x) => x.offsetWidth));
-      if (w && innerWidth / 2 + w / 2 > a.left - 12) lift = Math.ceil(innerHeight - a.top + 10) + "px";
-    }
-    pills.style.bottom = lift;
-  });
-}
-addEventListener("resize", () => { if (NEWS) dodge(); });
 // a hand-off from glintmail in a terminal or an assistant: show this mail, or a draft is ready
 async function openMail(id) {
   const key = id.slice(0, id.lastIndexOf(":"));
   await openFolder(key);
   if (rowOf(id)) selectRow(id); else openThread(id);
+}
+// "Draft ready: %s" as a pill: the words before the subject lead, the subject follows in a softer grey (opts.sub)
+function headOf(key) {
+  return t(key, "\u0000").split("\u0000")[0].replace(/[\s:：]+$/u, "");
 }
 async function showAsks(asks) {
   const now = Date.now() / 1000;
@@ -4855,7 +4842,7 @@ async function showAsks(asks) {
   S.asksN = Math.max(...fresh.map((x) => x.n));
   for (const x of fresh.filter((x) => now - x.at < 600)) {
     if (x.kind === "open") await openMail(x.id);
-    else toast(t("draft_ready", x.subject || t("no_subject")), { id: "ask", ms: 12000, action: { label: t("open"), run: () => openMail(x.id) } });
+    else toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), icon: "square-pen", id: "ask", ms: 12000, action: { label: t("open"), run: () => openMail(x.id) } });
   }
 }
 window.glintmailPoll = () => refreshCounts();
