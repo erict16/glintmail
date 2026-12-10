@@ -220,6 +220,7 @@ class MacBundleIcon(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
+    @unittest.skipIf(sys.platform == "win32", "a file name with a carriage return (Icon\\r) is not allowed on Windows")
     def test_picked_icon_stays_on_the_bundle(self):
         self.assertTrue(A.mac_bundle_icon("ginger", bundle=self.app))
         self.assertEqual(self.calls[-1], (("image", "logo-ginger-mac.png"), os.path.realpath(self.app)))
@@ -228,6 +229,7 @@ class MacBundleIcon(unittest.TestCase):
         self.assertEqual(self.calls[-1][0], None)
         self.assertFalse(os.path.exists(os.path.join(self.app, "Icon\r")))
 
+    @unittest.skipIf(sys.platform == "win32", "a file name with a carriage return (Icon\\r) is not allowed on Windows")
     def test_at_start_only_when_the_bundle_lacks_it(self):
         self.assertFalse(A.mac_bundle_icon("default", only_if_needed=True, bundle=self.app))
         self.assertTrue(A.mac_bundle_icon("plane", only_if_needed=True, bundle=self.app))   # a new bundle (update)
