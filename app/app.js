@@ -1301,6 +1301,29 @@ function popStar(s) {
     { transform: "scale(.96) rotate(-2deg)", offset: 0.82 },
     { transform: "none" },
   ], { duration: 460, easing: "cubic-bezier(.3, .7, .3, 1)" });
+  setTimeout(() => starBurst($(".i", s), 0.8), 200);     // once it has grown to its size
+}
+// a star that lights up gives off a ring of gold and a few sparks, once; nothing when less motion is asked for
+function starBurst(i, size = 1) {
+  if (!i || REDUCED.matches) return;
+  const r = i.getBoundingClientRect();
+  if (!r.width) return;
+  const box = el("span", { class: "star-burst", "aria-hidden": "true", style: `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px` });
+  document.body.append(box);
+  const ring = el("i", { class: "ring" });
+  box.append(ring);
+  ring.animate([{ transform: "scale(.3)", opacity: .9 }, { transform: `scale(${2.6 * size})`, opacity: 0 }], { duration: 520, easing: "cubic-bezier(.2, .7, .3, 1)", fill: "forwards" });
+  for (let k = 0; k < 7; k++) {
+    const a = (k / 7) * Math.PI * 2 - Math.PI / 2, d = (15 + (k % 2) * 5) * size;
+    const p = el("i", { class: "spark" + (k % 2 ? " small" : "") });
+    box.append(p);
+    p.animate([
+      { transform: "translate(0, 0) scale(.4)", opacity: 0 },
+      { opacity: 1, offset: .25 },
+      { transform: `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(1)`, opacity: 0 },
+    ], { duration: 560 + (k % 3) * 60, delay: 60, easing: "cubic-bezier(.15, .7, .3, 1)", fill: "forwards" });
+  }
+  setTimeout(() => box.remove(), 800);
 }
 function setStar(node, on) {
   $(".star-act", node)?.replaceWith(el("span", { html: starAct(on) }).firstChild);
@@ -1664,6 +1687,7 @@ function popToolStar(on) {
     ? [{ transform: "scale(.5) rotate(-72deg)" }, { transform: "scale(1.25) rotate(8deg)", offset: 0.6 }, { transform: "none" }]
     : [{ transform: "scale(.82)" }, { transform: "none" }],
   { duration: on ? 440 : 220, easing: "cubic-bezier(.3, .7, .3, 1)" });
+  if (on) requestAnimationFrame(() => starBurst($('#tools .icon-btn[data-key="S"] .i')));
 }
 function toggleFlag() {
   const ids = targets(), rows = ids.map(rowOf).filter(Boolean);

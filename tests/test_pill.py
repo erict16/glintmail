@@ -124,3 +124,27 @@ class Clock(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GoldStar(unittest.TestCase):
+    """Eric, 10th Dec 2026: "这个星星可以变成黄色的": a starred star is gold, in the list and on the toolbar, and
+    gives off a ring and sparks once as it lights up."""
+
+    def test_gold(self):
+        css = read("app", "style.css")
+        self.assertEqual(css.count("--gold:"), 2)                     # light and dark
+        for rule in (".row .star-act.on { background: none; color: var(--gold); }",
+                     ".flag-ic { display: inline-flex; justify-content: center; color: var(--gold); }",
+                     ".row.on .flag-ic { color: var(--gold); }",
+                     '.icon-btn.on.fill[data-key="S"] { color: var(--gold); }'):
+            self.assertIn(rule, css)
+
+    def test_burst_once_and_quiet_when_asked(self):
+        js = read("app", "app.js")
+        b = js[js.index("function starBurst("):]
+        b = b[:b.index("\n}\n")]
+        self.assertIn("REDUCED.matches", b)
+        self.assertIn("setTimeout(() => box.remove(), 800);", b)
+        self.assertIn('"aria-hidden": "true"', b)
+        self.assertIn("starBurst($(\".i\", s), 0.8)", js)
+        self.assertIn("if (on) requestAnimationFrame(() => starBurst(", js)
