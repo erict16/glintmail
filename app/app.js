@@ -4201,24 +4201,66 @@ async function openSettings(opts) {
       }
       body.append(el("h2", {}, t("privacy")), form);
     } else if (tab === "cli") {
-      const form = el("div", { class: "form" });
-      body.append(el("h2", {}, t("cli")), form);
+      // the command, then what it may do: glintmail.check_access reads the same "cli" pref and refuses the rest
+      const cmd = el("div", { class: "stack" }, el("span", { class: "lab" }, t("cli_command")));
+      const acc = { read: true, write: true, send: "off", ...(PREFS.cli || {}) };
+      const keepAcc = () => setPref({ cli: { ...acc } });
+      // the rows stay and change in place, so a switch slides instead of jumping
+      const sendWay = el("div", { class: "perm-way" });
+      const rows = {};
+      const row = (k, pick, extra) => {
+        const sw = el("button", { class: "switch", role: "switch", "aria-labelledby": "perm-" + k,
+          onclick: () => { pick(sw.getAttribute("aria-checked") !== "true"); keepAcc(); sync(); } });
+        rows[k] = { box: el("div", { class: "perm" },
+          el("div", { class: "perm-row" },
+            el("div", { class: "perm-text" }, el("span", { class: "perm-name", id: "perm-" + k }, t("cli_" + k)),
+              el("span", { class: "perm-sub" }, t("cli_" + k + "_sub"))), sw), extra), sw };
+        return rows[k].box;
+      };
+      const list = el("div", { class: "perm-list" },
+        row("read", (on) => { acc.read = on; }),
+        row("write", (on) => { acc.write = on; }),
+        row("send", (on) => { acc.send = on ? "ask" : "off"; }, sendWay));
+      const sync = () => {
+        const on = { read: acc.read, write: acc.read && acc.write !== false, send: acc.read && acc.send !== "off" };
+        for (const k of ["read", "write", "send"]) {
+          rows[k].sw.setAttribute("aria-checked", String(on[k]));
+          rows[k].sw.disabled = k !== "read" && !acc.read;
+          rows[k].box.classList.toggle("off", k !== "read" && !acc.read);
+        }
+        if (!on.send) { sendWay.hidden = true; sendWay.replaceChildren(); }
+        else if (sendWay.hidden || !sendWay.firstChild) {
+          sendWay.replaceChildren(segmented([["ask", t("cli_send_ask")], ["on", t("cli_send_on")]], acc.send,
+            (v) => { acc.send = v; keepAcc(); }));
+          sendWay.hidden = false;
+        }
+      };
+      sync();
+      body.append(el("h2", {}, t("cli")), el("div", { class: "form cli-form" }, cmd,
+        el("div", { class: "stack" }, el("span", { class: "lab" }, t("cli_access")), list)));
       const drawCli = async () => {
         const st = await api("cli_state").catch(fail);
-        if (!st || !form.isConnected) return;
-        const res = el("div");
+        if (!st || !cmd.isConnected) return;
+        const res = el("div", { class: "cli-res" });
         const btn = el("button", { class: "btn", onclick: async () => {
           btn.disabled = true;
           try {
             const r = await api("install_cli");
             const lines = [r.kept ? t("cli_kept", r.path) : t("cli_done", r.path)];
             if (r.path_added) lines.push(t("cli_new_terminal"));
+            if (!r.kept) { st.installed = true; st.launcher = r.path; draw1(); }
             res.replaceChildren(el("div", { class: r.kept ? "msg-warn" : "msg-ok", html: (r.kept ? "" : icon("circle-check")) + esc(lines.join(" ")) }));
           } catch (e) { res.replaceChildren(el("div", { class: "msg-err", html: icon("triangle-alert") + esc(e.message) })); }
           finally { btn.disabled = false; }
-        } }, st.installed ? t("cli_reinstall") : t("cli_install"));
-        form.replaceChildren(el("div", { class: "stack" }, el("span", { class: "lab" }, t("cli_command")),
-          el("div", { style: "display:flex;gap:12px;align-items:center;flex-wrap:wrap" }, btn, res)));
+        } });
+        const state = el("div", { class: "cli-state" });
+        const draw1 = () => {
+          btn.textContent = st.installed ? t("cli_reinstall") : t("cli_install");
+          state.replaceChildren(el("span", { class: "cli-on" + (st.installed ? " yes" : "") }, t(st.installed ? "cli_installed" : "cli_not_installed")),
+            ...(st.installed ? [el("code", { class: "cli-path", title: st.launcher, dir: "ltr" }, st.launcher)] : []));
+        };
+        draw1();
+        cmd.replaceChildren(cmd.firstChild, el("div", { class: "cli-row" }, state, btn), res);
       };
       drawCli();
     } else if (tab === "region") {
@@ -4692,13 +4734,43 @@ async function openMail(id) {
   await openFolder(key);
   if (rowOf(id)) selectRow(id); else openThread(id);
 }
+// the glintmail command wants to send a draft and Settings > Command line says ask: the owner says yes here,
+// and this app sends it (the command only waits). Closing the question is a no.
+function askSend(x) {
+  let done = false;
+  const say = (ok) => { done = true; return api("cli_answer", { n: x.n, ok }); };
+  const label = t(x.when ? "schedule" : "send");
+  const go = el("button", { class: "btn primary", onclick: async () => {
+    go.disabled = no.disabled = true;
+    go.innerHTML = icon("loader-circle", "small spin") + esc(label);
+    try {
+      await say(true);
+      closeLayer();
+      toast(x.when ? t("scheduled_for", laterTime(x.when)) : t("sent_ok"));
+    } catch (e) { closeLayer(); fail(e); }
+  } }, label);
+  const no = el("button", { class: "btn", onclick: () => { closeLayer(); say(false).catch(() => {}); } }, t("dont_send"));
+  const line = (k, v) => v ? el("div", { class: "ask-line" }, el("span", { class: "ask-k" }, k), el("span", { dir: "auto" }, v)) : null;
+  const box = sheet(el("div", { class: "ask-send" },
+    el("h2", {}, t(x.when ? "cli_ask_schedule" : "cli_ask_send")),
+    el("p", { class: "sheet-sub" }, t("cli_ask_sub")),
+    el("div", { class: "ask-mail" },
+      el("div", { class: "ask-subj", dir: "auto" }, x.subject || t("no_subject")),
+      line(t("to"), x.to), line(t("cc"), x.cc), x.when ? line(t("date"), longTime(x.when)) : null,
+      x.text ? el("div", { class: "ask-text", dir: "auto" }, x.text) : null),
+    el("div", { class: "sheet-acts" }, no, go)), { onclose: () => { if (!done) say(false).catch(() => {}); } });
+  // Escape closes it too (the page's key handler): that is a no as well
+  box.addEventListener("keydown", (e) => { if (e.key === "Escape" && !K.isIME(e) && !done) say(false).catch(() => {}); });
+  no.focus();
+}
 async function showAsks(asks) {
   const now = Date.now() / 1000;
   const fresh = (asks || []).filter((x) => x.n > S.asksN);
   if (!fresh.length) return;
   S.asksN = Math.max(...fresh.map((x) => x.n));
-  for (const x of fresh.filter((x) => now - x.at < 600)) {
+  for (const x of fresh.filter((x) => now - x.at < (x.kind === "send" ? 300 : 600))) {     // 300: glintmail.ASK_WAIT
     if (x.kind === "open") await openMail(x.id);
+    else if (x.kind === "send") askSend(x);
     else toast(t("draft_ready", x.subject || t("no_subject")), { id: "ask", ms: 12000, action: { label: t("open"), run: () => openMail(x.id) } });
   }
 }

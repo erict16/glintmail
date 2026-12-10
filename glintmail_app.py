@@ -2168,6 +2168,7 @@ class Backend:
         self.news_n = 0
         self.asks = []                          # hand-offs from glintmail (open this mail, a draft is ready)
         self.asks_n = 0
+        self.send_asks = {}                     # ask number -> the waiting command's token (Send mail: ask)
         self.news_mark = None
         self.moved_in = {}                      # message-id -> when the app itself put it in the inbox
         self.focus_at = 0                       # when the page last said its window is in front
@@ -3387,6 +3388,13 @@ class Backend:
         s = a.get("img_senders")
         if isinstance(s, list) and len(s) <= 2000 and all(isinstance(x, str) and 0 < len(x) <= 320 and "@" in x for x in s):
             p["img_senders"] = list(dict.fromkeys(x.strip().lower() for x in s))
+        # what the glintmail command may do (Settings > Command line; glintmail.access reads it)
+        c = a.get("cli")
+        if isinstance(c, dict):
+            cur = p.get("cli") if isinstance(p.get("cli"), dict) else {}
+            p["cli"] = {"read": c["read"] if isinstance(c.get("read"), bool) else cur.get("read", True),
+                        "write": c["write"] if isinstance(c.get("write"), bool) else cur.get("write", True),
+                        "send": c["send"] if c.get("send") in R.SEND_MODES else cur.get("send", "off")}
         f = a.get("folded")
         if isinstance(f, list) and len(f) <= 500 and all(isinstance(x, str) and 0 < len(x) <= 500 for x in f):
             p["folded"] = f
@@ -5463,14 +5471,63 @@ class Backend:
             return
         for x in got:
             self.asks_n += 1
-            self.asks.append({"n": self.asks_n, "kind": x.get("kind") or "open", "id": x["id"],
-                              "subject": x.get("subject") or "", "at": x.get("at") or int(time.time())})
+            ask = {"n": self.asks_n, "kind": x.get("kind") or "open", "id": x["id"],
+                   "subject": x.get("subject") or "", "at": x.get("at") or int(time.time())}
+            if ask["kind"] == "send":
+                # the command waits while the owner is asked; its token stays here, never on the page
+                if not re.fullmatch(r"[0-9a-f]{16}", str(x.get("token"))):
+                    continue
+                self.send_asks[self.asks_n] = x["token"]
+                when = x.get("when")
+                ask.update(to=str(x.get("to") or ""), cc=str(x.get("cc") or ""),
+                           when=when if type(when) is int else None, text=self.ask_text(x["id"]))
+            self.asks.append(ask)
         self.asks = self.asks[-20:]
         self.look()
         self.bump()
-        if any(x.get("kind") == "open" for x in got):
+        if any(x.get("kind") in ("open", "send") for x in got):
             bring_front()
         poke_page()
+
+    def ask_text(self, i):
+        """The start of the draft's text, for the owner to read before saying yes."""
+        with contextlib.suppress(Exception):
+            folder, uid = self.parse(i)
+            with self.dblock:
+                r = self.c.execute("select body from msgs where folder=? and uid=? order by uidv desc limit 1",
+                                   (folder, uid)).fetchone()
+            text = re.sub(r"[ \t]+\n", "\n", re.sub(r"\n{3,}", "\n\n", (r[0] if r else "") or "")).strip()
+            return text[:1200]
+        return ""
+
+    def api_cli_answer(self, a):
+        """The owner's answer to a send the glintmail command asked for: yes sends it (or schedules
+        it) from here, no tells the command. Too late (the command stopped waiting): nothing goes."""
+        n = a.get("n")
+        token = self.send_asks.get(n) if type(n) is int else None
+        x = next((x for x in self.asks if x["n"] == n and x["kind"] == "send"), None)
+        if not token or not x:
+            fail("This question is gone. Nothing was sent.")
+        self.send_asks.pop(n, None)
+        self.asks = [y for y in self.asks if y["n"] != n]
+        # the command stopped (or was stopped) waiting: it would never hear what happened, so nothing goes
+        alive = os.path.join(R.ask_dir(), token + ".wait")
+        try:
+            gone = time.time() - x["at"] > R.ASK_WAIT or time.time() - os.path.getmtime(alive) > 10
+        except OSError:
+            gone = True
+        if gone or not R.claim(token):
+            fail("The agent stopped waiting. Nothing was sent.")
+        if a.get("ok") is not True:
+            R.write_answer(token, {"ok": False})
+            return {"sent": False}
+        try:
+            r = self.api_schedule({"id": x["id"], "at": x["when"]}) if x.get("when") else self.send_now({"id": x["id"]})
+        except (Exception, SystemExit) as e:     # noqa: BLE001 - the command shows the reason
+            R.write_answer(token, {"ok": True, "error": str(e) if isinstance(e, ApiError) else friendly(e)})
+            raise
+        R.write_answer(token, {"ok": True, "result": r})
+        return r
 
     # ---- the glintmail command
 

@@ -636,6 +636,40 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .seg button.on { background: var(--seg-on); color: var(--text); box-shadow: var(--seg-shadow); }
 .seg-thumb { position: absolute; inset: 0; z-index: 0; border-radius: 6px; background: var(--seg-on); box-shadow: var(--seg-shadow); pointer-events: none; }
 .seg.seg-thumbed button.on { background: transparent; box-shadow: none; }
+/* Settings > Command line: the command, then one switch for each thing it may do */
+.cli-form, .cli-form .stack { grid-template-columns: minmax(0, 1fr); }     /* a long path stays inside the page */
+.cli-row { display: flex; align-items: center; gap: 12px; min-height: 30px; }
+.cli-state { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.cli-on { flex: none; color: var(--text-2); }
+.cli-on.yes { color: var(--text); }
+.cli-path { min-width: 0; overflow-wrap: anywhere; font: 12px/18px var(--mono); color: var(--text-2);
+  background: var(--sunk); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; user-select: text; }
+.cli-res:empty { display: none; }
+.perm-list { border: 1px solid var(--line); border-radius: 10px; }
+.perm { display: grid; gap: 10px; padding: 12px 14px; transition: opacity .18s; }
+.perm + .perm { border-top: 1px solid var(--line); }
+.perm.off { opacity: .45; }
+.perm-row { display: flex; align-items: center; gap: 16px; }
+.perm-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.perm-name { font-weight: 500; color: var(--text); }
+.perm-sub { font-size: 12px; line-height: 1.45; color: var(--text-2); }
+.perm-way[hidden] { display: none; }
+.switch { position: relative; flex: none; width: 34px; height: 20px; padding: 0; border: 0; border-radius: 10px; cursor: pointer;
+  background: color-mix(in srgb, var(--text) 16%, transparent); transition: background-color .2s var(--ease); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.22); transition: transform .2s var(--ease); }
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"]::after { transform: translateX(14px); }
+.switch:disabled { cursor: default; }
+.switch:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
+/* the command asks before it sends: the draft, then yes or no */
+.ask-mail { display: grid; gap: 4px; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 12.5px; }
+.ask-subj { margin-bottom: 2px; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+.ask-line { display: flex; gap: 8px; min-width: 0; color: var(--text-2); }
+.ask-line > :last-child { color: var(--text); overflow-wrap: anywhere; }
+.ask-k { flex: none; min-width: 34px; }
+.ask-text { max-height: 180px; overflow-y: auto; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line);
+  white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; color: var(--text); }
 .sound-pick .seg button { padding: 0 10px; }      /* six choices fit the sheet in every language */
 .settings-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .settings { display: grid; grid-template-columns: 188px 1fr; flex: 1; min-height: 0; }
