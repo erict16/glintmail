@@ -15,7 +15,7 @@
   --mark: #bcbcc1;          /* the list's replied / forwarded arrows: a shade softer than the text */
   --star: #7e7e83;
   --star-on: #3d3d40;       /* on a selected row */
-  --dot: #4c6de4;           /* the unread dot: the accent, a little softer */
+  --dot: #4c6de4;          /* the unread dot: the accent, a little softer */
   --accent: #2d55e5;
   --accent-hover: color-mix(in srgb, var(--accent) 86%, #000);
   --accent-text: #ffffff;
@@ -389,6 +389,13 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
    --list-lead is the search's scope row over the list (app.js leadHeight) */
 .pane-empty { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: calc(22px + var(--list-lead, 0px)) 20px 84px; color: var(--text-3); text-align: center; animation: fade .25s ease-out; }
 .pane-empty .i.big { width: 28px; height: 28px; opacity: .7; }
+/* no mail open (app.js welcome): the words alone, no icon, the unread as one small button under them */
+.pane-empty.welcome { gap: 0; }
+.we-words { font-size: 15px; font-weight: 500; color: var(--text-2); }
+.we-unread { display: inline-flex; align-items: center; gap: 7px; height: 28px; margin-top: 16px; padding: 0 12px; border-radius: 14px;
+  border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 500; color: var(--text); transition: background-color .15s, border-color .15s; }
+.we-unread:hover { background: var(--hover); }
+.we-unread .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dot); }
 .doc { max-width: 820px; margin: 0 auto; padding: 18px 24px 72px 34px; animation: enter .26s var(--ease); }
 .doc-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 24px; }
 .doc-subject { font-size: 24px; line-height: 1.25; font-weight: 700; letter-spacing: -.015em; margin: 6px 0 20px; user-select: text; word-wrap: break-word; }
@@ -555,14 +562,52 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .upd-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width .3s var(--ease); }
 .sheet-acts .upd-all { align-self: center; font-size: 12px; font-weight: 500; color: var(--text-2); padding: 0; }
 .sheet-acts .upd-all:hover { color: var(--text); }
-.toasts { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 60; pointer-events: none; }
-.toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 14px; border-radius: 10px; background: var(--raised); color: var(--text); border: 1px solid var(--line-2);
-  box-shadow: var(--shadow); font-weight: 500; animation: toast-in .3s var(--ease); max-width: min(560px, calc(100vw - 40px)); }
+/* short messages: a dark pill at the foot of the window, centred, in both themes, so it reads apart from the
+   white or black mail under it. An app icon says what happened, the words lead, a subject follows in grey,
+   the one action is in the accent. No bar: the pill waits while the pointer or focus is on it (app.js clock). */
+:root {
+  --pill-bg: rgba(30, 30, 32, .86);
+  --pill-text: #f5f5f7;
+  --pill-sub: rgba(245, 245, 247, .58);
+  --pill-icon: rgba(245, 245, 247, .82);
+  --pill-edge: rgba(255, 255, 255, .07);
+  --pill-shadow: 0 1px 2px rgba(0,0,0,.10), 0 10px 30px -6px rgba(0,0,0,.30);
+  --pill-act: color-mix(in srgb, var(--accent) 55%, #fff);
+}
+:root[data-theme="dark"] {
+  --pill-bg: rgba(60, 60, 64, .84);
+  --pill-edge: rgba(255, 255, 255, .09);
+  --pill-shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px -6px rgba(0,0,0,.65);
+  --pill-act: color-mix(in srgb, var(--accent) 45%, #fff);
+}
+.toasts { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 60; pointer-events: none; }
+.toast { pointer-events: auto; position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 18px; border-radius: 21px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, .07), transparent 55%), var(--pill-bg); color: var(--pill-text);
+  box-shadow: var(--pill-shadow), inset 0 0 0 1px var(--pill-edge); -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px);
+  font-weight: 500; line-height: 18px; white-space: nowrap; max-width: min(520px, calc(100vw - 32px));
+  animation: toast-in .2s ease-out; }
+.toast.has-lead { padding-left: 13px; }
+.toast.has-act { padding-right: 5px; }
 .toast.out { animation: toast-out .18s ease-in forwards; }
-.toast-text { user-select: text; }
-.toast.err .toast-ic { color: var(--danger); display: inline-flex; }
-.toast-act { height: 26px; margin: 0 -6px 0 4px; padding: 0 8px; border-radius: 6px; color: var(--accent-ink); font-weight: 600; white-space: nowrap; transition: background-color .12s; }
-.toast-act:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.toast.swap { animation: none; }
+.toast.swap .toast-text { animation: fade .2s ease-out; }
+.toast-lead { display: inline-flex; flex: none; width: 18px; height: 18px; align-items: center; justify-content: center; color: var(--pill-icon); }
+.toast-lead .i { width: 16px; height: 16px; }
+.toast-lead.pop .i { animation: fade .18s ease-out; }
+.toast.err .toast-lead { color: #ff7a6e; }
+.toast-text { display: flex; align-items: baseline; gap: 8px; min-width: 0; user-select: text; }
+.toast-main { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.toast.err .toast-main { white-space: normal; flex: 1; }
+.toast.err { height: auto; min-height: 42px; padding-top: 11px; padding-bottom: 11px; border-radius: 21px; white-space: normal; }
+.toast-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--pill-sub); font-weight: 400; }
+.toast-act { flex: none; height: 32px; margin-left: 4px; padding: 0 13px; border-radius: 16px; color: var(--pill-act); font-weight: 600; transition: background-color .12s; }
+.toast-act:hover { background: rgba(255, 255, 255, .09); }
+.toast-act:active { background: rgba(255, 255, 255, .14); }
+.toast-act:focus-visible { outline: 2px solid var(--pill-act); outline-offset: -2px; }
+/* the pause before a send: the ring empties clockwise from the top */
+.toast-ring svg { width: 18px; height: 18px; transform: rotate(-90deg); fill: none; stroke-width: 2.2; }
+.toast-ring .track { stroke: rgba(255, 255, 255, .16); }
+.toast-ring .left { stroke: var(--pill-text); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; }
 .tip { position: fixed; z-index: 70; background: var(--raised); color: var(--text); border: 1px solid var(--line-2); font-size: 11.5px; padding: 3px 8px; border-radius: 6px; pointer-events: none; white-space: nowrap; box-shadow: var(--shadow); animation: tip-in .14s ease-out; }
 .tip kbd { margin-left: 6px; height: 17px; min-width: 17px; }
 .link-tip { bottom: 10px; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); animation: none; }
@@ -576,8 +621,8 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 @keyframes menu-out { to { opacity: 0; transform: scale(.98); } }
 @keyframes sheet-in { from { opacity: 0; transform: scale(.96) translateY(8px); } }
 @keyframes sheet-out { to { opacity: 0; transform: scale(.98); } }
-@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }
-@keyframes toast-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(4px); } }
 @keyframes tip-in { from { opacity: 0; transform: translateY(-2px); } }
 
 /* ---------- forms (settings, setup) */
@@ -702,9 +747,6 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 
 .rows:focus-visible { outline: none; }
 
 /* ---------- send later, scheduled mail, undo bar */
-.toast { position: relative; overflow: hidden; }
-.toast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent); opacity: .55; transform-origin: left center; }
-.toast.err .toast-bar { background: var(--danger); }
 .menu .hint { color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; padding-left: 16px; white-space: nowrap; }
 .row .meta .sched { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-ink); font-weight: 500; }
 .row .meta .sched.err { color: var(--danger); }
