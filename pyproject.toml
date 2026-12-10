@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "glintmail"
-version = "0.16.3"
+version = "0.17.0"
 description = "Your IMAP mailbox from the terminal, for you and AI agents: local search, reply drafts, checks before sending"
 readme = "packaging/pypi.md"
 requires-python = ">=3.10"
