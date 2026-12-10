@@ -16,12 +16,9 @@ from PIL import Image, ImageChops, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SIZES = (16, 20, 24, 30, 32, 36, 40, 48, 64, 96, 256)
-# artwork -> (Windows master, .ico the app and the exe use)
-# the app icons people pick from (Settings, Appearance)
+# artwork -> .ico the app and the exe use; the app icons people pick from (Settings, Appearance)
 ICON_NAMES = ("", "plane", "ribbon", "ragdoll", "painted", "ginger")
-ICONS = {f"assets/icon{'-' + k if k else ''}.png":
-         (f"assets/icon{'-' + k if k else ''}-win.png", f"app/logo{'-' + k if k else ''}.ico")
-         for k in ICON_NAMES}
+ICONS = {f"assets/icon{'-' + k if k else ''}.png": f"app/logo{'-' + k if k else ''}.ico" for k in ICON_NAMES}
 # PNG the app's page or the Dock shows -> (artwork, size)
 PAGE = {**{f"app/logo{'-' + k if k else ''}.png": (f"assets/icon{'-' + k if k else ''}.png", 256) for k in ICON_NAMES},
         **{f"app/logo{'-' + k if k else ''}-mac.png": (f"assets/icon{'-' + k if k else ''}-mac.png", 512) for k in ICON_NAMES}}
@@ -69,9 +66,8 @@ def png(im):
 
 
 def files():
-    for src, (win, icon) in ICONS.items():
+    for src, icon in ICONS.items():
         big = master(src)
-        yield win, png(big)
         yield icon, ico([sized(big, n) for n in SIZES])
     for out, (src, n) in PAGE.items():
         im = Image.open(os.path.join(ROOT, src)).convert("RGBa").resize((n, n), Image.LANCZOS).convert("RGBA")
