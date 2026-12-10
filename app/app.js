@@ -386,7 +386,7 @@ const lead = (name) => el("span", { class: "toast-lead", html: icon(name, name =
 const PILLS = new WeakMap();    // a pill on screen -> what toast() gave back for it
 function toast(text, opts = {}) {
   const box = $("#toasts");
-  // the same words again (an error that repeats, a second click) do not stack a twin: the pill there nods and stays
+  // the same words again (an error that repeats, a second click) do not stack a twin: the pill there stays
   const say = text + "\u0001" + (opts.sub || "");
   const twin = !opts.id && $$(".toast", box).find((n) => !n.classList.contains("out") && n.dataset.say === say && PILLS.has(n));
   if (twin) { PILLS.get(twin).again(); return PILLS.get(twin); }
@@ -420,13 +420,8 @@ function toast(text, opts = {}) {
   const dropAct = () => { act?.remove(); act = null; node.classList.remove("has-act"); };
   const h = {
     close, node,
-    // shown again: its time starts over and it gives a small nod (an error a small shake), so the repeat is seen
-    again: () => {
-      if (ms) c?.again(ms);
-      if (!REDUCED.matches) node.animate(opts.error
-        ? [{ transform: "none" }, { transform: "translateX(-5px)" }, { transform: "translateX(4px)" }, { transform: "translateX(-2px)" }, { transform: "none" }]
-        : [{ transform: "none" }, { transform: "scale(1.04)" }, { transform: "none" }], { duration: 320, easing: "ease-out" });
-    },
+    // shown again: its time starts over; the pill stays still
+    again: () => { if (ms) c?.again(ms); },
     set: (s) => morph(node, () => { node.querySelector(".toast-main").textContent = s; }),
     // the send has started: Undo goes, the ring turns into a spinner
     settle: () => morph(node, () => { dropAct(); swapLead(lead("loader-circle")); }),
@@ -1286,44 +1281,13 @@ function appendRows(add) {
   syncSel();
 }
 
-// the star in a row: grows in with a small spin and settles; shrinks away when taken off
+// the star in a row: makes room and fades in; shrinks away when taken off
 const STAR_W = "13px";
 function popStar(s) {
   if (!s || REDUCED.matches) return;
-  s.animate([
-    { width: "0px", marginInlineEnd: "-5px", opacity: 0 },
-    { width: STAR_W, marginInlineEnd: "0px", opacity: 1, offset: 0.45 },
-    { width: STAR_W, marginInlineEnd: "0px", opacity: 1 },
-  ], { duration: 460, easing: SMOOTH });
-  $(".i", s)?.animate([
-    { transform: "scale(.2) rotate(-90deg)" },
-    { transform: "scale(1.22) rotate(10deg)", offset: 0.6 },
-    { transform: "scale(.96) rotate(-2deg)", offset: 0.82 },
-    { transform: "none" },
-  ], { duration: 460, easing: "cubic-bezier(.3, .7, .3, 1)" });
-  setTimeout(() => starBurst($(".i", s), 0.8), 200);     // once it has grown to its size
-}
-// a star that lights up gives off a ring of gold and a few sparks, once; nothing when less motion is asked for
-function starBurst(i, size = 1) {
-  if (!i || REDUCED.matches) return;
-  const r = i.getBoundingClientRect();
-  if (!r.width) return;
-  const box = el("span", { class: "star-burst", "aria-hidden": "true", style: `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px` });
-  document.body.append(box);
-  const ring = el("i", { class: "ring" });
-  box.append(ring);
-  ring.animate([{ transform: "scale(.3)", opacity: .9 }, { transform: `scale(${2.6 * size})`, opacity: 0 }], { duration: 520, easing: "cubic-bezier(.2, .7, .3, 1)", fill: "forwards" });
-  for (let k = 0; k < 7; k++) {
-    const a = (k / 7) * Math.PI * 2 - Math.PI / 2, d = (15 + (k % 2) * 5) * size;
-    const p = el("i", { class: "spark" + (k % 2 ? " small" : "") });
-    box.append(p);
-    p.animate([
-      { transform: "translate(0, 0) scale(.4)", opacity: 0 },
-      { opacity: 1, offset: .25 },
-      { transform: `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(1)`, opacity: 0 },
-    ], { duration: 560 + (k % 3) * 60, delay: 60, easing: "cubic-bezier(.15, .7, .3, 1)", fill: "forwards" });
-  }
-  setTimeout(() => box.remove(), 800);
+  s.animate([{ width: "0px", marginInlineEnd: "-5px", opacity: 0 }, { width: STAR_W, marginInlineEnd: "0px", opacity: 1 }],
+    { duration: 200, easing: "ease-out" });
+  $(".i", s)?.animate([{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" });
 }
 function setStar(node, on) {
   $(".star-act", node)?.replaceWith(el("span", { html: starAct(on) }).firstChild);
@@ -1683,11 +1647,7 @@ async function markMail(ids, flag, on) {
 function popToolStar(on) {
   const i = $('#tools .icon-btn[data-key="S"] .i');
   if (!i || REDUCED.matches) return;
-  i.animate(on
-    ? [{ transform: "scale(.5) rotate(-72deg)" }, { transform: "scale(1.25) rotate(8deg)", offset: 0.6 }, { transform: "none" }]
-    : [{ transform: "scale(.82)" }, { transform: "none" }],
-  { duration: on ? 440 : 220, easing: "cubic-bezier(.3, .7, .3, 1)" });
-  if (on) requestAnimationFrame(() => starBurst($('#tools .icon-btn[data-key="S"] .i')));
+  i.animate([{ opacity: .4, transform: "scale(.85)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "ease-out" });
 }
 function toggleFlag() {
   const ids = targets(), rows = ids.map(rowOf).filter(Boolean);
@@ -2196,23 +2156,15 @@ function showEmpty() {
   $("#pane").replaceChildren(welcome());
   renderToolbar();
 }
-// No mail open: the app's own icon floats on a soft glow of the accent, the time and the date under it, and the
-// folder's unread mail as one pill that opens the first of them. The words "No mail selected" stay for screen readers.
+// No mail open: the words alone, no icon, and the folder's unread mail as one small button that opens the first of
+// them; with nothing unread the button stays away (Eric, 10th Dec 2026)
 let welcomeTimer = 0;
 function welcome() {
-  const time = el("div", { class: "we-time" }), date = el("div", { class: "we-date" });
   const unread = el("button", { class: "we-unread", onclick: () => { const r = S.rows.find((x) => x.unread); if (r) selectRow(r.id); } });
-  const logo = el("img", { class: "we-logo", src: logoSrc(), alt: "", draggable: "false" });
   const box = el("div", { class: "pane-empty welcome" },
-    el("div", { class: "we-aura", "aria-hidden": "true" }, el("i"), el("i"), el("i")),
-    el("div", { class: "we-stage" }, el("div", { class: "we-tilt" }, logo)),
-    time, date, unread,
-    el("span", { class: "sr" }, t("no_open")));
+    el("span", { class: "we-words" }, t("no_open")),
+    unread);
   const paint = () => {
-    const now = Date.now() / 1000, hm = fmt(now, HM);      // the list's own clock, its zone and 12/24 hours
-    if (time.textContent !== hm) time.textContent = hm;
-    const d = fmt(now, { weekday: "long", month: "long", day: "numeric" });
-    if (date.textContent !== d) date.textContent = d;
     const n = S.rows.filter((x) => x.unread).length;
     unread.hidden = !n;
     const say = `${n} ${t("f_unread").toLocaleLowerCase(LOCALE)}`;
@@ -2221,15 +2173,6 @@ function welcome() {
   clearInterval(welcomeTimer);
   welcomeTimer = setInterval(() => { if (box.isConnected) paint(); else clearInterval(welcomeTimer); }, 1000);
   paint();
-  // the icon leans a little toward the pointer
-  if (!REDUCED.matches) {
-    box.addEventListener("pointermove", (e) => {
-      const r = box.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      logo.parentNode.style.transform = `rotateY(${(x * 14).toFixed(2)}deg) rotateX(${(-y * 14).toFixed(2)}deg)`;
-    });
-    box.addEventListener("pointerleave", () => { logo.parentNode.style.transform = ""; });
-  }
   return box;
 }
 

@@ -71,8 +71,15 @@ class Pill(unittest.TestCase):
     def test_motion_glides_and_respects_less_motion(self):
         for f in ("function glide(", "function morph(", "function ring("):
             self.assertIn("REDUCED.matches", fn(f))
-        self.assertIn("toast-in", rule(".toast"))
-        self.assertIn("@keyframes tick-in", CSS)
+        self.assertIn("toast-in .2s ease-out", rule(".toast"))
+
+    def test_quiet_motion(self):
+        """Eric, 10th Dec 2026: the motion was "noisy". A short fade with a small slide; no bounce, no nod, no shake."""
+        self.assertIn("@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }", CSS)
+        self.assertNotIn("tick-in", CSS)
+        self.assertNotIn("cubic-bezier(.3, 1.35", CSS)
+        self.assertNotIn("translateX(-5px)", fn("function toast("))
+        self.assertNotIn("scale(1.04)", fn("function toast("))
 
     def test_no_new_mail_pill(self):
         """New mail shows in the list itself; with the window behind, the system's notice says it."""
@@ -122,29 +129,30 @@ class Clock(unittest.TestCase):
         self.assertTrue(650 <= out["again"] <= 1000, out)                  # 300 ms, then a fresh 400 ms
 
 
-if __name__ == "__main__":
-    unittest.main()
+class GreyStar(unittest.TestCase):
+    """Eric, 10th Dec 2026: gold first, then "星星还是改为原来的灰色吧": the star keeps the list's grey, with no glow,
+    no halo, and only a short fade as it comes."""
 
-
-class GoldStar(unittest.TestCase):
-    """Eric, 10th Dec 2026: "这个星星可以变成黄色的": a starred star is gold, in the list and on the toolbar, and
-    gives off a ring and sparks once as it lights up."""
-
-    def test_gold(self):
+    def test_grey(self):
         css = read("app", "style.css")
-        self.assertEqual(css.count("--gold:"), 2)                     # light and dark
-        for rule in (".row .star-act.on { background: none; color: var(--gold); }",
-                     ".flag-ic { display: inline-flex; justify-content: center; color: var(--gold); }",
-                     ".row.on .flag-ic { color: var(--gold); }",
-                     '.icon-btn.on.fill[data-key="S"] { color: var(--gold); }'):
+        self.assertNotIn("--gold", css)
+        for rule in (".row .star-act.on { background: none; color: var(--star); }",
+                     ".flag-ic { display: inline-flex; justify-content: center; color: var(--star); }",
+                     ".row.on .flag-ic { color: var(--star-on); }"):
             self.assertIn(rule, css)
 
-    def test_burst_once_and_quiet_when_asked(self):
-        js = read("app", "app.js")
-        b = js[js.index("function starBurst("):]
-        b = b[:b.index("\n}\n")]
-        self.assertIn("REDUCED.matches", b)
-        self.assertIn("setTimeout(() => box.remove(), 800);", b)
-        self.assertIn('"aria-hidden": "true"', b)
-        self.assertIn("starBurst($(\".i\", s), 0.8)", js)
-        self.assertIn("if (on) requestAnimationFrame(() => starBurst(", js)
+    def test_no_glow_no_burst(self):
+        css, js = read("app", "style.css"), read("app", "app.js")
+        for k in ("gold-glow", "star-burst", "drop-shadow"):
+            self.assertNotIn(k, css)
+        self.assertNotIn("starBurst", js)
+        for f in ("function popStar(", "function popToolStar("):
+            b = js[js.index(f):]
+            b = b[:b.index("\n}\n")]
+            self.assertIn("REDUCED.matches", b)
+            self.assertNotIn("rotate", b)
+            self.assertNotIn("cubic-bezier", b)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -202,19 +202,25 @@ class EmptyPane(unittest.TestCase):
     """#188: the empty reading pane shows the Lucide mail icon on the line of the list's empty icon."""
 
     def test_the_welcome(self):
-        """Eric, 9th Dec 2026: no made-up marks. 10th Dec 2026: redesign it, "wow": the app's own icon (the one chosen
-        in Settings) over a glow of the accent, the time and date, the folder's unread as one pill; the words stay for
-        screen readers."""
+        """Eric, 9th Dec 2026: no made-up marks. 10th Dec 2026: the words in the middle with no icon at all (a drawn
+        envelope "像ai随手画出来的svg"), and the unread under them: one small button that opens the first unread mail.
+        No date, no glow, no app picture."""
         js = read("app", "app.js")
         self.assertNotIn("EMPTY_MARK", js)
         self.assertNotIn("EMPTY_PLANE", js)
         self.assertIn('$("#pane").replaceChildren(welcome());', js)
         w = js[js.index("function welcome()"):]
         w = w[:w.index("\n}\n")]
-        self.assertIn('src: logoSrc()', w)
-        self.assertIn('el("span", { class: "sr" }, t("no_open"))', w)
+        self.assertNotIn("icon(", w)
+        self.assertIn('el("span", { class: "we-words" }, t("no_open"))', w)
+        self.assertIn("const r = S.rows.find((x) => x.unread); if (r) selectRow(r.id);", w)
+        self.assertIn("unread.hidden = !n;", w)
         self.assertIn("if (box.isConnected) paint(); else clearInterval(welcomeTimer);", w)
-        self.assertIn("REDUCED.matches", w)
+        for k in ("logoSrc", "pointermove", "aura", "we-when", "HM"):
+            self.assertNotIn(k, w)
+        css = read("app", "style.css")
+        for k in ("we-aura", "we-float", "we-drift", "we-when", "radial-gradient(circle, color-mix(in srgb, var(--accent)"):
+            self.assertNotIn(k, css)
         i18n = read("app", "i18n.js")
         self.assertEqual(i18n.count("no_open:"), i18n.count("no_mail:"))   # every language has the words
         self.assertNotIn("empty-mark", read("app", "style.css"))
