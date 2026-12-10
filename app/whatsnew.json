@@ -1,17 +1,67 @@
 {
-  "version": "0.16.3",
+  "version": "0.17.0",
   "sections": [
     {
       "items": [
         {
-          "en": "The download page lists only Glintmail's own files. The copies under the old Ragdoll Mail name are gone.",
-          "zh-Hans": "下载页只列出 Glintmail 自己的安装包，旧名字 Ragdoll Mail 的那两份去掉了。",
-          "zh-Hant": "下載頁只列出 Glintmail 自己的安裝包，舊名字 Ragdoll Mail 的那兩份拿掉了。",
-          "ja": "ダウンロードページには Glintmail のファイルだけが並びます。旧名 Ragdoll Mail のコピーはなくなりました。",
-          "ko": "다운로드 페이지에는 Glintmail 파일만 나옵니다. 예전 이름 Ragdoll Mail로 된 사본은 없어졌습니다.",
-          "es": "La página de descargas muestra solo los archivos de Glintmail. Las copias con el antiguo nombre Ragdoll Mail ya no están.",
-          "fr": "La page de téléchargement ne propose plus que les fichiers de Glintmail. Les copies sous l’ancien nom Ragdoll Mail ont disparu.",
-          "de": "Die Download-Seite zeigt nur noch die Dateien von Glintmail. Die Kopien unter dem alten Namen Ragdoll Mail sind weg."
+          "en": "Settings › Command line: switches for what the glintmail command may do, Read mail, Change mail and Send mail. Send mail is off until you turn it on; with Ask me each time, the app shows each mail an agent wants to send and sends it only when you say yes.",
+          "zh-Hans": "设置 › 命令行：新增开关，决定 glintmail 命令能做什么：读取邮件、修改邮件、发送邮件。发送邮件默认关闭，要你自己打开；选“每次都问我”时，AI 想发的每封邮件都会先在应用里给你看，你点同意才发。",
+          "zh-Hant": "設定 › 命令列：新增開關，決定 glintmail 命令能做什麼：讀取郵件、修改郵件、傳送郵件。傳送郵件預設關閉，要你自己打開；選「每次都問我」時，AI 想寄的每封郵件都會先在應用程式裡給你看，你按同意才寄出。",
+          "ja": "設定 › コマンドライン：glintmail コマンドにできることを決めるスイッチ（メールを読む、メールを変更、メールを送信）。メールを送信は自分でオンにするまでオフです。「毎回確認する」なら、エージェントが送ろうとするメールを毎回アプリが表示し、許可したときだけ送ります。",
+          "ko": "설정 › 명령줄: glintmail 명령이 할 수 있는 일을 정하는 스위치(메일 읽기, 메일 변경, 메일 보내기)가 생겼습니다. 메일 보내기는 직접 켜기 전까지 꺼져 있습니다. '매번 묻기'를 고르면 에이전트가 보내려는 메일을 앱이 매번 보여 주고, 허락할 때만 보냅니다.",
+          "es": "Ajustes › Línea de comandos: interruptores para lo que puede hacer el comando glintmail: Leer correo, Cambiar correo y Enviar correo. Enviar correo está apagado hasta que lo enciendas; con Preguntarme cada vez, la app muestra cada correo que un agente quiere enviar y solo lo envía si dices que sí.",
+          "fr": "Réglages › Ligne de commande : des interrupteurs pour ce que la commande glintmail peut faire : Lire les e-mails, Modifier les e-mails et Envoyer des e-mails. L’envoi reste coupé tant que vous ne l’activez pas ; avec Me demander à chaque fois, l’app montre chaque mail qu’un agent veut envoyer et ne l’envoie que si vous dites oui.",
+          "de": "Einstellungen › Befehlszeile: Schalter dafür, was der Befehl glintmail darf: Mails lesen, Mails ändern und Mails senden. Mails senden ist aus, bis Sie es einschalten; mit Jedes Mal fragen zeigt die App jede Mail, die ein Agent senden will, und sendet sie nur nach Ihrem Ja."
+        },
+        {
+          "en": "After this update, an agent that sends with glintmail is refused until you turn on Send mail.",
+          "zh-Hans": "更新之后，用 glintmail 发邮件的 AI 会被拒绝，直到你打开“发送邮件”。",
+          "zh-Hant": "更新之後，用 glintmail 寄信的 AI 會被拒絕，直到你打開「傳送郵件」。",
+          "ja": "このアップデートの後は、「メールを送信」をオンにするまで、glintmail で送ろうとするエージェントは断られます。",
+          "ko": "이번 업데이트 뒤에는 '메일 보내기'를 켜기 전까지 glintmail로 메일을 보내려는 에이전트가 거부됩니다.",
+          "es": "Tras esta actualización, un agente que envíe con glintmail será rechazado hasta que enciendas Enviar correo.",
+          "fr": "Après cette mise à jour, un agent qui envoie avec glintmail est refusé tant que vous n’activez pas Envoyer des e-mails.",
+          "de": "Nach diesem Update wird ein Agent, der mit glintmail sendet, abgewiesen, bis Sie Mails senden einschalten."
+        },
+        {
+          "en": "The small notices at the foot of the window have a new look: a dark capsule with an icon, the words, then the subject. Sending turns into Sent in the same place. New mail no longer pops up inside the app.",
+          "zh-Hans": "窗口底部的小提示换了新样子：深色胶囊，图标、文字，后面跟着主题。“正在发送”会在原处变成“已发送”。新邮件不再在应用里弹出提示。",
+          "zh-Hant": "視窗底部的小提示換了新樣子：深色膠囊，圖示、文字，後面跟著主旨。「正在寄出」會在原處變成「已寄出」。新郵件不再在應用程式裡跳出提示。",
+          "ja": "ウインドウ下部の小さな通知が新しくなりました。暗いカプセルにアイコン、文、そのあとに件名。「送信中」は同じ場所で「送信しました」に変わります。新着メールはアプリ内でポップアップしなくなりました。",
+          "ko": "창 아래쪽의 작은 알림이 새로워졌습니다. 어두운 캡슐에 아이콘, 문구, 그 뒤에 제목이 나옵니다. '보내는 중'은 같은 자리에서 '보냈습니다'로 바뀝니다. 새 메일은 더 이상 앱 안에서 뜨지 않습니다.",
+          "es": "Los avisos pequeños al pie de la ventana tienen otro aspecto: una cápsula oscura con un icono, el texto y luego el asunto. Enviando pasa a Enviado en el mismo sitio. El correo nuevo ya no aparece como aviso dentro de la app.",
+          "fr": "Les petites notifications en bas de la fenêtre changent d’allure : une capsule sombre avec une icône, le texte, puis l’objet. Envoi en cours devient Envoyé au même endroit. Un nouveau mail ne s’affiche plus en surimpression dans l’app.",
+          "de": "Die kleinen Hinweise am unteren Fensterrand sehen neu aus: eine dunkle Kapsel mit Symbol, Text und danach dem Betreff. Wird gesendet wird an derselben Stelle zu Gesendet. Neue Mail erscheint nicht mehr als Hinweis in der App."
+        },
+        {
+          "en": "With no mail open, one button opens the first unread mail.",
+          "zh-Hans": "没打开邮件时，有一个按钮可以直接打开第一封未读邮件。",
+          "zh-Hant": "沒打開郵件時，有一個按鈕可以直接打開第一封未讀郵件。",
+          "ja": "メールを開いていないときは、ボタンひとつで最初の未読メールを開けます。",
+          "ko": "열린 메일이 없을 때 버튼 하나로 첫 번째 안 읽은 메일을 엽니다.",
+          "es": "Sin ningún correo abierto, un botón abre el primer correo sin leer.",
+          "fr": "Quand aucun mail n’est ouvert, un bouton ouvre le premier mail non lu.",
+          "de": "Ist keine Mail geöffnet, öffnet eine Taste die erste ungelesene Mail."
+        },
+        {
+          "en": "Settings › Appearance › App icon: the icon you pick stays after the app quits, in the Dock and Finder on a Mac and on the taskbar and Start menu on Windows.",
+          "zh-Hans": "设置 › 外观 › 应用图标：选好的图标在退出应用后也会保留，Mac 上的程序坞和访达、Windows 上的任务栏和开始菜单都一样。",
+          "zh-Hant": "設定 › 外觀 › 應用程式圖示：選好的圖示在結束應用程式後也會保留，Mac 上的 Dock 和 Finder、Windows 上的工作列和開始功能表都一樣。",
+          "ja": "設定 › 外観 › アプリのアイコン：選んだアイコンがアプリを終了したあとも残ります。Mac では Dock と Finder、Windows ではタスクバーとスタートメニューで。",
+          "ko": "설정 › 화면 스타일 › 앱 아이콘: 고른 아이콘이 앱을 종료한 뒤에도 남습니다. Mac에서는 Dock과 Finder, Windows에서는 작업 표시줄과 시작 메뉴에서.",
+          "es": "Ajustes › Apariencia › Icono de la app: el icono que elijas se queda al cerrar la app, en el Dock y el Finder del Mac y en la barra de tareas y el menú Inicio de Windows.",
+          "fr": "Réglages › Apparence › Icône de l’app : l’icône choisie reste après avoir quitté l’app, dans le Dock et le Finder sur Mac, dans la barre des tâches et le menu Démarrer sous Windows.",
+          "de": "Einstellungen › Erscheinungsbild › App-Symbol: Das gewählte Symbol bleibt nach dem Beenden der App, im Dock und Finder am Mac und in Taskleiste und Startmenü unter Windows."
+        },
+        {
+          "en": "Windows: scrollbars stay shown, so a long mail is seen to go on.",
+          "zh-Hans": "Windows：滚动条一直显示，一眼就能看出长邮件还没完。",
+          "zh-Hant": "Windows：捲軸一直顯示，一眼就能看出長郵件還沒完。",
+          "ja": "Windows：スクロールバーが常に表示され、長いメールに続きがあることがわかります。",
+          "ko": "Windows: 스크롤 막대가 늘 보여서 긴 메일이 이어진다는 것을 알 수 있습니다.",
+          "es": "Windows: las barras de desplazamiento siguen visibles, así se ve que un correo largo continúa.",
+          "fr": "Windows : les barres de défilement restent affichées, on voit qu’un long mail continue.",
+          "de": "Windows: Bildlaufleisten bleiben sichtbar, so sieht man, dass eine lange Mail weitergeht."
         }
       ]
     }
