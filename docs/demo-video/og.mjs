@@ -32,7 +32,7 @@ try {
       .tags{display:flex;gap:10px;margin-top:28px}.tags span{padding:9px 16px;border-radius:99px;background:#ebf0ff;color:#2d55e5;font-size:17px;font-weight:500}
       .shot{position:absolute;left:640px;top:70px;width:800px}
       </style></head><body><div class="glow"></div>
-      <div class="l"><div class="brand"><img src="${pathToFileURL(join(REPO, "assets/icon-256.png")).href}">Glintmail</div>
+      <div class="l"><div class="brand"><img src="${pathToFileURL(join(REPO, "app/logo.png")).href}">Glintmail</div>
       <h1>${c.h}</h1><p>${c.p}</p><div class="tags">${c.tags.map((t) => `<span>${t}</span>`).join("")}</div></div>
       <img class="shot" src="${pathToFileURL(join(REPO, "docs", c.shot)).href}"></body></html>`;
     const f = join(tmpdir(), `glintmail-og-${k}.html`);

@@ -42,6 +42,15 @@ class FrameBar(unittest.TestCase):
             self.assertNotIn("scrollbar-width", text)
             self.assertNotIn("scrollbar-color", text)
 
+    def test_windows_keeps_the_app_scrollbars_shown(self):
+        """On Windows a bar that shows only while its box scrolls read as no bar at all (the reader looked
+        endless): there the thumb stays drawn, darker under the pointer, and the Mac keeps its own way."""
+        css = re.sub(r"/\*.*?\*/", "", read("app", "style.css"), flags=re.S)
+        self.assertRegex(css, r"\.win ::-webkit-scrollbar-thumb\s*\{\s*background-color:\s*var\(--line-2\)")
+        self.assertRegex(css, r"\.win ::-webkit-scrollbar-thumb:hover[^{]*\{\s*background-color:\s*var\(--text-3\)")
+        self.assertRegex(css, r"(?m)^::-webkit-scrollbar-thumb\s*\{[^}]*background:\s*transparent")
+        self.assertIn('classList.add(MAC ? "mac" : WIN ? "win" : "other")', read("app", "app.js"))
+
     def test_wide_class_set_where_the_frame_is_fitted(self):
         src = read("app", "app.js")
         fit = src[src.index("const fit = () => {"):src.index("st.fit = fit;")]
