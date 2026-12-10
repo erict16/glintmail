@@ -104,8 +104,8 @@ jobs:
       - name: The one-line installer
         run: |
           sh site/install.sh
-          ~/.local/bin/ragdoll --version
-          ~/.local/bin/ragdoll status --help >/dev/null
+          ~/.local/bin/glintmail --version
+          ~/.local/bin/glintmail status --help >/dev/null
 
   windows:
     needs: [test, release]
