@@ -2661,7 +2661,8 @@ class Backend:
         for r in rows:
             self.news_n += 1
             j = self.row_json(r)
-            fresh.append({"n": self.news_n, "at": int(now), "id": j["id"], "from": j["from"], "subject": j["subject"]})
+            fresh.append({"n": self.news_n, "at": int(now), "id": j["id"], "from": j["from"], "subject": j["subject"],
+                          "snippet": j["snippet"][:120]})     # the notice's one line of the mail itself
         self.news = (self.news + fresh)[-20:]
         self.bump()
         if not self.demo and self.prefs().get("notify", True):
