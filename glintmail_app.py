@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""ragdoll-mail desktop app: a window over ragdoll's mailbox and search index.
+"""glintmail desktop app: a window over glintmail's mailbox and search index.
 
-    ragdoll app                 open the app (pywebview window, else the default browser)
-    python ragdoll_app.py --demo --browser
+    glintmail app                 open the app (pywebview window, else the default browser)
+    python glintmail_app.py --demo --browser
                                 a made-up mailbox in the browser, no account needed
 
 The page (app/) talks to a small HTTP server on 127.0.0.1. The server answers only requests
 that carry this run's random token, and only for the 127.0.0.1 host name (no DNS rebinding).
 """
 import argparse
+import array
 import atexit
 import base64
 import contextlib
@@ -18,9 +19,11 @@ import hashlib
 import html as htmlmod
 import html.parser as htmlparser
 import imaplib
+import io
 import ipaddress
 import json
 import collections
+import math
 import queue
 import mimetypes
 import os
@@ -39,6 +42,7 @@ import time
 import traceback
 import urllib.parse
 import urllib.request
+import wave
 import webbrowser
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
@@ -49,27 +53,27 @@ for _s in ("stdout", "stderr"):          # a windowed (PyInstaller) build has no
     if getattr(sys, _s) is None:
         setattr(sys, _s, open(os.devnull, "w", encoding="utf-8"))
 
-import ragdoll as R  # noqa: E402
+import glintmail as R  # noqa: E402
 
 __version__ = R.__version__
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(getattr(sys, "_MEIPASS", HERE), "app")
 FROZEN = bool(getattr(sys, "frozen", False))
-# RAGDOLL_RELEASES_API: a stand-in release, to try an update from start to end (as RAGDOLL_UPDATE_REMOTE for a clone)
-RELEASES_API = os.environ.get("RAGDOLL_RELEASES_API") or "https://api.github.com/repos/erict16/ragdoll-mail/releases/latest"
-APP_NAME = "Ragdoll Mail"   # what people see: window title, Dock, menu bar; the repo and files keep ragdoll-mail
-RELEASES_PAGE = "https://github.com/erict16/ragdoll-mail/releases/latest"
+# GLINTMAIL_RELEASES_API: a stand-in release, to try an update from start to end (as GLINTMAIL_UPDATE_REMOTE for a clone)
+RELEASES_API = os.environ.get("GLINTMAIL_RELEASES_API") or "https://api.github.com/repos/erict16/glintmail/releases/latest"
+APP_NAME = "Glintmail"   # what people see: window title, Dock, menu bar; the repo and files keep glintmail
+RELEASES_PAGE = "https://github.com/erict16/glintmail/releases/latest"
 UPDATE_EVERY = 12 * 3600       # the app asks for a new release this often while it stays open (#76)
 UPDATE_TICK = 5 * 60
 UPDATE_FAIL_MSG = "Can't check for updates right now. Try again later."
-BREW_UPGRADE = "brew upgrade --cask ragdoll-mail"
+BREW_UPGRADE = "brew upgrade --cask glintmail"
 
 
 def brew_cask():
     """The Mac app was put in place by Homebrew: it updates with brew, not from the download page."""
     if sys.platform != "darwin":
         return False
-    return any(os.path.isdir(os.path.join(root, "Caskroom", "ragdoll-mail"))
+    return any(os.path.isdir(os.path.join(root, "Caskroom", "glintmail"))
                for root in ("/opt/homebrew", "/usr/local"))
 
 
@@ -79,17 +83,17 @@ def brew_cask():
 # out of it and checks that too (same app, the release's version, a sound signature); on Restart a small helper
 # waits for the app to quit, swaps the new app in where the old one was and opens it. A broken download never runs,
 # and any step that fails leaves the app as it was.
-SETUP_ASSET = "ragdoll-mail-windows-x64-setup.exe"
-MAC_ASSET = "ragdoll-mail-mac.dmg"
-BUNDLE_ID = "io.github.erict16.ragdoll-mail"
+SETUP_ASSET = "glintmail-windows-x64-setup.exe"
+MAC_ASSET = "glintmail-mac.dmg"
+BUNDLE_ID = "io.github.erict16.ragdoll-mail"   # kept from Ragdoll Mail: its updater, Keychain access and notices go by it
 SETUP_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{ACF4B70E-6C44-4492-8827-7EE1429EEEEA}_is1"
-WINGET_UPGRADE = "winget upgrade erict16.RagdollMail"
+WINGET_UPGRADE = "winget upgrade erict16.Glintmail"
 INSTALL_FAIL_MSG = "Can't download the update. Check your connection and try again."
 INSTALL_BAD_MSG = "The download is damaged. Try again later."
 INSTALL_BUSY_MSG = "Wait until the mail on its way has gone, then restart."
 INSTALL_DLING_MSG = "The update is already downloading."
 INSTALL_NOT_READY_MSG = "The update isn't ready yet."
-INSTALL_START_MSG = "Can't start the update. Ragdoll Mail is unchanged."
+INSTALL_START_MSG = "Can't start the update. Glintmail is unchanged."
 
 
 def winget_portable():
@@ -147,7 +151,7 @@ def download_setup(asset, dest, progress=None):
     want = asset.get("digest") or ""
     if not want.startswith("sha256:"):
         fail(INSTALL_BAD_MSG, "the release gives no SHA-256 for the setup")
-    req = urllib.request.Request(asset["url"], headers={"User-Agent": "ragdoll-mail", "Accept": "application/octet-stream"})
+    req = urllib.request.Request(asset["url"], headers={"User-Agent": "glintmail", "Accept": "application/octet-stream"})
     h, got, length, tmp = hashlib.sha256(), 0, 0, dest + ".part"
     try:
         os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -190,7 +194,7 @@ def download_setup(asset, dest, progress=None):
 # in its text (packaging/release_notes.py), so the copy that has an update waiting shows it before it updates, and the
 # new version shows it once after it has.
 WHATSNEW = os.path.join(STATIC, "whatsnew.json")
-NOTES_RE = re.compile(r"<!--\s*ragdoll-whatsnew\s*(\{.*?\})\s*-->", re.S)
+NOTES_RE = re.compile(r"<!--\s*glintmail-whatsnew\s*(\{.*?\})\s*-->", re.S)
 VERSION_RE = r"\d{1,4}(?:\.\d{1,4}){0,3}"
 
 
@@ -249,7 +253,7 @@ def mac_stage(dmg, version, folder):
     new = os.path.join(folder, APP_NAME + ".app")
     shutil.rmtree(folder, ignore_errors=True)
     os.makedirs(folder)
-    mnt = tempfile.mkdtemp(prefix="ragdoll-update-")
+    mnt = tempfile.mkdtemp(prefix="glintmail-update-")
     try:
         try:
             subprocess.run(["hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen", "-noverify",
@@ -288,7 +292,7 @@ def mac_stage(dmg, version, folder):
             os.rmdir(mnt)
 
 
-# Ragdoll Mail's update helper on the Mac (#76). It waits for the app to quit, puts the new app where the old one
+# Glintmail's update helper on the Mac (#76). It waits for the app to quit, puts the new app where the old one
 # was and opens it. The old app stays until the new one is in place; any step that fails puts it back and opens it.
 MAC_SWAP = r"""#!/bin/sh
 pid="$1"; new="$2"; app="$3"
@@ -315,11 +319,42 @@ open "$app"
 """
 
 
+# Ragdoll Mail 0.15.0 updated itself to 0.16.0-0.16.2 from ragdoll-mail-mac.dmg, which put Glintmail in under the old
+# folder name "Ragdoll Mail.app". Once Glintmail has quit, that folder takes the new name.
+LEGACY_APP = "Ragdoll Mail.app"
+MAC_RENAME = r"""
+i=0
+while kill -0 "$1" 2>/dev/null; do
+  i=$((i+1)); [ "$i" -gt 600 ] && exit 0
+  sleep 0.1
+done
+[ -e "$3" ] || mv "$2" "$3"
+"""
+SWAPPING = False
+
+
+def mac_rename_legacy():
+    """Start the helper that gives Ragdoll Mail.app the name Glintmail.app once this copy has quit; not when an
+    update is about to swap the app (its own helper waits on the same quit)."""
+    app = None if SWAPPING else mac_app_place()
+    if not app or os.path.basename(app) != LEGACY_APP:
+        return None
+    new = os.path.join(os.path.dirname(app), APP_NAME + ".app")
+    if os.path.exists(new):
+        return None
+    subprocess.Popen(["/bin/sh", "-c", MAC_RENAME, "glintmail-rename", str(os.getpid()), app, new],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True, close_fds=True)
+    return new
+
+
 def run_mac_swap(new, pid):
     """Start the helper apart from the app (its own session, so it outlives it): it swaps new in once pid has quit."""
+    global SWAPPING
     app = mac_app_place()
     if not app:
         raise OSError("this copy can't replace itself")
+    SWAPPING = True
     folder = os.path.dirname(os.path.dirname(new))
     script = os.path.join(folder, "swap.sh")
     with open(script, "w", encoding="utf-8") as f:
@@ -346,6 +381,7 @@ def fail(msg, detail=None):
 
 LANGS = ("system", "en", "zh-Hans", "zh-Hant", "ja", "ko", "es", "fr", "de")
 UNDO_SECONDS = (0, 5, 10, 20, 30)
+ACCENTS = ("blue", "sky", "teal", "green", "orange", "pink", "purple", "graphite")   # Settings, Appearance
 FONTS = ("system", "arial", "helvetica", "georgia", "times", "verdana", "courier", "yahei", "pingfang", "simsun")
 # what each font is in CSS, as the page writes it (app.js FONTS, SAFE_FONT for "system")
 FONT_CSS = {
@@ -365,7 +401,7 @@ CONFIG_MSG = "The settings file can't be read. Sign in again to make a new one."
 
 def explain(e):
     """(a sentence a person can act on, the kind of problem, the raw text) for an exception from
-    IMAP, SMTP or ragdoll. The sentence never carries the server's raw words (#58); the kind is
+    IMAP, SMTP or glintmail. The sentence never carries the server's raw words (#58); the kind is
     "auth", "offline", "server" or "config" (#54)."""
     if isinstance(e, R.SendLater) and e.cause is not None:     # a send that stopped before anything left: say why
         return explain(e.cause)
@@ -414,7 +450,7 @@ def explain(e):
 
 
 def friendly(e):
-    """A sentence a person can act on, for an exception from IMAP, SMTP or ragdoll."""
+    """A sentence a person can act on, for an exception from IMAP, SMTP or glintmail."""
     return explain(e)[0]
 
 
@@ -790,14 +826,15 @@ def left_out(p, light):
     own light cache can say so: the same header in a mail somebody sent means nothing."""
     if not light or p.is_multipart() or (p.get_payload() or "").strip():
         return None
-    sec = str(p["X-Ragdoll-Part"] or "").strip()
+    sec = str(R.light_header(p, "Part") or "").strip()
     return sec if R.SECTION_RE.fullmatch(sec) else None
 
 
 def part_info(k, p, light=False):
     name = R.fname(p) or "attachment"
     try:
-        size = int(p["X-Ragdoll-Size"]) if left_out(p, light) and p["X-Ragdoll-Size"] else len(R.part_bytes(p))
+        left = R.light_header(p, "Size")
+        size = int(left) if left_out(p, light) and left else len(R.part_bytes(p))
     except Exception:
         size = 0
     out = {"i": k, "name": name, "size": size, "type": mimetypes.guess_type(name)[0] or p.get_content_type()}
@@ -1583,7 +1620,7 @@ def rsvp_ics(cal, ev, partstat, me, name, note="", now=None):
     reply is made, so a later answer replaces an earlier one."""
     used = {p.get("TZID", "").strip() for n, p, _v, _l in ev["props"]
             if n in ("DTSTART", "DTEND", "RECURRENCE-ID") and p.get("TZID")}
-    lines = ["BEGIN:VCALENDAR", "PRODID:-//Ragdoll Mail//EN", "VERSION:2.0", "METHOD:REPLY"]
+    lines = ["BEGIN:VCALENDAR", "PRODID:-//Glintmail//EN", "VERSION:2.0", "METHOD:REPLY"]
     for z in ics_find(cal, "VTIMEZONE"):
         if (ics_prop(z, "TZID") or ("", {}))[0].strip().strip('"') in used:
             lines += ics_lines(z)
@@ -1658,7 +1695,7 @@ def data_images(html):
             data = base64.b64decode(b64)
         except ValueError:
             return mo.group(0)
-        cid = make_msgid(domain="ragdoll")[1:-1]
+        cid = make_msgid(domain="glintmail")[1:-1]
         found.append((cid, data, *ctype.split("/", 1)))
         return '%ssrc="cid:%s"' % (mo.group(1), cid)
     html = re.sub(r'(?i)(<img\b[^>]*?)src="data:(image/[\w.+-]+);base64,([A-Za-z0-9+/=\s]+)"', one, html or "")
@@ -1765,8 +1802,8 @@ DEMO = [
      "the wiring by Friday, and call me if anything is unclear.\n\nThanks,\nLi Ming",
      [("ABC_assembly_drawing_rev3.pdf", "pdf")], False, None, None),
     ("inbox", 130, ("GitHub", "noreply@github.com"), [ME], [],
-     "[ragdoll-mail] Release v0.5.0 published",
-     "A new release is out.\n\nragdoll-mail v0.5.0: the desktop app.\n\nView it on GitHub: "
+     "[glintmail] Release v0.5.0 published",
+     "A new release is out.\n\nglintmail v0.5.0: the desktop app.\n\nView it on GitHub: "
      "https://github.com/", [], True, None, None),
     ("inbox", 60 * 5, ("Sara Kim", "sara.kim@northwind.io"), [ME], [],
      "Lunch on Thursday?",
@@ -1869,8 +1906,8 @@ DEMO_ZH = [
      "林工你好，\n\n附件是北京ABC项目的最新图纸，请在周五前确认尺寸和接线方式。如有问题请随时联系我。\n\n谢谢！\n李明",
      [("ABC项目_总装图_rev3.pdf", "pdf")], False, None, None),
     ("inbox", 130, ("Gitee", "noreply@gitee.com"), [ME_ZH], [],
-     "[ragdoll-mail] 新版本 v0.5.0 已发布",
-     "新版本已发布。\n\nragdoll-mail v0.5.0：桌面版。\n\n在 Gitee 上查看：https://gitee.com/", [], True, None, None),
+     "[glintmail] 新版本 v0.5.0 已发布",
+     "新版本已发布。\n\nglintmail v0.5.0：桌面版。\n\n在 Gitee 上查看：https://gitee.com/", [], True, None, None),
     ("inbox", 60 * 5, SJ, [ME_ZH], [],
      "周四一起吃午饭？",
      "林晓，\n\n周四有空吗？公司附近新开了一家拉面店，一直想去试试。\n\n孙佳", [], False, "lunch", None),
@@ -1964,7 +2001,7 @@ def demo_ics(name, ts, event=DEMO_SETS["en"]["event"], to=()):
     u = d.astimezone(dt.timezone.utc)
     f = "%Y%m%dT%H%M%SZ"
     title, place, who, addr = event
-    return ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Ragdoll Mail demo//EN\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\n"
+    return ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Glintmail demo//EN\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\n"
             "UID:training@demo\r\nSEQUENCE:0\r\nDTSTAMP:%s\r\nDTSTART:%s\r\nDTEND:%s\r\nSUMMARY:%s\r\n"
             "LOCATION:%s\r\nORGANIZER;CN=%s:mailto:%s\r\n%sEND:VEVENT\r\nEND:VCALENDAR\r\n"
             % (u.strftime(f), u.strftime(f), (u + dt.timedelta(hours=1)).strftime(f), title, place, who, addr,
@@ -2129,7 +2166,7 @@ class Backend:
         self.folder_status = {}                 # folder -> its STATUS when it was last synced (#39)
         self.news = []                          # new mail the page has yet to hear about
         self.news_n = 0
-        self.asks = []                          # hand-offs from ragdoll (open this mail, a draft is ready)
+        self.asks = []                          # hand-offs from glintmail (open this mail, a draft is ready)
         self.asks_n = 0
         self.news_mark = None
         self.moved_in = {}                      # message-id -> when the app itself put it in the inbox
@@ -2173,7 +2210,7 @@ class Backend:
             with contextlib.suppress(Exception):
                 r = self.q("select v from meta where k='folders'")
                 self.found = [tuple(x) for x in json.loads(r[0]["v"])] if r else []
-            with contextlib.suppress(Exception):     # the last good sync, by the app or the ragdoll command
+            with contextlib.suppress(Exception):     # the last good sync, by the app or the glintmail command
                 r = self.q("select v from meta where k='last_sync'")
                 self.sync["last"] = int(r[0]["v"]) if r else None
             threading.Thread(target=self.tidy_loop, daemon=True).start()
@@ -2627,6 +2664,8 @@ class Backend:
             fresh.append({"n": self.news_n, "at": int(now), "id": j["id"], "from": j["from"], "subject": j["subject"]})
         self.news = (self.news + fresh)[-20:]
         self.bump()
+        if not self.demo and self.prefs().get("notify", True):
+            self.mail_sound()
         if (not self.demo and self.prefs().get("notify", True) and now - self.focus_at > 12
                 and now - self.web_notice_at > 150):        # an open page shows its own notice
             who = []
@@ -2810,7 +2849,7 @@ class Backend:
                     self.clear_error()
                     self.sync["last"] = int(time.time())
                 else:
-                    # the ragdoll command (or one that hangs) has the index: nothing was synced, so
+                    # the glintmail command (or one that hangs) has the index: nothing was synced, so
                     # nothing says it was; ask again soon, and say so when it lasts (#53)
                     now = time.time()
                     self.lock_busy = self.lock_busy or now
@@ -2872,7 +2911,7 @@ class Backend:
             try:
                 c = own_db(c)
                 with R.file_lock("bodies", wait=False) as got:
-                    if got:                     # else the ragdoll command is at it
+                    if got:                     # else the glintmail command is at it
                         self.fetch_bodies_now(c)
             except BaseException as e:          # noqa: B036 - R.imap() dies with SystemExit; the next pass tries again
                 print("mail text download stopped: %s" % friendly(e), file=sys.stderr)
@@ -2993,7 +3032,7 @@ class Backend:
         and from "Check for updates". A quiet check says nothing when it fails; a manual one says so."""
         try:
             if FROZEN:
-                req = urllib.request.Request(RELEASES_API, headers={"User-Agent": "ragdoll-mail",
+                req = urllib.request.Request(RELEASES_API, headers={"User-Agent": "glintmail",
                                                                     "Accept": "application/vnd.github+json"})
                 with urllib.request.urlopen(req, timeout=15, context=R.tls_context()) as f:
                     d = json.load(f)
@@ -3025,7 +3064,7 @@ class Backend:
                 else:
                     R.maybe_check_later()
                 latest = R.update_waiting()
-                self.update = ({"version": latest.get("version"), "command": "ragdoll update"}
+                self.update = ({"version": latest.get("version"), "command": "glintmail update"}
                                if latest else None)
             self.update_at = time.time()
         except Exception as e:      # noqa: BLE001 - offline, rate limit, a bad answer: try again later
@@ -3076,7 +3115,7 @@ class Backend:
         try:
             v = re.sub(r"[^0-9A-Za-z.-]", "", up["version"])
             mac = sys.platform == "darwin"
-            dest = os.path.join(self.update_dir(), "ragdoll-mail-%s%s" % (v, ".dmg" if mac else "-setup.exe"))
+            dest = os.path.join(self.update_dir(), "glintmail-%s%s" % (v, ".dmg" if mac else "-setup.exe"))
             up.update(step="downloading", done=0, total=self.update_setup["size"])
             self.bump()
             shown = [0.0]
@@ -3089,10 +3128,10 @@ class Backend:
             download_setup(self.update_setup, dest, progress)
             if mac:
                 try:
-                    dest = mac_stage(dest, up["version"], os.path.join(self.update_dir(), "ragdoll-mail-%s" % v))
+                    dest = mac_stage(dest, up["version"], os.path.join(self.update_dir(), "glintmail-%s" % v))
                 finally:
                     with contextlib.suppress(OSError):
-                        os.remove(os.path.join(self.update_dir(), "ragdoll-mail-%s.dmg" % v))
+                        os.remove(os.path.join(self.update_dir(), "glintmail-%s.dmg" % v))
             self.update_file = dest
             up["step"] = "ready"
             return {"update": up}
@@ -3173,9 +3212,9 @@ class Backend:
         with contextlib.suppress(OSError):
             for n in os.listdir(d):
                 p = os.path.join(d, n)
-                if n.startswith("ragdoll-mail-") and os.path.isdir(p) and not os.path.islink(p):
+                if n.startswith("glintmail-") and os.path.isdir(p) and not os.path.islink(p):
                     shutil.rmtree(p, ignore_errors=True)
-                elif n == "note.json" or (n.startswith("ragdoll-mail-") and n.endswith((".exe", ".dmg"))):
+                elif n == "note.json" or (n.startswith("glintmail-") and n.endswith((".exe", ".dmg"))):
                     with contextlib.suppress(OSError):
                         os.remove(p)
         return {}
@@ -3293,6 +3332,9 @@ class Backend:
             p = self.change_prefs(a)
         if a.get("icon") in APP_ICONS:
             set_app_icon(a["icon"])
+            if sys.platform == "win32":
+                with contextlib.suppress(Exception):
+                    win_app_id()
         return p
 
     def change_prefs(self, a):
@@ -3315,6 +3357,8 @@ class Backend:
             p["font"] = a["font"]
         if a.get("icon") in APP_ICONS:
             p["icon"] = a["icon"]
+        if a.get("accent") in ACCENTS:
+            p["accent"] = a["accent"]
         if a.get("font_size") in FONT_SIZES:
             p["font_size"] = a["font_size"]
         if a.get("text_size") in TEXT_SIZES:
@@ -3323,6 +3367,8 @@ class Backend:
             p["fmt_bar"] = a["fmt_bar"]
         if isinstance(a.get("notify"), bool):
             p["notify"] = a["notify"]
+        if a.get("sound") in SOUNDS or a.get("sound") == "off":
+            p["sound"] = a["sound"]
         # the version the app last ran as (what's new shows once after an update), the update whose window has shown
         for k in ("ran_version", "update_shown"):
             if isinstance(a.get(k), str) and re.fullmatch(VERSION_RE, a[k]):
@@ -3404,7 +3450,9 @@ class Backend:
                 if r["id"] in sched:
                     r["sched"] = sched[r["id"]]["at"]
                     r["sched_error"] = sched[r["id"]].get("error")
-        return {"rows": out, "more": len(rows) == limit}
+        # a folder the sync has never opened is not known to be empty: the page waits on it while a sync runs (#187)
+        fetched = self.demo or bool(self.q("select 1 from state where folder=?", (folder,)))
+        return {"rows": out, "more": len(rows) == limit, "fetched": fetched}
 
     @staticmethod
     def list_filter(a, key):
@@ -3460,7 +3508,7 @@ class Backend:
         return {}
 
     def api_demo_ask(self, a):
-        """In the demo only: what an agent's `ragdoll draft --reply` and `ragdoll open` do, for the tour video:
+        """In the demo only: what an agent's `glintmail draft --reply` and `glintmail open` do, for the tour video:
         a reply draft is saved and, unless a["open"] is false, the app is asked to open it."""
         if not self.demo:
             fail("only in the demo")
@@ -3760,6 +3808,21 @@ class Backend:
             return {"ok": False}
         threading.Thread(target=system_notice, args=(APP_NAME, text_in(a, "body")[:200]), daemon=True).start()
         return {"ok": True}
+
+    def mail_sound(self):
+        """New mail came in: the sound picked in Settings plays, in front or not (the notices are silent),
+        unless Windows is keeping its notices back."""
+        name = self.prefs().get("sound", SOUND_DEFAULT)
+        if name in SOUNDS and not windows_quiet():
+            play_sound(name)
+
+    def api_sound(self, a):
+        """Settings: play one of the new-mail sounds, so it can be heard before it is picked."""
+        name = a.get("sound")
+        if name not in SOUNDS:
+            fail("bad request")
+        play_sound(name)
+        return {}
 
     def api_notice_state(self, a):
         """Whether macOS lets the app show notices, for the line in Settings."""
@@ -4367,6 +4430,21 @@ class Backend:
             open_path(path)
         return {"path": path, "name": os.path.basename(path)}
 
+    def api_open_upload(self, a):
+        """A file of the draft being written (#175): open it, or show it in its folder. Only the app's own uploads/
+        (files added to a compose, and a saved draft's files) can be named; a program is never opened."""
+        root = os.path.realpath(os.path.join(R.CFG.home, "uploads"))
+        p = os.path.realpath(text_in(a, "path"))
+        if not p.startswith(root + os.sep) or not os.path.isfile(p):
+            fail("That file is not here any more.")
+        if a.get("action") == "show":
+            open_path(p, reveal=True)
+            return {"path": p}
+        if R.is_program(p):
+            return {"program": True, "name": os.path.basename(p)}
+        open_path(p)
+        return {"path": p}
+
     def api_unsubscribe(self, a):
         """Leave the mailing list the mail came from. One click (RFC 8058): the app asks the list itself.
         Else the list's page opens in the browser, or the page writes the mail the list asks for."""
@@ -4606,7 +4684,7 @@ class Backend:
 
     # ---- signatures: a list in the config, each with a name, and one default for new mail and one for
     # replies and forwards. Before there was a list, the one signature file is the list's only entry.
-    # The file stays the default for new mail, so the ragdoll command goes on using it.
+    # The file stays the default for new mail, so the glintmail command goes on using it.
 
     def signatures(self):
         """[{id, name, html}]"""
@@ -5181,7 +5259,7 @@ class Backend:
     @contextlib.contextmanager
     def sched_edit(self):
         """The list to change in place; saved when it changed. Locked for this app's threads and for
-        other processes (the ragdoll command, a second copy of the app) alike, and only for as long as
+        other processes (the glintmail command, a second copy of the app) alike, and only for as long as
         the list changes: never while a mail is going out."""
         with self.schedlock, R.file_lock("sched", True):
             items = self.sched_list()
@@ -5355,7 +5433,7 @@ class Backend:
     def upload(self, name, data):
         return self.keep_file(name or "file", data)
 
-    # ---- hand-offs from ragdoll in a terminal or an agent (ragdoll open, a new draft)
+    # ---- hand-offs from glintmail in a terminal or an agent (glintmail open, a new draft)
 
     def asks_loop(self):
         while not self.stopping.is_set():
@@ -5394,11 +5472,11 @@ class Backend:
             bring_front()
         poke_page()
 
-    # ---- the ragdoll command
+    # ---- the glintmail command
 
     def api_cli_state(self, a):
-        launcher = os.path.join(os.environ.get("LOCALAPPDATA", ""), "ragdoll-mail", "bin", "ragdoll.cmd") \
-            if sys.platform == "win32" else os.path.expanduser("~/.local/bin/ragdoll")
+        launcher = os.path.join(os.environ.get("LOCALAPPDATA", ""), "glintmail", "bin", "glintmail.cmd") \
+            if sys.platform == "win32" else os.path.expanduser("~/.local/bin/glintmail")
         return {"installed": os.path.exists(launcher), "launcher": launcher}
 
     def api_install_cli(self, a):
@@ -5417,8 +5495,6 @@ class Backend:
                 "imap_port": R.CFG.imap.get("port", 993), "smtp_host": R.CFG.smtp.get("host", ""),
                 "smtp_port": R.CFG.smtp.get("port", 465),
                 "signature": self.signature(), **self.api_signatures({}), "has_password": self.has_password(),
-                "password_env": R.CFG.password_env if not self.demo and (
-                    os.environ.get(R.CFG.password_env) or R._SHELL_ENV.get(R.CFG.password_env)) else "",
                 "folders": dict(R.CFG.folders), "config": config_path(), "demo": self.demo}
 
     def has_password(self):
@@ -5594,7 +5670,7 @@ class Backend:
     # ---- demo
 
     def make_demo(self):
-        home = tempfile.mkdtemp(prefix="ragdoll-demo-")
+        home = tempfile.mkdtemp(prefix="glintmail-demo-")
         self.demo_uids = {}
         atexit.register(shutil.rmtree, home, True)
         d = json.loads(json.dumps(R.DEFAULTS))
@@ -5692,7 +5768,7 @@ SEARCH_DAYS, search_day = R.SEARCH_DAYS, R.search_day     # the search box's dat
 
 
 def app_problems(msg, reply):
-    """ragdoll's pre-send check, worded for the app (no CLI flags; no table-layout rules)."""
+    """glintmail's pre-send check, worded for the app (no CLI flags; no table-layout rules)."""
     out = []
     for p in R.check_message(msg, reply, blanks_ok=False, required_cc=False, attach_ok=False):
         if "table" in p or "no quoted history" in p or "signature" in p:
@@ -5959,10 +6035,118 @@ def mac_notice_delegate(UN):
     import objc
     from Foundation import NSObject
 
-    class RagdollNotices(NSObject, protocols=[objc.protocolNamed("UNUserNotificationCenterDelegate")]):
+    class GlintmailNotices(NSObject, protocols=[objc.protocolNamed("UNUserNotificationCenterDelegate")]):
         def userNotificationCenter_willPresentNotification_withCompletionHandler_(self, center, note, done):
             done(UN.UNNotificationPresentationOptionBanner | UN.UNNotificationPresentationOptionList)
-    return RagdollNotices.alloc().init()
+    return GlintmailNotices.alloc().init()
+
+
+# ---- new-mail sounds: Glintmail's own, made here from a few sine waves (no sound files, nothing from outside).
+# A note is (start s, Hz, loudness, timbre[, glide]); a timbre is its partials, (times the note's pitch, share,
+# how fast it fades, per second). A glide (from, seconds) starts the note at that share of its pitch and slides up.
+FELT = ((1, 1.0, 5.5), (2, 0.22, 9), (3, 0.06, 14))                        # a soft mallet on a wooden bar
+TINE = ((1, 1.0, 4.2), (2, 0.06, 8), (5.9, 0.16, 32))                      # a kalimba: its high ring dies at once
+BELL = ((1, 1.0, 9), (2.0, 0.4, 14), (2.76, 0.35, 18), (5.4, 0.18, 26))    # a small collar bell
+GLASS = ((1, 1.0, 2.6), (1.002, 0.6, 2.6), (2.32, 0.18, 5), (4.25, 0.06, 9))  # two near pitches shimmer, like glass
+DROP = ((1, 1.0, 20), (2, 0.05, 30))
+SOUNDS = {      # name: (notes, length s, attack s, peak); the order is Settings' order
+    "glintmail": (((0, 880.0, 0.8, FELT), (0.13, 1318.5, 1.0, FELT)), 1.0, 0.004, 0.5),
+    "bell": (((0, 1568.0, 1.0, BELL), (0.085, 1615.0, 0.7, BELL)), 0.7, 0.0015, 0.4),
+    "drop": (((0, 1250.0, 1.0, DROP, (0.45, 0.05)), (0.14, 1650.0, 0.8, DROP, (0.45, 0.05))), 0.45, 0.003, 0.5),
+    "kalimba": (((0, 587.33, 0.8, TINE), (0.1, 739.99, 0.85, TINE), (0.2, 880.0, 1.0, TINE)), 1.1, 0.003, 0.5),
+    "glass": (((0, 1318.5, 1.0, GLASS),), 1.5, 0.003, 0.38),
+}
+SOUND_DEFAULT = "glintmail"
+SOUND_RATE = 44100
+_SOUND_WAV = {}
+
+
+def sound_samples(name):
+    """The sound as numbers from -1 to 1. Each note fades in over the attack (no click), the whole sound fades
+    out over its last 30 ms, and it is scaled so its loudest point is the sound's peak."""
+    notes, length, attack, peak = SOUNDS[name]
+    n = int(length * SOUND_RATE)
+    out = [0.0] * n
+    for note in notes:
+        start, hz, loud, timbre = note[:4]
+        glide = note[4] if len(note) > 4 else None
+        i0 = int(start * SOUND_RATE)
+        for ratio, share, fade in timbre:
+            phase, amp = 0.0, loud * share
+            for i in range(i0, n):
+                t = (i - i0) / SOUND_RATE
+                f = hz * ratio
+                if glide and t < glide[1]:
+                    f *= glide[0] ** (1 - t / glide[1])     # slides up to the pitch, evenly in octaves
+                phase += 2 * math.pi * f / SOUND_RATE
+                env = math.exp(-fade * t)
+                if env < 1e-5:
+                    break
+                if t < attack:
+                    env *= 0.5 - 0.5 * math.cos(math.pi * t / attack)
+                out[i] += amp * env * math.sin(phase)
+    tail = int(0.03 * SOUND_RATE)
+    for k in range(tail):
+        out[n - 1 - k] *= k / tail
+    top = max(abs(x) for x in out) or 1
+    return [x * peak / top for x in out]
+
+
+def sound_wav(name):
+    """The sound as a WAV file (16-bit mono), made once."""
+    if name not in _SOUND_WAV:
+        pcm = array.array("h", (int(round(x * 32767)) for x in sound_samples(name)))
+        if sys.byteorder != "little":
+            pcm.byteswap()
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(SOUND_RATE)
+            w.writeframes(pcm.tobytes())
+        _SOUND_WAV[name] = buf.getvalue()
+    return _SOUND_WAV[name]
+
+
+def windows_quiet():
+    """Windows says now is not the time: Do not disturb, a presentation, a full-screen game, a locked screen.
+    Its notices wait then, and so does the sound."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        state = ctypes.c_int(0)
+        if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) != 0:
+            return False
+        return state.value != 5         # QUNS_ACCEPTS_NOTIFICATIONS
+    except Exception:       # noqa: BLE001 - not known: the sound plays
+        return False
+
+
+def play_sound(name):
+    """Play one of the sounds, in the background. Never raises. Windows plays it from memory; macOS and Linux
+    from a copy in the temporary folder, with afplay, or the first of paplay, pw-play and aplay that is there."""
+    if name not in SOUNDS:
+        return
+    try:
+        data = sound_wav(name)
+        if sys.platform == "win32":
+            import winsound
+            threading.Thread(target=winsound.PlaySound, args=(data, winsound.SND_MEMORY | winsound.SND_NODEFAULT),
+                             daemon=True).start()
+            return
+        player = ["afplay"] if sys.platform == "darwin" else next(
+            ([p] for p in ("paplay", "pw-play", "aplay") if shutil.which(p)), None)
+        if not player:
+            return
+        path = os.path.join(tempfile.gettempdir(), "glintmail-%s.wav" % name)
+        if not os.path.exists(path) or os.path.getsize(path) != len(data):
+            with open(path + ".part", "wb") as f:
+                f.write(data)
+            os.replace(path + ".part", path)
+        subprocess.Popen(player + [path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:       # noqa: BLE001 - a sound that can't be played is not an error
+        pass
 
 
 def osa_notice(title, body):
@@ -5980,13 +6164,18 @@ def system_notice(title, body):
         elif sys.platform == "win32":
             win_notice(title, body)     # a Windows banner; the taskbar button is left alone (#131)
         elif shutil.which("notify-send"):
-            subprocess.run(["notify-send", "-a", APP_NAME, title or APP_NAME, body], timeout=10,
-                           capture_output=True)
+            subprocess.run(["notify-send", "-a", APP_NAME, "-h", "boolean:suppress-sound:true", title or APP_NAME, body],
+                           timeout=10, capture_output=True)
     except Exception:       # noqa: BLE001 - a notice that can't be shown is not an error
         pass
 
 
-WIN_APP_ID = "io.github.erict16.ragdoll-mail"     # the Mac app's bundle id: Windows shows notices under it
+# the id Windows shows notices, the taskbar button and the shortcuts under. Its own since 0.16.2: Windows keeps
+# the name it first saw for an id and never reads it again, so Ragdoll Mail's id kept saying "Ragdoll Mail" (#185)
+WIN_APP_ID = "io.github.erict16.glintmail"
+OLD_WIN_APP_ID = "io.github.erict16.ragdoll-mail"     # Ragdoll Mail's (the Mac bundle id): shortcuts and notice choices move off it
+NOTICE_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings"
+NOTICE_CHOICES = ("Enabled", "ShowInActionCenter", "ShowBanner", "SoundFile", "Rank", "AllowContentAboveLock")
 _WIN_TOASTS = []        # the last notices shown: kept, so a click on one still reaches bring_front
 
 
@@ -5996,24 +6185,61 @@ def toast_xml(title, body):
     def clean(x):
         return htmlmod.escape("".join(ch for ch in x or "" if ord(ch) >= 32 or ord(ch) in (9, 10, 13)), quote=True)
     return ('<toast><visual><binding template="ToastGeneric"><text>%s</text><text>%s</text></binding></visual>'
-            '<audio src="ms-winsoundevent:Notification.Mail"/></toast>' % (clean(title or APP_NAME), clean(body)))
+            '<audio silent="true"/></toast>' % (clean(title or APP_NAME), clean(body)))
 
 
 def win_app_id():
     """Windows shows a notice under the name and icon of the id it is sent with. An app not installed from
     the Store gives them in the registry, under the current user (no admin needed). The icon is copied out of
-    the app: a one-file .exe unpacks into a new temporary folder each time it starts."""
+    the app: a one-file .exe unpacks into a new temporary folder each time it starts. Windows keeps the picture
+    it once read from a path, so each picture gets a name of its own (from its bytes): a new picture is a new
+    path; the old copies go."""
     import winreg
-    icon = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "ragdoll-mail", "notice-icon.png")
-    src = os.path.join(STATIC, APP_ICONS[picked_icon()][0])     # the icon they picked
+    folder = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "glintmail")
+    src = os.path.join(STATIC, APP_ICONS.get(picked_icon(), APP_ICON)[0])
+    icon = None
     with contextlib.suppress(OSError):
-        if os.path.exists(src) and (not os.path.exists(icon) or os.path.getsize(icon) != os.path.getsize(src)):
-            os.makedirs(os.path.dirname(icon), exist_ok=True)
-            shutil.copyfile(src, icon)
+        with open(src, "rb") as f:
+            data = f.read()
+        icon = os.path.join(folder, "notice-icon-%s.png" % hashlib.sha1(data).hexdigest()[:10])
+        if not os.path.exists(icon):
+            os.makedirs(folder, exist_ok=True)
+            with open(icon + ".tmp", "wb") as f:
+                f.write(data)
+            os.replace(icon + ".tmp", icon)
+        for old in glob.glob(os.path.join(folder, "notice-icon*.png")):
+            if os.path.normcase(old) != os.path.normcase(icon):
+                with contextlib.suppress(OSError):
+                    os.remove(old)
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "/".join(("Software", "Classes", "AppUserModelId", WIN_APP_ID)).replace("/", os.sep)) as k:
         winreg.SetValueEx(k, "DisplayName", 0, winreg.REG_SZ, APP_NAME)
-        if os.path.exists(icon):
+        if icon and os.path.exists(icon):
             winreg.SetValueEx(k, "IconUri", 0, winreg.REG_SZ, icon)
+
+
+def win_keep_notice_choice(new=WIN_APP_ID, old=OLD_WIN_APP_ID):
+    """What the person chose for the old id's notices in Settings > System > Notifications (off, no sound, ...)
+    holds for the new id too (#185). Once Windows has an entry of its own for the new id, that one stands."""
+    import winreg
+    hk = winreg.HKEY_CURRENT_USER
+    try:
+        winreg.CloseKey(winreg.OpenKey(hk, NOTICE_KEY + "\\" + new))
+        return []
+    except OSError:
+        pass
+    got = {}
+    try:
+        with winreg.OpenKey(hk, NOTICE_KEY + "\\" + old) as k:
+            for name in NOTICE_CHOICES:
+                with contextlib.suppress(OSError):
+                    got[name] = winreg.QueryValueEx(k, name)
+    except OSError:
+        return []
+    if got:
+        with winreg.CreateKey(hk, NOTICE_KEY + "\\" + new) as k:
+            for name, (v, kind) in got.items():
+                winreg.SetValueEx(k, name, 0, kind, v)
+    return sorted(got)
 
 
 def win_notice(title, body):
@@ -6029,10 +6255,10 @@ def win_notice(title, body):
     except ImportError:
         script = ("$t=[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime];"
                   "$x=[Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime]::new();"
-                  "$x.LoadXml($env:RAGDOLL_TOAST);"
-                  "$t::CreateToastNotifier($env:RAGDOLL_APP_ID).Show([Windows.UI.Notifications.ToastNotification]::new($x))")
+                  "$x.LoadXml($env:GLINTMAIL_TOAST);"
+                  "$t::CreateToastNotifier($env:GLINTMAIL_APP_ID).Show([Windows.UI.Notifications.ToastNotification]::new($x))")
         subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], timeout=20, capture_output=True,
-                       env=dict(os.environ, RAGDOLL_TOAST=xml, RAGDOLL_APP_ID=WIN_APP_ID), creationflags=0x08000000)
+                       env=dict(os.environ, GLINTMAIL_TOAST=xml, GLINTMAIL_APP_ID=WIN_APP_ID), creationflags=0x08000000)
         return
     doc = XmlDocument()
     doc.load_xml(xml)
@@ -6058,7 +6284,7 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
 def make_handler(backend, token):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
-        server_version = "ragdoll"
+        server_version = "glintmail"
 
         def log_message(self, *args):
             pass
@@ -6179,10 +6405,10 @@ def window_closing():
     held, active = b.send_state()
     if held and WINDOW.asked == 0:
         WINDOW.asked = 1
-        page_call("window.ragdollClosing && window.ragdollClosing()")
+        page_call("window.glintmailClosing && window.glintmailClosing()")
         return False
     if held and WINDOW.asked == 2:          # the page answers: it shows its question (again)
-        page_call("window.ragdollClosing && window.ragdollClosing()")
+        page_call("window.glintmailClosing && window.glintmailClosing()")
         return False
     # (asked before and the page never showed its question: it can't answer, so what it holds goes now)
     if held or active:
@@ -6254,13 +6480,13 @@ def drag_out(path):
     except ImportError:
         return False
     if _DRAG.source is None:
-        class RagdollDragSource(NSObject, protocols=[objc.protocolNamed("NSDraggingSource")]):
+        class GlintmailDragSource(NSObject, protocols=[objc.protocolNamed("NSDraggingSource")]):
             def draggingSession_sourceOperationMaskForDraggingContext_(self, session, context):
                 return drag_mask(context)
 
             def draggingSession_endedAtPoint_operation_(self, session, point, operation):
                 drag_ended()
-        _DRAG.source = RagdollDragSource.alloc().init()
+        _DRAG.source = GlintmailDragSource.alloc().init()
     done, ok = threading.Event(), []
 
     def go():
@@ -6293,7 +6519,7 @@ def poke_page():
             # run_js hands the line to the page as it is; evaluate_js wraps it in eval(), which the
             # page's Content-Security-Policy (script-src 'self') refuses
             run = getattr(WINDOW.w, "run_js", None) or WINDOW.w.evaluate_js
-            run("window.ragdollPoll && window.ragdollPoll()")
+            run("window.glintmailPoll && window.glintmailPoll()")
 
 
 def dock_badge(n):
@@ -6340,7 +6566,7 @@ def mac_full_frame_rate():
         import webview.platforms.cocoa as cocoa
         feat = next((f for f in WebKit.WKPreferences._features()
                      if f.key() == "PreferPageRenderingUpdatesNear60FPSEnabled"), None)
-        if feat is None or getattr(cocoa.WebKit, "_ragdoll", False):
+        if feat is None or getattr(cocoa.WebKit, "_glintmail", False):
             return
 
         class Config:
@@ -6355,7 +6581,7 @@ def mac_full_frame_rate():
                 return c
 
         class Kit:
-            _ragdoll = True
+            _glintmail = True
             WKWebViewConfiguration = Config
 
             def __getattr__(self, name):
@@ -6383,7 +6609,7 @@ def mac_titlebar(window):
         w.setTitleVisibility_(AppKit.NSWindowTitleHidden)
         w.setMovableByWindowBackground_(False)
         if w.toolbar() is None:
-            bar = AppKit.NSToolbar.alloc().initWithIdentifier_("ragdoll-mail")
+            bar = AppKit.NSToolbar.alloc().initWithIdentifier_("glintmail")
             bar.setShowsBaselineSeparator_(False)
             w.setToolbar_(bar)
             w.setToolbarStyle_(AppKit.NSWindowToolbarStyleUnified)
@@ -6490,19 +6716,22 @@ def win_do(what):
     return {"max": bool(u32.IsZoomed(hwnd)), "frameless": WINDOW.frameless}
 
 
-# the app icons people pick from (Settings, Appearance, #88): the file for the page, the Mac and Windows
-# (packaging/make_icons.py makes the Windows ones). Classic is the one the app file itself is built with.
-APP_ICONS = {"classic": ("logo.png", "logo-mac.png", "logo.ico"),
-             "painted": ("logo-painted.png", "logo-painted-mac.png", "logo-painted.ico"),
-             "ginger": ("logo-ginger.png", "logo-ginger-mac.png", "logo-ginger.ico"),
-             "grey": ("logo-grey.png", "logo-grey-mac.png", "logo-grey.ico")}
-APP_ICON = APP_ICONS["classic"]
+# the app icons people pick from (Settings, Appearance): page, Mac and Windows (packaging/make_icons.py makes them)
+APP_ICONS = {
+    "default": ("logo.png", "logo-mac.png", "logo.ico"),
+    "plane": ("logo-plane.png", "logo-plane-mac.png", "logo-plane.ico"),
+    "ribbon": ("logo-ribbon.png", "logo-ribbon-mac.png", "logo-ribbon.ico"),
+    "ragdoll": ("logo-ragdoll.png", "logo-ragdoll-mac.png", "logo-ragdoll.ico"),
+    "painted": ("logo-painted.png", "logo-painted-mac.png", "logo-painted.ico"),
+    "ginger": ("logo-ginger.png", "logo-ginger-mac.png", "logo-ginger.ico"),
+}
+APP_ICON = APP_ICONS["default"]
 
 
 def picked_icon():
-    """The app icon the person picked, "classic" until they pick another."""
+    """The app icon the person picked, "default" until they pick another."""
     p = WINDOW.backend.prefs().get("icon") if WINDOW.backend else None
-    return p if p in APP_ICONS else "classic"
+    return p if p in APP_ICONS else "default"
 
 
 def app_icon_file(name=None):
@@ -6513,8 +6742,8 @@ def app_icon_file(name=None):
 
 
 def set_app_icon(name=None):
-    """Show the picked icon now: the Dock on a Mac, the window and its taskbar button on Windows. The icon of the
-    app file itself (Finder, a pinned taskbar shortcut) stays the one it was built with."""
+    """Show the picked icon now: the Dock on a Mac, the window and its taskbar button on Windows."""
+    name = name if name in APP_ICONS else picked_icon()
     f = app_icon_file(name)
     if not f or WINDOW.w is None:
         return
@@ -6535,8 +6764,195 @@ def set_app_icon(name=None):
                 h = u32.LoadImageW(None, f, 1, size, size, 0x0010)      # IMAGE_ICON, LR_LOADFROMFILE
                 if h:
                     u32.SendMessageW(WINDOW.hwnd, 0x0080, which, h)    # WM_SETICON
+            # The copy Setup installed carries the id of its Start menu shortcut (run_window). Its taskbar button
+            # shows that shortcut's icon, not the window's: the shortcuts take the picked icon too ("" is the
+            # app file's own, as Setup made them), and the taskbar is made to look again.
+            if setup_installed() and win_shortcut_icons("" if name == "default" else f):
+                win_taskbar_refresh(WINDOW.hwnd)
     except Exception:       # noqa: BLE001 - the icon stays as it was
         traceback.print_exc(file=sys.stderr)
+
+
+def win_guid(s):
+    import ctypes, uuid
+    return (ctypes.c_ubyte * 16).from_buffer_copy(uuid.UUID(s).bytes_le)
+
+
+def win_com(obj, i, argtypes, *args):
+    """Call method i (its place in the vtable) of a COM object; gives back its HRESULT, below 0 when it failed."""
+    import ctypes
+    vt = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+    return ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, *argtypes)(vt[i])(obj, *args)
+
+
+def win_shortcut_folders():
+    """Where Setup puts the app's shortcuts (Start menu, desktop) and where Windows keeps the ones pinned to the taskbar."""
+    import ctypes
+    appdata = os.environ.get("APPDATA") or ""
+    buf = ctypes.create_unicode_buffer(1024)
+    desktop = buf.value if ctypes.windll.shell32.SHGetFolderPathW(None, 0x0010, None, 0, buf) == 0 else ""   # CSIDL_DESKTOPDIRECTORY
+    return [p for p in (os.path.join(appdata, "Microsoft", "Windows", "Start Menu", "Programs"), desktop,
+                        os.path.join(appdata, "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar"))
+            if p and os.path.isdir(p)]
+
+
+def win_shortcut_icons(icon, exe=None, folders=None):
+    """Give the shortcuts that open this app (exe) the icon `icon` ("" = the app file's own icon). Only the icon
+    changes: the id Setup gave them and all the rest stay. Gives back the shortcuts it changed."""
+    import ctypes
+    from ctypes import wintypes
+    same = lambda p: os.path.normcase(os.path.realpath(p))      # realpath: a short 8.3 name (RUNNER~1) becomes the long one
+    exe = same(exe or sys.executable)
+    ole32 = ctypes.windll.ole32
+    ole32.CoInitialize(None)        # this thread's COM; nothing happens when it already has it
+    void, wstr = ctypes.c_void_p, ctypes.c_wchar_p
+    changed = []
+    for folder in (win_shortcut_folders() if folders is None else folders):
+        for lnk in sorted(glob.glob(os.path.join(folder, "*.lnk"))):
+            link, store = void(), void()
+            if ole32.CoCreateInstance(win_guid("{00021401-0000-0000-C000-000000000046}"), None, 1,         # ShellLink
+                                      win_guid("{000214F9-0000-0000-C000-000000000046}"), ctypes.byref(link)) < 0:
+                return changed
+            try:
+                buf, idx = ctypes.create_unicode_buffer(1024), ctypes.c_int()
+                if (win_com(link, 0, [void, void], win_guid("{0000010B-0000-0000-C000-000000000046}"), ctypes.byref(store)) < 0
+                        or win_com(store, 5, [wstr, wintypes.DWORD], lnk, 2) < 0                 # Load, read and write
+                        or win_com(link, 3, [wstr, ctypes.c_int, void, wintypes.DWORD], buf, 1024, None, 0) != 0  # GetPath
+                        or same(buf.value) != exe
+                        or win_com(link, 16, [wstr, ctypes.c_int, void], buf, 1024, ctypes.byref(idx)) < 0    # GetIconLocation
+                        or os.path.normcase(buf.value) == os.path.normcase(icon)):
+                    continue
+                if (win_com(link, 17, [wstr, ctypes.c_int], icon, 0) >= 0                          # SetIconLocation
+                        and win_com(store, 6, [wstr, wintypes.BOOL], None, True) >= 0):           # Save
+                    ctypes.windll.shell32.SHChangeNotify(0x00002000, 0x0005, wstr(lnk), None)  # SHCNE_UPDATEITEM, SHCNF_PATHW
+                    changed.append(lnk)
+            finally:
+                for o in (store, link):
+                    if o.value:
+                        win_com(o, 2, [])       # Release
+    return changed
+
+
+def win_app_exe():
+    """Glintmail.exe, the program Setup and the shortcuts name, also when the window was opened by
+    glintmail-cli.exe beside it (`glintmail app`)."""
+    here = os.path.dirname(os.path.abspath(sys.executable or ""))
+    gui = os.path.join(here, APP_NAME + ".exe")
+    return gui if os.path.isfile(gui) else sys.executable
+
+
+def win_shortcut_app_ids(new=WIN_APP_ID, old=OLD_WIN_APP_ID, exe=None, folders=None):
+    """The shortcuts that open this app (exe) and still carry the old id take the new one (#185), so an icon pinned
+    to the taskbar before the id changed and the running window stay one button. Setup makes its own shortcuts
+    with the new id; one pinned to the taskbar it does not know. Only the id changes, and only from `old`.
+    Gives back the shortcuts it changed."""
+    import ctypes
+    from ctypes import wintypes
+    same = lambda p: os.path.normcase(os.path.realpath(p))
+    exe = same(exe or win_app_exe())
+    PV = win_propvariant()
+    pkey = win_pkey_app_id()
+    ole32 = ctypes.windll.ole32
+    ole32.CoInitialize(None)
+    ole32.PropVariantClear.argtypes = [ctypes.c_void_p]
+    void, wstr = ctypes.c_void_p, ctypes.c_wchar_p
+    changed = []
+    for folder in (win_shortcut_folders() if folders is None else folders):
+        for lnk in sorted(glob.glob(os.path.join(folder, "*.lnk"))):
+            link, store, props = void(), void(), void()
+            if ole32.CoCreateInstance(win_guid("{00021401-0000-0000-C000-000000000046}"), None, 1,         # ShellLink
+                                      win_guid("{000214F9-0000-0000-C000-000000000046}"), ctypes.byref(link)) < 0:
+                return changed
+            try:
+                buf, pv = ctypes.create_unicode_buffer(1024), PV()
+                if (win_com(link, 0, [void, void], win_guid("{0000010B-0000-0000-C000-000000000046}"), ctypes.byref(store)) < 0
+                        or win_com(store, 5, [wstr, wintypes.DWORD], lnk, 2) < 0                 # Load, read and write
+                        or win_com(link, 3, [wstr, ctypes.c_int, void, wintypes.DWORD], buf, 1024, None, 0) != 0  # GetPath
+                        or same(buf.value) != exe
+                        or win_com(link, 0, [void, void], win_guid("{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}"), ctypes.byref(props)) < 0
+                        or win_com(props, 5, [void, void], pkey, ctypes.byref(pv)) < 0):          # GetValue
+                    continue
+                cur = ctypes.wstring_at(pv.p) if pv.vt == 31 and pv.p else ""                    # VT_LPWSTR
+                ole32.PropVariantClear(ctypes.byref(pv))
+                if cur != old:
+                    continue
+                text = ctypes.create_unicode_buffer(new)
+                nv = PV(vt=31, p=ctypes.cast(text, ctypes.c_void_p))
+                if (win_com(props, 6, [void, void], pkey, ctypes.byref(nv)) >= 0                  # SetValue
+                        and win_com(props, 7, []) >= 0                                                 # Commit
+                        and win_com(store, 6, [wstr, wintypes.BOOL], None, True) >= 0):           # Save
+                    ctypes.windll.shell32.SHChangeNotify(0x00002000, 0x0005, wstr(lnk), None)  # SHCNE_UPDATEITEM, SHCNF_PATHW
+                    changed.append(lnk)
+            finally:
+                for o in (props, store, link):
+                    if o.value:
+                        win_com(o, 2, [])       # Release
+    return changed
+
+
+def win_propvariant():
+    import ctypes
+
+    class PROPVARIANT(ctypes.Structure):
+        _fields_ = [("vt", ctypes.c_ushort), ("reserved", ctypes.c_ushort * 3), ("p", ctypes.c_void_p), ("p2", ctypes.c_void_p)]
+    return PROPVARIANT
+
+
+def win_pkey_app_id():
+    """PKEY_AppUserModel_ID: its format id, then 5."""
+    import ctypes
+    return (ctypes.c_ubyte * 20)(*win_guid("{9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}"), 5, 0, 0, 0)
+
+
+def win_setup_entry(exe=None, version=None):
+    """Settings > Apps shows this copy as it is: Glintmail, this version, this icon (#186). Setup writes that entry,
+    but a copy put in place another way, or a setup that stopped short, left Ragdoll Mail's name, an old version
+    and an icon file that is gone. Only the values that differ change. Gives back their names."""
+    import winreg
+    exe = exe or win_app_exe()
+    version = version or __version__
+    nums = [int(x) for x in re.findall(r"\d+", version)[:2]] + [0, 0]
+    want = {"DisplayName": (APP_NAME, winreg.REG_SZ), "DisplayVersion": (version, winreg.REG_SZ),
+            "DisplayIcon": (exe, winreg.REG_SZ), "Publisher": (APP_NAME, winreg.REG_SZ),
+            "MajorVersion": (nums[0], winreg.REG_DWORD), "MinorVersion": (nums[1], winreg.REG_DWORD)}
+    changed = []
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, SETUP_KEY, 0, winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE) as k:
+        for name, (v, kind) in want.items():
+            try:
+                cur = winreg.QueryValueEx(k, name)[0]
+            except OSError:
+                cur = None
+            if cur != v:
+                winreg.SetValueEx(k, name, 0, kind, v)
+                changed.append(name)
+    return changed
+
+
+def win_window_app_id(hwnd, app_id):
+    """Give the window its own app id (System.AppUserModel.ID): the taskbar groups and draws it by that id."""
+    import ctypes
+
+    pkey = win_pkey_app_id()
+    text = ctypes.create_unicode_buffer(app_id)
+    pv = win_propvariant()(vt=31, p=ctypes.cast(text, ctypes.c_void_p))   # VT_LPWSTR
+    store = ctypes.c_void_p()
+    ctypes.windll.ole32.CoInitialize(None)
+    if ctypes.windll.shell32.SHGetPropertyStoreForWindow(ctypes.c_void_p(hwnd), win_guid("{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}"),
+                                                         ctypes.byref(store)) < 0:
+        return False
+    try:
+        return (win_com(store, 6, [ctypes.c_void_p, ctypes.c_void_p], pkey, ctypes.byref(pv)) >= 0     # SetValue
+                and win_com(store, 7, []) >= 0)                                                         # Commit
+    finally:
+        win_com(store, 2, [])
+
+
+def win_taskbar_refresh(hwnd):
+    """The taskbar reads the shortcut's icon when the window's id first meets it, and keeps it: the window takes
+    another id for a moment and then its own again, so the taskbar looks again and finds the new icon."""
+    win_window_app_id(hwnd, WIN_APP_ID + ".icon")
+    time.sleep(0.3)
+    win_window_app_id(hwnd, WIN_APP_ID)
 
 
 def hex_ref(c):
@@ -6780,6 +7196,13 @@ def win_stop_response_copies(w):
 def run_window(url, home):
     import webview
     if setup_installed():
+        # Settings > Apps names this copy right (#186); the shortcuts, a pinned one too, and the notice choices
+        # move to the new id before anything is shown under it (#185)
+        for fix in (win_setup_entry, win_keep_notice_choice, win_shortcut_app_ids):
+            try:
+                fix()
+            except Exception:       # noqa: BLE001 - what it could not fix stays as it was
+                traceback.print_exc(file=sys.stderr)
         # the id the Start menu icon carries (packaging/windows): a pinned icon, the running window and its
         # notices are one app, also when Setup opened the new version after an update
         with contextlib.suppress(Exception):
@@ -6818,17 +7241,19 @@ def run_window(url, home):
     # its own icon (shown, set_app_icon).
     webview.start(private_mode=False, storage_path=os.path.join(home, "webview"),
                   icon=None if sys.platform == "win32" else app_icon_file())
+    with contextlib.suppress(Exception):
+        mac_rename_legacy()
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="ragdoll app", description="ragdoll-mail desktop app")
+    ap = argparse.ArgumentParser(prog="glintmail app", description="glintmail desktop app")
     ap.add_argument("--demo", action="store_true", help="a made-up mailbox; no account needed")
     ap.add_argument("--demo-lang", choices=sorted(DEMO_SETS), help="the demo mailbox in English or Chinese "
                     "(default: the system's language)")
     ap.add_argument("--browser", action="store_true", help="open in the default browser, not a window")
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--no-open", action="store_true", help=argparse.SUPPRESS)
-    ap.add_argument("--version", action="version", version="ragdoll-mail " + __version__)
+    ap.add_argument("--version", action="version", version="glintmail " + __version__)
     a = ap.parse_args(argv)
     # a plain kill still closes the mailbox and removes the demo's temp folder
     with contextlib.suppress(ValueError, OSError):
@@ -6840,14 +7265,14 @@ def main(argv=None):
         instance = one_instance()
         if instance is None:
             ask_show()
-            print("Ragdoll Mail is already open; it was brought to the front.", file=sys.stderr)
+            print("Glintmail is already open; it was brought to the front.", file=sys.stderr)
             return 0
     try:
         backend = Backend(demo=a.demo, demo_lang=demo_lang(a.demo_lang) if a.demo else "en")
     except R.IndexTooNew as e:
         return too_new(str(e), a.browser)
     WINDOW.backend = backend                # the window keeps its size and place in the prefs
-    token = os.environ.get("RAGDOLL_APP_TOKEN") or secrets.token_urlsafe(24)
+    token = os.environ.get("GLINTMAIL_APP_TOKEN") or secrets.token_urlsafe(24)
     srv = Server(("127.0.0.1", a.port), make_handler(backend, token))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = "http://127.0.0.1:%d/#t=%s" % (srv.server_address[1], token)
@@ -6865,7 +7290,7 @@ def main(argv=None):
             if use_window:
                 run_window(url, R.CFG.home)
             else:
-                print("ragdoll-mail is running at http://127.0.0.1:%d  (Ctrl+C stops it)" % srv.server_address[1])
+                print("glintmail is running at http://127.0.0.1:%d  (Ctrl+C stops it)" % srv.server_address[1])
                 if not a.no_open:
                     webbrowser.open(url)
                 while True:
@@ -6880,10 +7305,10 @@ def main(argv=None):
 
 
 def too_new(text, browser=False):
-    """This app is older than the ragdoll that last wrote the index: say so, and how to update."""
+    """This app is older than the glintmail that last wrote the index: say so, and how to update."""
     print(text, file=sys.stderr)
     page = ("<!doctype html><meta charset=utf-8><body style='font:15px -apple-system,Segoe UI,sans-serif;"
-            "padding:40px;line-height:1.6'><h2 style='font-weight:500'>Please update Ragdoll Mail</h2>"
+            "padding:40px;line-height:1.6'><h2 style='font-weight:500'>Please update Glintmail</h2>"
             "<p>%s</p>" % htmlmod.escape(text))
     if browser:
         return 1
@@ -6897,6 +7322,6 @@ def too_new(text, browser=False):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["cli"]:       # the built app is also the ragdoll command: <app> cli search ...
+    if sys.argv[1:2] == ["cli"]:       # the built app is also the glintmail command: <app> cli search ...
         sys.exit(R.main(sys.argv[2:]))
     sys.exit(main())

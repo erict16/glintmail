@@ -1,9 +1,9 @@
-﻿; Ragdoll Mail's Windows installer (#128). Inno Setup 6.7 (pinned in installer.json).
+﻿; Glintmail's Windows installer (#128). Inno Setup 6.7 (pinned in installer.json).
 ;
 ;   python packaging/windows/make_installer_art.py
-;   ISCC.exe /DSourceDir=<dist\Ragdoll Mail> /DAppVersion=<0.12.1> /O<out folder> packaging\windows\ragdoll-mail.iss
+;   ISCC.exe /DSourceDir=<dist\Glintmail> /DAppVersion=<0.12.1> /O<out folder> packaging\windows\glintmail.iss
 ;
-; - For the current user only, no admin: %LOCALAPPDATA%\Programs\Ragdoll Mail. Start menu icon, desktop icon if
+; - For the current user only, no admin: %LOCALAPPDATA%\Programs\Glintmail. Start menu icon, desktop icon if
 ;   ticked, an Uninstall entry in Settings > Apps. Uninstall removes the program only: mail, settings, the index
 ;   and the saved password stay.
 ; - The app's own look: white and teal in light mode, #191919 and teal in dark mode (app/style.css), the app icon
@@ -14,32 +14,33 @@
 ;   Setup waits for that process to end, installs, and opens the new version.
 
 #ifndef SourceDir
-  #error Give the built app folder: /DSourceDir=<dist\Ragdoll Mail>
+  #error Give the built app folder: /DSourceDir=<dist\Glintmail>
 #endif
 #ifndef AppVersion
   #error Give the version: /DAppVersion=<0.12.1>
 #endif
-#define AppExe "Ragdoll Mail.exe"
-#define AppUserModelID "io.github.erict16.ragdoll-mail"
+#define AppExe "Glintmail.exe"
+; Glintmail's own id since 0.16.2 (#185); the app moves a shortcut pinned to the taskbar to it
+#define AppUserModelID "io.github.erict16.glintmail"
 
 [Setup]
 ; Never change AppId: upgrades and uninstall find the installed copy by it
 AppId={{ACF4B70E-6C44-4492-8827-7EE1429EEEEA}
-AppName=Ragdoll Mail
+AppName=Glintmail
 AppVersion={#AppVersion}
-AppVerName=Ragdoll Mail {#AppVersion}
-AppPublisher=Ragdoll Mail
-AppPublisherURL=https://erict16.github.io/ragdoll-mail/
-AppSupportURL=https://github.com/erict16/ragdoll-mail/issues
-AppUpdatesURL=https://github.com/erict16/ragdoll-mail/releases
+AppVerName=Glintmail {#AppVersion}
+AppPublisher=Glintmail
+AppPublisherURL=https://erict16.github.io/glintmail/
+AppSupportURL=https://github.com/erict16/glintmail/issues
+AppUpdatesURL=https://github.com/erict16/glintmail/releases
 VersionInfoVersion={#AppVersion}
-DefaultDirName={localappdata}\Programs\Ragdoll Mail
+DefaultDirName={localappdata}\Programs\Glintmail
 PrivilegesRequired=lowest
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
 DisableWelcomePage=yes
-UninstallDisplayName=Ragdoll Mail
+UninstallDisplayName=Glintmail
 UninstallDisplayIcon={app}\{#AppExe}
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -52,7 +53,7 @@ LanguageDetectionMethod=uilanguage
 Compression=lzma2/ultra64
 SolidCompression=yes
 LZMAUseSeparateProcess=yes
-OutputBaseFilename=ragdoll-mail-windows-x64-setup
+OutputBaseFilename=glintmail-windows-x64-setup
 SetupIconFile=..\..\app\logo.ico
 WizardStyle=modern dynamic hidebevels includetitlebar
 WizardBackColor=#ffffff
@@ -65,7 +66,7 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "zh"; MessagesFile: "compiler:Default.isl,zh-Hans.isl"
 
 [CustomMessages]
-en.Title=Install Ragdoll Mail
+en.Title=Install Glintmail
 en.Lead=The mail app your AI agent can use. It goes on this computer with a Start menu icon.
 en.Where=Install location
 en.WhereNote=No admin needed. Your mail, settings and password stay where they are.
@@ -75,13 +76,13 @@ en.Slide1=Search every mail in milliseconds, even offline
 en.Slide2=Works with Exmail, QQ, 163, Gmail, iCloud and any IMAP mailbox
 en.Slide3=Your AI agent writes the draft; you read it and say yes
 en.Slide4=Your mail goes only to your own mail server
-en.Ready=Ragdoll Mail is ready
+en.Ready=Glintmail is ready
 en.ReadyLead=Open it from the Start menu. New versions install from inside the app.
 en.Uninstall=To uninstall
-en.UninstallHow=Settings > Apps > Installed apps > Ragdoll Mail > Uninstall
+en.UninstallHow=Settings > Apps > Installed apps > Glintmail > Uninstall
 en.UninstallNote=Uninstalling keeps your mail, settings and password.
-en.LaunchNow=Open Ragdoll Mail now
-zh.Title=安装 Ragdoll Mail
+en.LaunchNow=Open Glintmail now
+zh.Title=安装 Glintmail
 zh.Lead=AI 助手也能用的邮件 App。装到这台电脑上，开始菜单里会有它的图标。
 zh.Where=安装位置
 zh.WhereNote=不需要管理员权限。邮件、设置和密码都不会动。
@@ -91,12 +92,12 @@ zh.Slide1=搜索每一封邮件，几毫秒出结果，没网也能搜
 zh.Slide2=腾讯企业邮箱、QQ、163、Gmail、iCloud 和任何 IMAP 邮箱都能用
 zh.Slide3=AI 助手写好草稿，你看过、点头才发
 zh.Slide4=邮件只在你和你自己的邮件服务器之间来回
-zh.Ready=Ragdoll Mail 装好了
+zh.Ready=Glintmail 装好了
 zh.ReadyLead=以后从开始菜单打开它。新版本在 App 里就能更新。
 zh.Uninstall=卸载
-zh.UninstallHow=设置 > 应用 > 已安装的应用 > Ragdoll Mail > 卸载
+zh.UninstallHow=设置 > 应用 > 已安装的应用 > Glintmail > 卸载
 zh.UninstallNote=卸载只删程序，邮件、设置和密码都会留着。
-zh.LaunchNow=现在打开 Ragdoll Mail
+zh.LaunchNow=现在打开 Glintmail
 
 [Files]
 Source: "art\*.bmp"; Flags: dontcopy
@@ -105,10 +106,13 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 [InstallDelete]
 ; an upgrade: the old version's library folder goes first, so no file of it stays beside the new one
 Type: filesandordirs; Name: "{app}\_internal"
+; Ragdoll Mail (to 0.15.0, the same AppId and folder): its programs go; its shortcuts go after the install (FromRagdollMail)
+Type: files; Name: "{app}\Ragdoll Mail.exe"
+Type: files; Name: "{app}\ragdoll.exe"
 
 [Icons]
-Name: "{userprograms}\Ragdoll Mail"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; AppUserModelID: "{#AppUserModelID}"
-Name: "{userdesktop}\Ragdoll Mail"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; AppUserModelID: "{#AppUserModelID}"; Check: WantDesktopIcon
+Name: "{userprograms}\Glintmail"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; AppUserModelID: "{#AppUserModelID}"
+Name: "{userdesktop}\Glintmail"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; AppUserModelID: "{#AppUserModelID}"; Check: WantDesktopIcon
 
 [Run]
 Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Description: "{cm:LaunchNow}"; Flags: nowait postinstall skipifsilent
@@ -120,7 +124,7 @@ Type: filesandordirs; Name: "{app}"
 
 [Code]
 const
-  OURS = 'made by Ragdoll Mail';         { the mark install_cli() in ragdoll.py puts in the launcher }
+  OURS = 'made by Glintmail';         { the mark install_cli() in glintmail.py puts in the launcher }
   BM_CLICK = $00F5;
   WM_SETREDRAW = $000B;
   RDW_INVALIDATE = $0001; RDW_ERASE = $0004; RDW_ALLCHILDREN = $0080; RDW_UPDATENOW = $0100; RDW_FRAME = $0400;
@@ -173,7 +177,7 @@ begin
   { a silent install (the in-app update, winget) leaves the desktop as the person keeps it: an icon they
     deleted does not come back with every update }
   if WizardSilent then
-    Result := FileExists(ExpandConstant('{userdesktop}\Ragdoll Mail.lnk'))
+    Result := FileExists(ExpandConstant('{userdesktop}\Glintmail.lnk')) or FileExists(ExpandConstant('{userdesktop}\Ragdoll Mail.lnk'))
   else
     Result := DesktopOn;
 end;
@@ -513,11 +517,11 @@ begin
   if CurPageID <> wpPreparing then UnlockRedraw;
 end;
 
-{ ---- the ragdoll command: the same launcher the app's install_cli() makes, now at a place that never moves ---- }
+{ ---- the glintmail command: the same launcher the app's install_cli() makes, now at a place that never moves ---- }
 
 function BinDir: String;
 begin
-  Result := ExpandConstant('{localappdata}\ragdoll-mail\bin');
+  Result := ExpandConstant('{localappdata}\glintmail\bin');
 end;
 
 function PathHas(Path, Dir: String): Boolean;
@@ -531,14 +535,14 @@ var
   Old: AnsiString;
   Lines: TArrayOfString;
 begin
-  F := BinDir + '\ragdoll.cmd';
+  F := BinDir + '\glintmail.cmd';
   { somebody's own launcher stays as it is }
   if FileExists(F) and LoadStringFromFile(F, Old) and (Pos(OURS, Old) = 0) then exit;
   ForceDirectories(BinDir);
   SetArrayLength(Lines, 3);
   Lines[0] := '@echo off';
   Lines[1] := 'rem ' + OURS;
-  Lines[2] := '"' + ExpandConstant('{app}') + '\ragdoll.exe" %*';
+  Lines[2] := '"' + ExpandConstant('{app}') + '\glintmail-cli.exe" %*';
   SaveStringsToUTF8FileWithoutBOM(F, Lines, False);
   if not RegQueryStringValue(HKCU, 'Environment', 'Path', Path) then Path := '';
   if not PathHas(Path, BinDir) then begin
@@ -553,7 +557,7 @@ var
   Old: AnsiString;
   At: Integer;
 begin
-  F := BinDir + '\ragdoll.cmd';
+  F := BinDir + '\glintmail.cmd';
   if FileExists(F) and LoadStringFromFile(F, Old) and (Pos(OURS, Old) > 0) then DeleteFile(F);
   if RemoveDir(BinDir) and RegQueryStringValue(HKCU, 'Environment', 'Path', Path) then begin
     At := Pos(';' + Uppercase(BinDir), ';' + Uppercase(Path));
@@ -567,11 +571,31 @@ begin
   end;
 end;
 
+{ Ragdoll Mail's shortcuts go, and its `ragdoll` command (when it made it) now starts glintmail-cli.exe }
+procedure FromRagdollMail;
+var
+  F: String;
+  Old: AnsiString;
+  Lines: TArrayOfString;
+begin
+  DeleteFile(ExpandConstant('{userprograms}\Ragdoll Mail.lnk'));
+  DeleteFile(ExpandConstant('{userdesktop}\Ragdoll Mail.lnk'));
+  F := ExpandConstant('{localappdata}\ragdoll-mail\bin\ragdoll.cmd');
+  if FileExists(F) and LoadStringFromFile(F, Old) and (Pos('made by Ragdoll Mail', Old) > 0) then begin
+    SetArrayLength(Lines, 3);
+    Lines[0] := '@echo off';
+    Lines[1] := 'rem made by Ragdoll Mail, now Glintmail';
+    Lines[2] := '"' + ExpandConstant('{app}') + '\glintmail-cli.exe" %*';
+    SaveStringsToUTF8FileWithoutBOM(F, Lines, False);
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then begin
     Installed := True;
     MakeLauncher;
+    FromRagdollMail;
     LockRedraw;
   end;
 end;
@@ -590,7 +614,9 @@ begin
   if RelaunchAfterUpdate and not Installed then
     try
       if FileExists(ExpandConstant('{app}\{#AppExe}')) then
-        Exec(ExpandConstant('{app}\{#AppExe}'), '', ExpandConstant('{app}'), SW_SHOW, ewNoWait, Code);
+        Exec(ExpandConstant('{app}\{#AppExe}'), '', ExpandConstant('{app}'), SW_SHOW, ewNoWait, Code)
+      else if FileExists(ExpandConstant('{app}\Ragdoll Mail.exe')) then
+        Exec(ExpandConstant('{app}\Ragdoll Mail.exe'), '', ExpandConstant('{app}'), SW_SHOW, ewNoWait, Code);
     except
     end;
 end;

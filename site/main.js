@@ -1,4 +1,4 @@
-// Ragdoll Mail site: the right download first, the demo that stands up as you scroll,
+// Glintmail site: the right download first, the demo that stands up as you scroll,
 // the agent that types its draft, and the search race with its one big number.
 (() => {
   const $ = (s, n = document) => n.querySelector(s);
@@ -13,7 +13,7 @@
   if (/Windows/i.test(navigator.userAgent)) {
     $$(".cta").forEach((cta) => {
       const [mac, w] = [$("[data-os=mac]", cta), $("[data-os=win]", cta)];
-      if (mac && w) { mac.classList.remove("primary"); w.classList.add("primary"); cta.prepend(w); }
+      if (mac && w) cta.prepend(w);
     });
   }
 
@@ -33,7 +33,7 @@
     if (kept && Number.isFinite(kept.n)) show(kept.n);
     if (kept && Date.now() - kept.t < 36e5) return;
     try {
-      const r = await fetch("https://api.github.com/repos/erict16/ragdoll-mail");
+      const r = await fetch("https://api.github.com/repos/erict16/glintmail");
       if (!r.ok) return;
       const n = (await r.json()).stargazers_count;
       if (!Number.isFinite(n)) return;

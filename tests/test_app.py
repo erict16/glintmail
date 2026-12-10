@@ -3,7 +3,7 @@ import contextlib, http.client, io, json, os, queue, re, shutil, subprocess, sys
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import ragdoll_app as A  # noqa: E402
+import glintmail_app as A  # noqa: E402
 REAL_OPEN_PATH = A.open_path      # the Files tests put a stand-in in its place
 
 TOKEN = "test-token"
@@ -59,8 +59,8 @@ class AppServer(unittest.TestCase):
         self.assertEqual(self.req("GET", "/style.css")[0], 200)
 
     def test_no_path_escape(self):
-        self.assertEqual(self.req("GET", "/../ragdoll.py")[0], 404)
-        self.assertEqual(self.req("GET", "/%2e%2e/ragdoll.py")[0], 404)
+        self.assertEqual(self.req("GET", "/../glintmail.py")[0], 404)
+        self.assertEqual(self.req("GET", "/%2e%2e/glintmail.py")[0], 404)
 
     def test_token_required(self):
         self.assertEqual(self.api("boot", token="wrong")[0], 403)
@@ -163,6 +163,22 @@ class AppServer(unittest.TestCase):
         out = self.api("prefs", {"font": "comic; x", "font_size": 99, "text_size": "15", "fmt_bar": "yes"})[1]["data"]
         self.assertEqual((out["font"], out["font_size"], out["text_size"], out["fmt_bar"]), ("georgia", 16, 15, True))
         self.api("prefs", {"font": "system", "font_size": 14, "text_size": 14, "fmt_bar": False})
+
+    def test_accent_pref_is_checked(self):
+        self.assertEqual(self.api("prefs", {"accent": "teal"})[1]["data"]["accent"], "teal")
+        self.assertEqual(self.api("prefs", {"accent": "#ff0000"})[1]["data"]["accent"], "teal")
+        self.assertEqual(self.api("boot")[1]["data"]["prefs"]["accent"], "teal")
+        self.api("prefs", {"accent": "blue"})
+        # every accent but blue (the stylesheet's own) has light and dark values and a swatch, and the page knows them all
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app")
+        css = open(os.path.join(root, "style.css"), encoding="utf-8").read()
+        js = open(os.path.join(root, "app.js"), encoding="utf-8").read()
+        self.assertIn("const ACCENTS = %s;" % json.dumps(list(A.ACCENTS)), js)
+        for k in A.ACCENTS:
+            self.assertIn('.accent-opt[data-k="%s"]' % k, css)
+            if k != "blue":
+                self.assertIn(':root[data-accent="%s"] {' % k, css)
+                self.assertIn(':root[data-theme="dark"][data-accent="%s"] {' % k, css)
 
     def test_folded_folders_pref_is_checked(self):
         out = self.api("prefs", {"folded": ["@mine", "Projects"]})[1]["data"]
@@ -754,7 +770,7 @@ LIGHT = (b"From: Linh <linh@cust.vn>\r\nTo: you@example.com\r\nSubject: Drawing\
          b"--B\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nSee the drawing.\r\n"
          b"--B\r\nContent-Type: application/pdf; name=\"big.pdf\"\r\n"
          b"Content-Disposition: attachment; filename=\"big.pdf\"\r\nContent-Transfer-Encoding: base64\r\n"
-         b"X-Ragdoll-Part: 2\r\nX-Ragdoll-Size: 292307\r\n\r\n\r\n--B--\r\n")
+         b"X-Glintmail-Part: 2\r\nX-Glintmail-Size: 292307\r\n\r\n\r\n--B--\r\n")
 PART = (b"Content-Type: application/pdf; name=\"big.pdf\"\r\nContent-Disposition: attachment; filename=\"big.pdf\"\r\n"
         b"Content-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQ=")
 
@@ -786,13 +802,13 @@ class Files(OwnBackend):
 
     def test_only_our_own_light_mail_names_a_part(self):
         part = lambda headers, body=b"": A.R.to_msg(b"Content-Type: application/pdf\r\n" + headers + b"\r\n" + body)
-        ours = part(b"X-Ragdoll-Part: 2.1\r\n")
+        ours = part(b"X-Glintmail-Part: 2.1\r\n")
         self.assertEqual(A.left_out(ours, True), "2.1")
         self.assertIsNone(A.left_out(ours, False))                  # a mail somebody sent can carry the header too
         self.assertIsNone(A.left_out(part(b""), True))
-        self.assertIsNone(A.left_out(part(b"X-Ragdoll-Part: 2\r\n", b"JVBERi0xLjQ="), True))    # the file is here
+        self.assertIsNone(A.left_out(part(b"X-Glintmail-Part: 2\r\n", b"JVBERi0xLjQ="), True))    # the file is here
         for bad in (b"1] BODY[", b"HEADER", b"1.", b"2 3", b"-1", b"1.a"):
-            self.assertIsNone(A.left_out(part(b"X-Ragdoll-Part: " + bad + b"\r\n"), True), bad)
+            self.assertIsNone(A.left_out(part(b"X-Glintmail-Part: " + bad + b"\r\n"), True), bad)
 
     def test_header_in_a_mail_somebody_sent_is_not_followed(self):
         i, _ = self.light()
@@ -884,6 +900,27 @@ class Files(OwnBackend):
         self.b.api_reveal({"path": out["path"]})                    # the page may show what was saved
         self.assertEqual(self.opened, [(out["path"], True)])
         self.assertEqual(self.unread().count(A.R.parse_id(i)[1]), 1)    # saving is not reading
+
+    def test_a_draft_file_opens_from_uploads_only(self):
+        """#175: a file in the draft being written opens like a received one; nothing outside uploads/ does."""
+        d = os.path.join(A.R.CFG.home, "uploads", "abc")
+        os.makedirs(d)
+        pdf, exe = os.path.join(d, "Quote.pdf"), os.path.join(d, "setup.exe")
+        for f in (pdf, exe):
+            with open(f, "wb") as out:
+                out.write(b"x")
+        self.assertEqual(self.b.api_open_upload({"path": pdf}), {"path": os.path.realpath(pdf)})
+        self.assertEqual(self.opened, [(os.path.realpath(pdf), False)])
+        self.assertEqual(self.b.api_open_upload({"path": exe}), {"program": True, "name": "setup.exe"})
+        self.b.api_open_upload({"path": exe, "action": "show"})
+        self.assertEqual(self.opened[-1], (os.path.realpath(exe), True))
+        outside = os.path.join(self.down, "x.pdf")
+        with open(outside, "wb") as out:
+            out.write(b"x")
+        for path in (outside, os.path.join(d, "..", "..", "index.db"), os.path.join(d, "gone.pdf"), ""):
+            with self.assertRaises(A.ApiError):
+                self.b.api_open_upload({"path": path})
+        self.assertEqual(len(self.opened), 2)
 
     def test_mail_without_files(self):
         out = self.b.api_save_all({"id": self.by_subject("Lunch on Thursday?")})
@@ -1055,7 +1092,7 @@ class ListsAndInvites(unittest.TestCase):
                                      ("zh", "产品培训", "下周培训安排")):
                 b = A.Backend(demo=True, demo_lang=lang)
                 rows = b.api_list({"folder": "inbox"})["rows"]
-                gh = next(r for r in rows if r["subject"].startswith("[ragdoll-mail]"))
+                gh = next(r for r in rows if r["subject"].startswith("[glintmail]"))
                 tr = next(r for r in rows if r["subject"] == sub)
                 self.assertTrue(b.api_message({"id": gh["id"]})["unsub"]["one_click"])
                 self.assertEqual(b.api_unsubscribe({"id": gh["id"]}), {"done": True})
@@ -1070,7 +1107,7 @@ class ListsAndInvites(unittest.TestCase):
         for k, (_f, _a, frm, _to, _cc, subj, body, atts, *_r) in enumerate(A.DEMO):
             self.assertFalse(han.search(frm[0] + subj + body + "".join(n for n, _ in atts)), subj)
         for _f, _a, frm, _to, _cc, subj, body, *_r in A.DEMO_ZH:
-            self.assertTrue(han.search(subj) or subj.startswith("[ragdoll-mail]"), subj)
+            self.assertTrue(han.search(subj) or subj.startswith("[glintmail]"), subj)
             self.assertTrue(han.search(body), subj)
         self.assertEqual(A.demo_lang("zh"), "zh")
         self.assertIn(A.demo_lang(), ("en", "zh"))

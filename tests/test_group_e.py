@@ -3,7 +3,7 @@ mail in it, emptying Trash and Junk. Offline: the demo mailbox, and a fake IMAP 
 import os, re, shutil, sys, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import ragdoll_app as A  # noqa: E402
+import glintmail_app as A  # noqa: E402
 
 
 def no_server():

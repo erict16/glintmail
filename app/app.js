@@ -1,4 +1,4 @@
-// ragdoll-mail desktop app. Talks to ragdoll_app.py over /api/<name> (JSON, X-Token header).
+// glintmail desktop app. Talks to glintmail_app.py over /api/<name> (JSON, X-Token header).
 import { ICONS } from "./icons.js";
 import { REMIX } from "./icons-remix.js";
 import { FILE_ICONS, FILE_EXT } from "./fileicons.js";
@@ -10,8 +10,8 @@ import * as K from "./compose-kit.js";
 const TOKEN = (() => {
   const t = new URLSearchParams(location.hash.slice(1)).get("t");
   try {
-    if (t) sessionStorage.setItem("ragdoll-token", t);
-    return t || sessionStorage.getItem("ragdoll-token") || "";
+    if (t) sessionStorage.setItem("glintmail-token", t);
+    return t || sessionStorage.getItem("glintmail-token") || "";
   } catch { return t || ""; }
 })();
 if (location.hash) history.replaceState(null, "", location.pathname);
@@ -146,7 +146,7 @@ async function api(name, args = {}) {
 const S = {
   boot: null, folder: "inbox", rows: [], more: false, query: "", loadingMore: false,
   sel: null, thread: null, focus: null, compose: null, rev: 0, update: null, error: null,
-  theme: "system", showImages: new Set(), attsOpen: new Set(), syncing: false, sched: null, multi: new Set(), anchor: null,
+  theme: "system", showImages: new Set(), attsOpen: new Set(), syncing: false, unfetched: false, sched: null, multi: new Set(), anchor: null,
   filter: {}, newsN: 0,
   scope: "all", person: null, personFiles: false, finds: null,     // search: which kind, a person's view (#139)
 };
@@ -199,6 +199,12 @@ function applyTheme(theme) {
   clearTimeout(applyTheme.timer);
   applyTheme.timer = setTimeout(() => root.classList.remove("theming"), 320);
   swap();
+}
+// the accent colour (Settings, Appearance): blue is the stylesheet's own, the others a data-accent on the root
+const ACCENTS = ["blue", "sky", "teal", "green", "orange", "pink", "purple", "graphite"];
+function applyAccent(k) {
+  const root = document.documentElement;
+  if (ACCENTS.includes(k) && k !== "blue") root.dataset.accent = k; else delete root.dataset.accent;
 }
 // the native title bar (Windows caption, macOS traffic lights) follows the app theme, not only the system's
 function syncWindowTheme() {
@@ -450,9 +456,9 @@ function renderNav() {
       b.addEventListener("contextmenu", (e) => { e.preventDefault(); folderMenu(b, f); });
     }
     if (["archive", "trash", "inbox", "junk"].includes(f.key) || f.other) {
-      b.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("x-ragdoll/ids")) { e.preventDefault(); b.classList.add("drop"); } });
+      b.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("x-glintmail/ids")) { e.preventDefault(); b.classList.add("drop"); } });
       b.addEventListener("dragleave", () => b.classList.remove("drop"));
-      b.addEventListener("drop", (e) => { b.classList.remove("drop"); const ids = JSON.parse(e.dataTransfer.getData("x-ragdoll/ids") || "[]").filter((i) => rowOf(i)?.folder !== f.key); if (ids.length) moveMail(ids, f.key); });
+      b.addEventListener("drop", (e) => { b.classList.remove("drop"); const ids = JSON.parse(e.dataTransfer.getData("x-glintmail/ids") || "[]").filter((i) => rowOf(i)?.folder !== f.key); if (ids.length) moveMail(ids, f.key); });
     }
     nav.append(b);
   }
@@ -663,7 +669,7 @@ function folderDrag(b, f, list) {
   b.draggable = true;
   b.addEventListener("dragstart", (e) => {
     dragF = { f, inside: new Set(subtreeOf(list, f.key).map((x) => x.key)) };
-    e.dataTransfer.setData("x-ragdoll/folder", f.key);
+    e.dataTransfer.setData("x-glintmail/folder", f.key);
     e.dataTransfer.effectAllowed = "move";
     requestAnimationFrame(() => { for (const x of $$("#nav .nav-item.other")) x.classList.toggle("dragging", !!dragF?.inside.has(x.dataset.folder)); });
   });
@@ -914,7 +920,7 @@ function accountMenu() {
 }
 
 // ---- C1 pure: start (no page, no app state: tests/test_group_c1.py runs this part in node)
-// the words of a search, as the server reads them (ragdoll_app.api_search), without its operators (from:, in:,
+// the words of a search, as the server reads them (glintmail_app.api_search), without its operators (from:, in:,
 // is:unread...): these are what the list and the open mail mark; longest first, so "price list" wins over "price"
 function searchTerms(q) {
   const strip = (s) => s.replace(/^"+|"+$/g, "");
@@ -1052,8 +1058,11 @@ function renderRows() {
     if (S.loading) { box.replaceChildren(); return; }
     if (lead) { box.replaceChildren(lead); return; }
     const filtered = filterOn();
-    const msg = S.query || filtered ? t("no_results") : (S.syncing && S.folder === "inbox" ? t("syncing") : t("no_mail"));
-    box.innerHTML = `<div class="rows-empty">${S.syncing && !S.query && !filtered ? icon("loader-circle", "big spin") : icon(S.query ? "search" : filtered ? "list-filter" : FOLDER_ICON[S.folder] || "folder-open", "big")}<span>${esc(msg)}</span></div>`;
+    // the spinner and its words go together, and only while a sync can still bring mail here: the Inbox, or a
+    // folder the sync has not opened yet. Any other empty folder is simply empty (#187)
+    const waiting = !S.query && !filtered && S.syncing && (S.folder === "inbox" || S.unfetched);
+    const msg = S.query || filtered ? t("no_results") : waiting ? t("syncing") : t("no_mail");
+    box.innerHTML = `<div class="rows-empty">${waiting ? icon("loader-circle", "big spin") : icon(S.query ? "search" : filtered ? "list-filter" : FOLDER_ICON[S.folder] || "folder-open", "big")}<span>${esc(msg)}</span></div>`;
     return;
   }
   const html = S.rows.map(rowTemplate);
@@ -1306,11 +1315,12 @@ async function loadList({ quiet = false } = {}) {
     const keep = quiet && !S.filter.unread ? [S.sel && S.rows.some((x) => x.id === S.sel) ? S.sel : null, S.rows.at(-1)?.id].filter(Boolean) : [];
     // people and files come at the same time as the mail, and show with it: nothing jumps in later
     const findsJob = S.query || S.person ? loadFinds().then((v) => ({ v }), (e) => ({ e })) : Promise.resolve({ v: null });
-    let rows = [], more = true, offset = 0;
+    let rows = [], more = true, offset = 0, unfetched = false;
     const have = new Set();
     while (more && (rows.length < want || (keep.some((id) => !have.has(id)) && rows.length < want + MAX_PAGE))) {
       const r = await fetchRows(offset, Math.min(MAX_PAGE, Math.max(PAGE, want - rows.length)));
       if (seq !== listSeq) return;
+      if (!offset) unfetched = r.fetched === false;
       offset += r.rows.length;
       for (const x of r.rows) if (!have.has(x.id)) { have.add(x.id); rows.push(x); }
       more = !!r.more && r.rows.length > 0;
@@ -1329,8 +1339,8 @@ async function loadList({ quiet = false } = {}) {
         rows.splice(at < 0 ? rows.length : at, 0, cur);
       }
     }
-    if (quiet && JSON.stringify(rows) === JSON.stringify(S.rows) && more === S.more && JSON.stringify(found.v) === JSON.stringify(S.finds)) return;
-    S.rows = rows; S.more = more; S.finds = found.v;
+    if (quiet && JSON.stringify(rows) === JSON.stringify(S.rows) && more === S.more && unfetched === S.unfetched && JSON.stringify(found.v) === JSON.stringify(S.finds)) return;
+    S.rows = rows; S.more = more; S.finds = found.v; S.unfetched = unfetched;
     renderRows();                       // a refresh keeps the row under the eye in place (renderRows)
     if (!quiet) $("#rows").scrollTop = 0;
   } catch (e) { if (seq === listSeq && S.loading) { S.loading = false; renderRows(); } if (!quiet) fail(e); }
@@ -1619,7 +1629,7 @@ $("#rows").addEventListener("dragstart", (e) => {
   const row = e.target.closest(".row");
   if (!row) return;
   const id = row.dataset.id;
-  e.dataTransfer.setData("x-ragdoll/ids", JSON.stringify(S.multi.size > 1 && S.multi.has(id) ? [...S.multi] : [id]));
+  e.dataTransfer.setData("x-glintmail/ids", JSON.stringify(S.multi.size > 1 && S.multi.has(id) ? [...S.multi] : [id]));
   e.dataTransfer.effectAllowed = "move";
 });
 
@@ -1848,7 +1858,7 @@ function drawScopes() {
     });
   }
   scopeBar.hidden = !(S.query || S.person);
-  if (scopeBar.hidden) return;
+  if (scopeBar.hidden) return leadHeight();
   if (!scopeBar.childElementCount) {
     scopeBar.append(...SCOPES.map((k) => el("button", { class: "scope", role: "tab", "data-scope": k, onclick: () => setScope(k) })));
   }
@@ -1861,6 +1871,12 @@ function drawScopes() {
     b.tabIndex = k === on ? 0 : -1;
     b.title = MOD + (SCOPES.indexOf(k) + 1);
   }
+  leadHeight();
+}
+// the scope row pushes the list down: the empty reading pane's icon goes down with it, so the two empty icons
+// stay on one line while searching too (#188)
+function leadHeight() {
+  $("#app").style.setProperty("--list-lead", (scopeBar && !scopeBar.hidden ? scopeBar.offsetHeight : 0) + "px");
 }
 function setScope(k) {
   if (!S.query && !S.person) return;
@@ -2037,10 +2053,12 @@ function goBack() {
   else { S.sel = null; syncSel(); showEmpty(); $("#rows").focus({ preventScroll: true }); }
 }
 
+// the empty reading pane: drawn like the list's "No mail here", an open-source line icon over one line of words,
+// both on the lines of the list's (#188)
 function showEmpty() {
   S.thread = null; S.focus = null; S.sched = null; S.multi.clear();
   threadSeq++; schedSeq++;            // a mail or a scheduled one still on its way stays out of the empty pane
-  $("#pane").innerHTML = `<div class="pane-empty"><img src="${logoSrc()}" alt=""></div>`;
+  $("#pane").innerHTML = `<div class="pane-empty">${icon("mail-open", "big")}<span>${esc(t("no_open"))}</span></div>`;
   renderToolbar();
 }
 
@@ -2102,8 +2120,8 @@ function renderToolbar() {
     iconBtn("trash-2", t("trash_it"), () => moveMail([mv], "trash"), { key: "#", disabled: !has || inTrash }),
     iconBtn("folder-input", t("move_to"), (e) => moveMenu(e.currentTarget, [mv]), { key: "V", disabled: !has || !rm }),
     iconBtn(r && r.unread ? "mail-open" : "mail", r && r.unread ? t("read") : t("unread"), toggleUnread, { key: "U", disabled: !has, cls: r && r.unread ? "" : "unread-mark" }),
-    iconBtn("star", r?.flagged ? t("unflag") : t("flag"), toggleFlag, { key: "S", disabled: !has, cls: r?.flagged ? "on fill" : "" }),
     iconBtn("printer", t("print"), printMail, { key: MOD + "P", disabled: !has }),
+    iconBtn("star", r?.flagged ? t("unflag") : t("flag"), toggleFlag, { key: "S", disabled: !has, cls: r?.flagged ? "on fill" : "" }),
   );
 }
 
@@ -2267,6 +2285,44 @@ async function loadBody(node, r) {
   renderBody(body, m);
 }
 
+// many files: the first ATT_SHOWN show, the rest behind a toggle, so the text stays in sight (#150).
+// isOpen/setOpen keep the choice. Returns the toggle, or null when there are too few files to fold.
+// Folded: the first ATT_SHOWN; the two chevrons turn up when all show. A click slides the list open or shut
+function attsFold(atts, count, isOpen, setOpen) {
+  if (count <= ATT_FOLD) return null;
+  let folded = false, anim = [];
+  const word = el("span");
+  const setFolded = (on, smooth = false) => {
+    const from = atts.offsetHeight;
+    folded = on;
+    word.textContent = on ? t("atts_more", count) : t("atts_less");
+    more.classList.toggle("open", !on);
+    more.setAttribute("aria-expanded", String(!on));
+    setOpen(!on);
+    anim.forEach((a) => a.cancel()); anim = [];
+    atts.classList.toggle("folded", on);
+    if (!smooth || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = atts.offsetHeight, rest = [...atts.children].slice(ATT_SHOWN);
+    const ease = "cubic-bezier(.2, .8, .2, 1)";
+    if (on) atts.classList.remove("folded");       // the rest stay in sight while the list closes over them
+    atts.style.overflow = "hidden";
+    const h = atts.animate([{ height: from + "px" }, { height: to + "px" }], { duration: on ? 220 : 280, easing: ease });
+    anim.push(h);
+    rest.forEach((n, k) => anim.push(on
+      ? n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" })
+      : n.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }],
+        { duration: 240, delay: Math.min(k, 8) * 22, easing: ease, fill: "backwards" })));
+    h.onfinish = h.oncancel = () => {
+      atts.style.overflow = "";
+      if (folded) atts.classList.add("folded");
+      if (on) rest.forEach((n) => n.getAnimations().forEach((a) => a.cancel()));
+    };
+  };
+  const more = el("button", { class: "link-btn atts-more", html: icon("chevrons-down", "small"), onclick: () => setFolded(!folded, true) }, word);
+  setFolded(!isOpen());
+  return more;
+}
+
 function renderBody(body, m) {
   body.replaceChildren();
   if (m.unsub) unsubLink(body.closest(".msg"), m);
@@ -2277,45 +2333,14 @@ function renderBody(body, m) {
     const atts = el("div", { class: "atts" });
     for (const a of files) atts.append(attNode(a, m.id));
     body.append(atts);
-    // many files: the first ATT_SHOWN show, the rest behind a toggle beside "Save all", so the text stays in sight (#150)
     const fold = files.length > ATT_FOLD;
-    let more = null, folded = false, anim = [];
-    const word = el("span");
-    // folded: the first ATT_SHOWN; the two chevrons turn up when all show. A click slides the list open or shut
-    const setFolded = (on, smooth = false) => {
-      const from = atts.offsetHeight;
-      folded = on;
-      word.textContent = on ? t("atts_more", files.length) : t("atts_less");
-      more.classList.toggle("open", !on);
-      more.setAttribute("aria-expanded", String(!on));
-      if (on) S.attsOpen.delete(m.id); else S.attsOpen.add(m.id);
-      anim.forEach((a) => a.cancel()); anim = [];
-      atts.classList.toggle("folded", on);
-      if (!smooth || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const to = atts.offsetHeight, rest = [...atts.children].slice(ATT_SHOWN);
-      const ease = "cubic-bezier(.2, .8, .2, 1)";
-      if (on) atts.classList.remove("folded");       // the rest stay in sight while the list closes over them
-      atts.style.overflow = "hidden";
-      const h = atts.animate([{ height: from + "px" }, { height: to + "px" }], { duration: on ? 220 : 280, easing: ease });
-      anim.push(h);
-      rest.forEach((n, k) => anim.push(on
-        ? n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" })
-        : n.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }],
-          { duration: 240, delay: Math.min(k, 8) * 22, easing: ease, fill: "backwards" })));
-      h.onfinish = h.oncancel = () => {
-        atts.style.overflow = "";
-        if (folded) atts.classList.add("folded");
-        if (on) rest.forEach((n) => n.getAnimations().forEach((a) => a.cancel()));
-      };
-    };
-    if (fold) more = el("button", { class: "link-btn atts-more", html: icon("chevrons-down", "small"), onclick: () => setFolded(!folded, true) }, word);
     if (attWant?.id === m.id) {
       const k = [...atts.children].findIndex((x) => x.title === attWant.name), n = atts.children[k];
       attWant = null;
       if (fold && k >= ATT_SHOWN) S.attsOpen.add(m.id);     // the file looked for is in the folded part: open it
       if (n) requestAnimationFrame(() => { n.scrollIntoView({ block: "center" }); n.classList.add("found"); n.focus({ preventScroll: true }); });
     }
-    if (fold) setFolded(!S.attsOpen.has(m.id));
+    const more = attsFold(atts, files.length, () => S.attsOpen.has(m.id), (open) => { if (open) S.attsOpen.add(m.id); else S.attsOpen.delete(m.id); });
     if (files.length > 1) {
       const all = el("button", { class: "link-btn atts-all", html: icon("download", "small") + `<span>${esc(t("save_all"))}</span>`, onclick: async () => {
         all.disabled = true;
@@ -2324,7 +2349,7 @@ function renderBody(body, m) {
           toast(t("saved_n", r.count), { action: { label: t("show"), run: () => api("reveal", { path: r.path }).catch(fail) }, ms: 5000 });
         } catch (e) { fail(e); } finally { all.disabled = false; }
       } });
-      body.append(fold ? el("div", { class: "atts-foot" }, more, all) : all);
+      body.append(more ? el("div", { class: "atts-foot" }, more, all) : all);
     }
   }
   // images from the web load unless Settings > Privacy says no (then a sender can be trusted for good);
@@ -2708,7 +2733,7 @@ function attNode(a, id) {
 const FRAME_FONT = getComputedStyle(document.documentElement).getPropertyValue("--font");
 const QUOTE_SEL = ".gmail_quote, .gmail_extra, #divRplyFwdMsg, blockquote[type=cite], .rd-quote, #appendonsend, .yahoo_quoted, " +
   "#mail-editor-reference-message-container, .moz-cite-prefix, #isForwardContent, #origbody, .protonmail_quote, div[id^=reply-intro]";
-// Quoted history in a mail without known quote markup, line by line (ragdoll.py quote_line has the same rules).
+// Quoted history in a mail without known quote markup, line by line (glintmail.py quote_line has the same rules).
 // A separator line or "On ... wrote:" always starts it. A "From:" line starts it only as the head of a real header
 // block: a separator line just above it, or the next lines carry Sent:, or Subject: with Date:/To:/Cc:, or Date: and
 // To: under a From: with an address. A mail's own "From: Shanghai / To: Singapore" is text, not history.
@@ -2801,7 +2826,8 @@ function frameCss({ plain, dark }) {
 .rd-root{max-width:44em}.rd-root.rd-wide{max-width:none}p,li{text-wrap:pretty}
 img{max-width:100%!important;height:auto}table{max-width:100%}pre{white-space:pre-wrap}a{color:${dark ? "#8fb8ff" : "#1a5fb4"}}
 blockquote{margin:0 0 0 4px;padding-left:10px;border-left:2px solid ${dark ? "#444" : "#ddd"}}
-.rd-plain{white-space:pre-wrap;font-size:${textSize()}px}.rd-quote{color:${dark ? "#9a9a9a" : "#6e6e73"};margin-top:14px;padding-left:10px;border-left:2px solid ${dark ? "#444" : "#ddd"}}`;
+.rd-plain{white-space:pre-wrap;font-size:${textSize()}px}.rd-quote{color:${dark ? "#9a9a9a" : "#6e6e73"};margin-top:14px;padding-left:10px;border-left:2px solid ${dark ? "#444" : "#ddd"}}
+${frameBarCss(dark)}`;
   if (dark && !plain) {
     // #191919 is the reader's dark background and what #e6e6e6 turns into, so the space beside the capped column matches
     css += `html{background:#191919!important}body{background:transparent!important}.rd-root{background:#e6e6e6;color:#1d1d1f;filter:invert(1) hue-rotate(180deg);padding:1px 0}
@@ -2809,6 +2835,16 @@ blockquote{margin:0 0 0 4px;padding-left:10px;border-left:2px solid ${dark ? "#4
   }
   return css + hitCss(dark, plain);
 }
+
+// A mail wider than the reader scrolls sideways. The app's own scrollbar look (style.css) does not reach into the
+// frame, so Windows drew its thick grey bar with arrows there. This is the same thin bar as the rest of the app:
+// --line-2, darker (--text-3) under the pointer, no arrows; it stays shown, so a wide mail is seen to go on (#153).
+// Under it and the text above it 8px of room (html.rd-x, set by mailFrame's fit).
+const frameBarCss = (dark) => `::-webkit-scrollbar{width:10px;height:10px;background:transparent}` +
+  `::-webkit-scrollbar-button{display:none;width:0;height:0}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}` +
+  `::-webkit-scrollbar-thumb{background-color:${dark ? "#333333" : "#e2e2e0"};border-radius:10px;border:2px solid transparent;background-clip:padding-box}` +
+  `::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background-color:${dark ? "#6f6f6f" : "#a1a1a6"}}` +
+  `html.rd-x body{padding-bottom:8px}`;
 
 // a searched word in a mail: a soft amber behind the text. A dark HTML mail is shown inverted (.rd-root's filter),
 // so there the light amber is given and the filter turns it into the dark one.
@@ -2874,6 +2910,10 @@ function mailFrame(html, { plain = false, remote = false, quote = false, sig = f
     if (!d.body) return;
     // the body's own height: the document's grows with the frame and would never shrink
     const root = d.querySelector(".rd-root") || d.body, view = d.defaultView;
+    // a mail wider than the reader: its sideways bar keeps a little room from the text above and the ••• below
+    const wide = d.documentElement.scrollWidth > d.documentElement.clientWidth + 1;
+    if (d.documentElement.classList.contains("rd-x") !== wide) d.documentElement.classList.toggle("rd-x", wide);
+    if (frame.classList.contains("wide-x") !== wide) frame.classList.toggle("wide-x", wide);
     // a wide mail scrolls sideways: its scrollbar (shown always on Windows, and on a Mac with a mouse) takes room
     // at the bottom, so the frame is that much taller and the last line is not under it
     const bar = view ? Math.max(0, view.innerHeight - d.documentElement.clientHeight, d.body.offsetHeight - d.body.clientHeight) : 0;
@@ -3327,7 +3367,8 @@ function renderCompose() {
     // with Shift held e.key is "&" or "*" on many layouts: the key's place says which it is
     else if (e.shiftKey && (e.code === "Digit7" || e.code === "Digit8")) { e.preventDefault(); edCmd(e.code === "Digit7" ? "insertOrderedList" : "insertUnorderedList"); }
   });
-  box.append(subj, fmtBar(), ed);
+  // files sit right under the subject, as in a received mail, so they are in sight in a long draft (#166)
+  box.append(subj, el("div", { class: "compose-atts", id: "compose-atts" }), fmtBar(), ed);
   if (c.signature && c.use_signature) box.append(sigBox(c));
   const quoteSlot = el("div");
   const showQuote = () => {
@@ -3351,7 +3392,7 @@ function renderCompose() {
       showQuote();
     }, () => {});
   }
-  box.append(quoteSlot, el("div", { class: "atts", id: "compose-atts" }));
+  box.append(quoteSlot);
   $("#pane").replaceChildren(box);
   $("#pane").scrollTop = 0;
   renderAtts();
@@ -3624,15 +3665,28 @@ function rerenderFields() {
 }
 
 function renderAtts() {
-  const box = $("#compose-atts");
-  if (!box || !S.compose) return;
-  box.replaceChildren();
-  for (const a of S.compose.atts) {
-    box.append(el("div", { class: "att" + (a.uploading ? " busy" : ""), title: a.name },
+  const box = $("#compose-atts"), c = S.compose;
+  if (!box || !c) return;
+  const atts = el("div", { class: "atts" });
+  for (const a of c.atts) {
+    // a file of the draft opens as a received one does (#175): to check it before sending
+    const open = async () => {
+      if (a.uploading || !a.path) return;
+      try {
+        const r = await api("open_upload", { path: a.path });
+        if (r.program) toast(t("att_program", r.name), { error: true, ms: 10000, action: { label: t("show_in_folder"), run: () => api("open_upload", { path: a.path, action: "show" }).catch(fail) } });
+      } catch (e) { fail(e); }
+    };
+    atts.append(el("div", { class: "att" + (a.uploading ? " busy" : ""), title: a.name, role: "button", tabindex: "0",
+      onclick: (e) => { if (!e.target.closest(".icon-btn, button")) open(); },
+      onkeydown: (e) => { if (e.key === "Enter" && e.target === e.currentTarget && !K.isIME(e)) open(); } },
       el("div", a.uploading ? { class: "att-icon", html: icon("loader-circle", "spin") } : fileTile(a.name)),
       el("div", { class: "att-text" }, el("div", { class: "att-name" }, a.name), el("div", { class: "att-size" }, a.uploading ? t("uploading") : size(a.size))),
-      a.uploading ? null : iconBtn("x", t("remove"), () => { S.compose.atts = S.compose.atts.filter((x) => x !== a); renderAtts(); touched(); }, { cls: "tiny" })));
+      a.uploading ? null : iconBtn("x", t("remove"), () => { c.atts = c.atts.filter((x) => x !== a); renderAtts(); touched(); }, { cls: "tiny" })));
   }
+  box.replaceChildren(...(c.atts.length ? [atts] : []));
+  const more = attsFold(atts, c.atts.length, () => !!c.attsOpen, (open) => { c.attsOpen = open; });
+  if (more) box.append(el("div", { class: "atts-foot" }, more));
 }
 
 function pickFiles() {
@@ -3645,6 +3699,7 @@ function pickFiles() {
 async function uploadFiles(files) {
   const c = S.compose;
   if (!c) return;
+  if (files.length) c.attsOpen = true;      // files just added stay in sight, even past the fold
   for (const f of files) {
     const a = { name: f.name, size: f.size, uploading: true };
     c.atts.push(a);
@@ -3846,7 +3901,7 @@ async function sendCompose(force = false, at = null) {
 
 // the pause after Send: Undo stops the mail before it leaves; after that it can't be called back
 // The backend holds the mail through the pause as well (api send with a delay), so closing the window or
-// the page does not drop it: the window asks first (ragdollClosing), a page that is gone still sends.
+// the page does not drop it: the window asks first (glintmailClosing), a page that is gone still sends.
 const HELD = new Map();         // id -> the mail in its pause: { undo, now, quiet, ok, done }
 async function sendWithUndo(id, onUndo) {
   const wait = undoSeconds() * 1000;
@@ -3889,8 +3944,8 @@ async function sendHeld(id, tt, onUndo, held, wait) {
     onUndo?.();
   }
 }
-// the window is being closed while a mail waits out its pause (ragdoll_app.py window_closing)
-window.ragdollClosing = () => {
+// the window is being closed while a mail waits out its pause (glintmail_app.py window_closing)
+window.glintmailClosing = () => {
   if (!HELD.size) return api("quit_window").catch(() => {});
   api("close_asked", { open: true }).catch(() => {});
   let leaving = false;
@@ -4035,8 +4090,7 @@ async function openSettings(opts) {
       const inp = (k, type = "text", ph = "") => el("input", { type, "data-k": k, value: v[k] ?? "", placeholder: ph, spellcheck: "false", autocomplete: "off" });
       const lab = (text, ...kids) => el("label", {}, el("span", { class: "lab" }, text), ...kids);
       f.append(lab(t("name"), inp("name")), lab(t("email"), inp("user", "email")),
-        lab(t("password"), inp("password", "password", s.has_password ? "••••••••  " + t("pw_saved") : "")));
-      if (s.password_env) f.append(el("div", { class: "msg-warn" }, t("pw_env", s.password_env)));
+        lab(t("password"), inp("password", "password", s.has_password ? "••••••••" : "")));
       f.append(lab(t("incoming"), el("div", { class: "two" }, inp("imap_host"), inp("imap_port", "number"))),
         lab(t("outgoing"), el("div", { class: "two" }, inp("smtp_host"), inp("smtp_port", "number"))));
       const res = el("div");
@@ -4097,10 +4151,11 @@ async function openSettings(opts) {
       body.append(el("h2", {}, t("composing")), el("div", { class: "form" },
         el("label", {}, el("span", { class: "lab" }, t("default_font")), font),
         el("div", { class: "stack" }, el("span", { class: "lab" }, t("default_size")), sizes), sample,
-        el("div", { class: "stack" }, el("span", { class: "lab" }, t("undo_send")), seg), el("div", { class: "note" }, t("undo_note"))));
+        el("div", { class: "stack" }, el("span", { class: "lab" }, t("undo_send")), seg)));
     } else if (tab === "notify") {
       const seg = segmented([[true, t("on")], [false, t("undo_off")]], PREFS.notify !== false, (on) => {
         setPref({ notify: on });
+        sound.hidden = !on;
         if (!on) { $(".notice-off", form)?.remove(); return; }
         askNotice();
         if (window.pywebview) { noticeAsked = true; api("notice_on", { body: t("notifications") + ": " + t("on") }).catch(() => {}); }
@@ -4108,6 +4163,13 @@ async function openSettings(opts) {
         noticeAsked = false;
       });
       const form = el("div", { class: "form" }, el("div", { class: "stack" }, el("span", { class: "lab" }, t("new_mail")), seg));
+      // the new-mail sound: a pick plays it, and a click on the picked one plays it again
+      const hear = (k) => { if (k !== "off") api("sound", { sound: k }).catch(() => {}); };
+      const sound = el("div", { class: "stack sound-pick" }, el("span", { class: "lab" }, t("sound")),
+        segmented([...SOUNDS.map((k) => [k, t("snd_" + k)]), ["off", t("snd_off")]], mailSound(),
+          (k) => { setPref({ sound: k }); hear(k); }, hear));
+      sound.hidden = PREFS.notify === false;
+      form.append(sound);
       body.append(el("h2", {}, t("notifications")), form);
       // macOS keeps its own switch for the app; when it is off, say so and lead to it
       const check = async () => {
@@ -4131,8 +4193,7 @@ async function openSettings(opts) {
         setPref({ remote_images: on });
         rerenderBodies();
       });
-      const form = el("div", { class: "form" }, el("div", { class: "stack" }, el("span", { class: "lab" }, t("remote_images")), seg),
-        el("div", { class: "note" }, t("remote_note")));
+      const form = el("div", { class: "form" }, el("div", { class: "stack" }, el("span", { class: "lab" }, t("remote_images")), seg));
       if (imgSenders().length) {
         const row = el("div", { class: "img-senders" }, el("span", {}, t("img_senders_n", imgSenders().length)),
           el("button", { class: "btn", onclick: () => { setPref({ img_senders: [] }); row.remove(); rerenderBodies(); } }, t("img_forget")));
@@ -4177,13 +4238,29 @@ async function openSettings(opts) {
       const ts = segmented([13, 14, 16, 18].map((n) => [n, String(n)]), textSize(), (n) => setTextSize(n));
       const icons = el("div", { class: "icon-pick", role: "radiogroup" });
       const drawIcons = () => icons.replaceChildren(...APP_ICONS.map(([k, src, lab]) => {
-        const on = (PREFS.icon || "classic") === k;
+        const on = appIcon()[0] === k;
         return el("button", { class: "icon-opt" + (on ? " on" : ""), role: "radio", "aria-checked": on ? "true" : "false",
           onclick: () => { PREFS.icon = k; showAppIcon(); drawIcons(); api("prefs", { icon: k }).catch(fail); } },
         el("img", { src, alt: "" }), el("span", {}, t(lab)));
       }));
       drawIcons();
+      const accents = el("div", { class: "accent-pick", role: "radiogroup", "aria-label": t("accent_color") });
+      const drawAccents = () => accents.replaceChildren(...ACCENTS.map((k) => {
+        const on = (PREFS.accent || "blue") === k;
+        return el("button", { class: "accent-opt" + (on ? " on" : ""), "data-k": k, role: "radio", "aria-checked": on ? "true" : "false",
+          title: t("accent_" + k), "aria-label": t("accent_" + k),
+          onclick: () => {
+            if ((PREFS.accent || "blue") === k) return;
+            const root = document.documentElement;
+            root.classList.add("theming");
+            clearTimeout(applyTheme.timer);
+            applyTheme.timer = setTimeout(() => root.classList.remove("theming"), 320);
+            PREFS.accent = k; applyAccent(k); drawAccents(); api("prefs", { accent: k }).catch(fail);
+          } });
+      }));
+      drawAccents();
       body.append(el("h2", {}, t("appearance")), el("div", { class: "form" }, seg,
+        el("div", { class: "stack" }, el("span", { class: "lab" }, t("accent_color")), accents),
         el("div", { class: "stack" }, el("span", { class: "lab" }, t("text_size")), ts),
         el("div", { class: "stack" }, el("span", { class: "lab" }, t("app_icon")), icons)));
     }
@@ -4230,46 +4307,57 @@ function storageLine() {
 }
 
 const UNDO_CHOICES = [0, 5, 10, 20, 30];
+// Glintmail's own new-mail sounds (the app makes them, glintmail_app.SOUNDS), in Settings' order; the first is the default
+const SOUNDS = ["glintmail", "bell", "drop", "kalimba", "glass"];
+const mailSound = () => (PREFS.sound === "off" || SOUNDS.includes(PREFS.sound) ? PREFS.sound : SOUNDS[0]);
 
-// a segmented control: [value, label, icon?] items; the picked one sits on a thumb that slides to the next pick
-// (the control is changed in place, never drawn again, so the slide can be seen)
 // the app icon the person picked (Settings, Appearance): the Dock or taskbar, the page's logos and its tab icon follow it
-const APP_ICONS = [["classic", "logo.png", "icon_classic"], ["painted", "logo-painted.png", "icon_painted"],
-  ["ginger", "logo-ginger.png", "icon_ginger"], ["grey", "logo-grey.png", "icon_grey"]];
-function logoSrc() { return (APP_ICONS.find(([k]) => k === PREFS.icon) || APP_ICONS[0])[1]; }
+const APP_ICONS = [
+  ["default", "logo.png", "icon_default"],
+  ["plane", "logo-plane.png", "icon_plane"],
+  ["ribbon", "logo-ribbon.png", "icon_ribbon"],
+  ["ragdoll", "logo-ragdoll.png", "icon_ragdoll"],
+  ["painted", "logo-painted.png", "icon_painted"],
+  ["ginger", "logo-ginger.png", "icon_ginger"],
+];
+function appIcon() { return APP_ICONS.find(([k]) => k === PREFS.icon) || APP_ICONS[0]; }
+function logoSrc() { return appIcon()[1]; }
 function showAppIcon() {
   const src = logoSrc(), fav = document.querySelector('link[rel="icon"]');
   if (fav) fav.href = src;
-  for (const img of document.querySelectorAll(".pane-empty img, img.logo, img.upd-logo")) img.src = src;
+  for (const img of document.querySelectorAll("img.logo, img.upd-logo")) img.src = src;
 }
-function segmented(items, value, pick) {
+
+// a segmented control: [value, label, icon?] items; the picked one sits on a thumb that slides to the next pick
+// (the control is changed in place, never drawn again, so the slide can be seen).
+// The thumb lives inside the picked button and fills it (inset: 0), so the browser lays it out on exactly the
+// button's box: nothing is measured or rounded, and it lines up in WebKit at any scale, while the window is
+// still zooming in too. Measured and rounded on its own (#159) it missed the button's fractional edges by up to 1px.
+// Only a pick moves it: into the new button, then it slides over from where it was.
+function segmented(items, value, pick, again) {
   const thumb = el("span", { class: "seg-thumb", "aria-hidden": "true" });
-  const seg = el("div", { class: "seg", role: "radiogroup" }, thumb);
-  const place = (slide) => {
-    const on = $("button.on", seg);
-    if (!on || !on.offsetWidth) return;
-    seg.classList.toggle("seg-slide", slide && !REDUCED.matches);
-    // exact, not rounded like offsetLeft; divided by the scale an opening window may still have (its zoom-in
-    // animation), and put on whole device pixels: WebKit draws the moved thumb on its own layer and would round a
-    // fraction differently from the buttons beside it (#159)
-    const a = seg.getBoundingClientRect(), b = on.getBoundingClientRect();
-    const k = a.width / seg.offsetWidth || 1, px = (v) => Math.round(v * devicePixelRatio) / devicePixelRatio;
-    seg.style.setProperty("--seg-x", px((b.left - a.left) / k - seg.clientLeft) + "px");
-    seg.style.setProperty("--seg-w", px(b.width / k) + "px");
-    seg.classList.add("seg-ready");
+  const seg = el("div", { class: "seg", role: "radiogroup" });
+  seg.classList.add("seg-thumbed");
+  const moveTo = (b) => {
+    const was = thumb.isConnected && thumb.getBoundingClientRect();   // where it is now, mid-slide too
+    for (const a of thumb.getAnimations?.() || []) a.cancel();
+    b.prepend(thumb);
+    if (!was?.width || REDUCED.matches || !thumb.animate) return;
+    const now = b.getBoundingClientRect();
+    thumb.animate([{ left: was.left - now.left + "px", right: now.right - was.right + "px" }, { left: "0px", right: "0px" }],
+      { duration: 240, easing: EASE });
   };
   for (const [v, label, ic] of items) {
     const b = el("button", { class: v === value ? "on" : "", role: "radio", "aria-checked": String(v === value),
-      html: (ic ? icon(ic, "small") : "") + esc(label), onclick: () => {
-        if (b.classList.contains("on")) return;
+      html: (ic ? icon(ic, "small") : "") + `<span>${esc(label)}</span>`, onclick: () => {
+        if (b.classList.contains("on")) { again?.(v); return; }
         for (const x of $$("button", seg)) { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); }
-        place(true);
+        moveTo(b);
         pick(v);
       } });
+    if (v === value) b.prepend(thumb);
     seg.append(b);
   }
-  // placed once it is laid out (it is made before it is shown), and again when its size changes
-  if (window.ResizeObserver) new ResizeObserver(() => place(false)).observe(seg);
   return seg;
 }
 
@@ -4577,7 +4665,7 @@ function notice(live, one) {
   try {
     const names = [...new Set(live.map((x) => who(x.from)))];
     const n = new Notification(one ? who(one.from) : t("n_new_mail", live.length),
-      { body: one ? one.subject || t("no_subject") : names.slice(0, 3).join(", "), tag: "ragdoll-news" });
+      { body: one ? one.subject || t("no_subject") : names.slice(0, 3).join(", "), tag: "glintmail-news" });
     n.onclick = () => { window.focus(); n.close(); openNews(one); };
   } catch { /* the line at the bottom still shows */ }
 }
@@ -4598,7 +4686,7 @@ function showNews(news) {
   });
   if (!inFront() && canNotice()) notice(live, one);
 }
-// a hand-off from ragdoll in a terminal or an assistant: show this mail, or a draft is ready
+// a hand-off from glintmail in a terminal or an assistant: show this mail, or a draft is ready
 async function openMail(id) {
   const key = id.slice(0, id.lastIndexOf(":"));
   await openFolder(key);
@@ -4614,7 +4702,7 @@ async function showAsks(asks) {
     else toast(t("draft_ready", x.subject || t("no_subject")), { id: "ask", ms: 12000, action: { label: t("open"), run: () => openMail(x.id) } });
   }
 }
-window.ragdollPoll = () => refreshCounts();
+window.glintmailPoll = () => refreshCounts();
 function applyStatus(st) {
   S.boot.folders = st.folders;
   S.update = st.update;
@@ -4625,7 +4713,8 @@ function applyStatus(st) {
   offerUpdateOnce();
   S.status = st;
   drawProblem();
-  if (st.rev !== S.rev) { S.rev = st.rev; loadList({ quiet: true }); }
+  // a sync that ends asks again whether a folder not yet opened has been now, even with no new mail (#187)
+  if (st.rev !== S.rev || (wasSyncing && !S.syncing && S.unfetched)) { S.rev = st.rev; loadList({ quiet: true }); }
   else if (wasSyncing !== S.syncing && !S.rows.length) renderRows();
   showNews(st.news);
   showAsks(st.asks);
@@ -4803,7 +4892,7 @@ function updateNote(n) {
   if (n.ok && !S.boot.whatsnew) toast(t("upd_done", "v" + n.to), { id: "upd", ms: 6000 });
   else if (!n.ok) toast(t("upd_failed", "v" + n.to, "v" + n.from), { id: "upd", error: true, ms: 15000 });
 }
-const RELEASE_TAG = "https://github.com/erict16/ragdoll-mail/releases/tag/v";
+const RELEASE_TAG = "https://github.com/erict16/glintmail/releases/tag/v";
 // the first start after an update, whichever way it came: what this version brings, once
 function whatsNewSheet(n) {
   api("whatsnew_seen").catch(() => {});
@@ -4836,8 +4925,16 @@ function nativeWindow() {
   syncWindowTheme();
   if (WIN) winFrame();
 }
-// Windows: the app draws its own title bar (win_frameless in ragdoll_app.py): Windows' own window buttons in its
-// own symbol font, and the bars move the window through Windows, so it still snaps to the sides
+// Windows: the app draws its own title bar (win_frameless in glintmail_app.py). The window buttons sit in the
+// toolbar's row and are drawn like its icons (thin lines, round hover), so they belong to the app rather than to a
+// strip on top of it; the bars move the window through Windows, so it still snaps to the sides
+// the window buttons' marks, on a 16-pixel grid with half-pixel lines so they stay sharp
+const WIN_GLYPH = Object.fromEntries(Object.entries({
+  min: '<path d="M3.5 8.5h9"/>',
+  max: '<rect x="3.5" y="3.5" width="9" height="9" rx="2"/>',
+  restore: '<rect x="3.5" y="5.5" width="7" height="7" rx="1.5"/><path d="M6 3.5h4.5a2 2 0 0 1 2 2V10"/>',
+  close: '<path d="m4 4 8 8M12 4l-8 8"/>',
+}).map(([k, d]) => [k, `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`]));
 async function winFrame() {
   // the page can be ready before the window has dropped Windows' title bar, so ask again for a few seconds
   let st;
@@ -4854,19 +4951,20 @@ async function winFrame() {
   const minB = btn("min", "min"), maxB = btn("max", "max"), closeB = btn("close", "close");
   function setMax(m) {
     root.classList.toggle("win-max", !!m);
-    maxB.textContent = m ? "" : "";
-    minB.textContent = ""; closeB.textContent = "";
+    maxB.innerHTML = WIN_GLYPH[m ? "restore" : "max"];
+    minB.innerHTML = WIN_GLYPH.min; closeB.innerHTML = WIN_GLYPH.close;
     minB.dataset.tip = t("win_min"); maxB.dataset.tip = t(m ? "win_restore" : "win_max"); closeB.dataset.tip = t("win_close");
     for (const b of [minB, maxB, closeB]) b.setAttribute("aria-label", b.dataset.tip);
   }
   box.replaceChildren(minB, maxB, closeB);
+  box.classList.add("pywebview-drag-region");      // the room around the buttons moves the window too
   box.hidden = false;
   setMax(st.max);
   let rt;
   addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => api("win", { do: "state" }).then((r) => setMax(r.max)).catch(() => {}), 120); });
   // a press on a bar moves the window; a double press maximizes it, as on a real title bar
   document.addEventListener("mousedown", (e) => {
-    if (e.button !== 0 || !e.target.closest(".pywebview-drag-region")) return;
+    if (e.button !== 0 || !e.target.closest(".pywebview-drag-region") || e.target.closest(".win-btn")) return;
     e.preventDefault();
     press(e.detail === 2 ? "max" : "drag");
   });
@@ -4881,7 +4979,7 @@ function start(boot) {
   applyTheme(boot.theme);
   $("#app").hidden = false;
   $("#setup").hidden = true;
-  document.title = "Ragdoll Mail";
+  document.title = "Glintmail";
   $("#compose-btn").innerHTML = icon("square-pen");
   $("#compose-btn").dataset.tip = t("compose");
   $("#compose-btn").dataset.key = "C";
@@ -4932,6 +5030,7 @@ function warmTyping() {
   applyTheme(b.theme);
   PREFS = b.prefs || {};
   if (!b.prefs) try { PREFS = await api("prefs", {}); } catch { /* defaults */ }
+  applyAccent(PREFS.accent);
   showAppIcon();
   setLocale(PREFS);
   if (PREFS.list_width) $("#app").style.setProperty("--list-w", PREFS.list_width + "px");

@@ -1,11 +1,11 @@
 """#139: search finds people and files too (All / Mail / People / Files), the atts table and its backfill,
-type: and filename:, `ragdoll people` and `ragdoll files`. Offline: a fake server and the demo mailbox."""
+type: and filename:, `glintmail people` and `glintmail files`. Offline: a fake server and the demo mailbox."""
 import contextlib, io, json, os, shutil, sqlite3, sys, tempfile, time, unittest
 from email.message import EmailMessage
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import ragdoll as R  # noqa: E402
-import ragdoll_app as A  # noqa: E402
+import glintmail as R  # noqa: E402
+import glintmail_app as A  # noqa: E402
 
 # Outlook's signature logo (inline, with a Content-ID), a PDF in RFC 2231 Chinese, a drawing, an
 # Exmail inline picture, an attached mail without a name
@@ -188,7 +188,7 @@ SPAM = ("Win Big", "winner@spam.example")
 
 
 class Searches(unittest.TestCase):
-    """api_search_people / api_search_files (the app) and `ragdoll people` / `ragdoll files` (the agent)."""
+    """api_search_people / api_search_files (the app) and `glintmail people` / `glintmail files` (the agent)."""
 
     @classmethod
     def setUpClass(cls):

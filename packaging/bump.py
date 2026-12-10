@@ -9,14 +9,14 @@ When the API has none, it downloads the file and hashes it itself.
 """
 import hashlib, json, os, re, sys, urllib.request
 
-REPO = "erict16/ragdoll-mail"
+REPO = "erict16/glintmail"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-FILES = {"mac": "ragdoll-mail-mac.dmg", "win": "ragdoll-mail-windows-x64-setup.exe"}   # winget installs the setup (#128)
+FILES = {"mac": "glintmail-mac.dmg", "win": "glintmail-windows-x64-setup.exe"}   # winget installs the setup (#128)
 
 
 def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "ragdoll-mail-bump"})
+    req = urllib.request.Request(url, headers={"User-Agent": "glintmail-bump"})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
 
@@ -54,13 +54,13 @@ def main():
     else:
         version = re.search(r'^version = "(.+)"', open(os.path.join(ROOT, "pyproject.toml")).read(), re.M).group(1)
     h = sums(version)
-    rewrite(os.path.join(HERE, "homebrew", "Casks", "ragdoll-mail.rb"), [
+    rewrite(os.path.join(HERE, "homebrew", "Casks", "glintmail.rb"), [
         (r'^  version ".*"', '  version "%s"' % version),
         (r'^  sha256 ".*"', '  sha256 "%s"' % h[FILES["mac"]]),
     ])
     # the formula builds from the tag's source archive (GitHub makes it; its hash is stable)
     src = get("https://github.com/%s/archive/refs/tags/v%s.tar.gz" % (REPO, version))
-    rewrite(os.path.join(HERE, "homebrew", "Formula", "ragdoll.rb"), [
+    rewrite(os.path.join(HERE, "homebrew", "Formula", "glintmail.rb"), [
         (r'/tags/v[^/]+\.tar\.gz"', '/tags/v%s.tar.gz"' % version),
         (r'^  sha256 ".*"', '  sha256 "%s"' % hashlib.sha256(src).hexdigest()),
     ])

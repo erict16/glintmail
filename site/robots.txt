@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://erict16.github.io/ragdoll-mail/sitemap.xml
+Sitemap: https://erict16.github.io/glintmail/sitemap.xml

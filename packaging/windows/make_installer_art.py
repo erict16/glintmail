@@ -24,9 +24,9 @@ SS = 4                          # drawn this many times larger, then made smalle
 # app/style.css, :root and the dark theme
 THEMES = {
     "light": {"bg": "#ffffff", "card": "#f9f9f8", "line": "#ececeb", "line2": "#e2e2e0", "text": "#1d1d1f",
-              "text3": "#a1a1a6", "accent": "#2f7671", "on": "#ffffff"},
+              "text3": "#a1a1a6", "accent": "#2d55e5", "on": "#ffffff"},
     "dark": {"bg": "#191919", "card": "#222222", "line": "#2a2a2a", "line2": "#333333", "text": "#ececec",
-             "text3": "#6f6f6f", "accent": "#3a8580", "on": "#ffffff"},
+             "text3": "#6f6f6f", "accent": "#4f78ff", "on": "#ffffff"},
 }
 WORDS = {"en": {"install": "Install", "finish": "Done", "cancel": "Cancel"},
          "zh": {"install": "安装", "finish": "完成", "cancel": "取消"}}
@@ -100,16 +100,16 @@ def check(on, t, k, size=18):
 
 
 def header(t, k):
-    """The app icon and "Ragdoll Mail", as in the app's own header."""
+    """The app icon and "Glintmail", as in the app's own header."""
     tile, gap, h = 28, 10, 32
     f = font(17 * k * SS, bold=True)
-    b = ImageDraw.Draw(Image.new("RGB", (1, 1))).textbbox((0, 0), "Ragdoll Mail", font=f)
+    b = ImageDraw.Draw(Image.new("RGB", (1, 1))).textbbox((0, 0), "Glintmail", font=f)
     w = tile + gap + (b[2] - b[0]) // (k * SS) + 4
     p = Pen(w, h, k, t["bg"])
     icon = Image.open(ICON).convert("RGBA")
     icon = icon.crop(icon.getbbox()).resize((tile * p.m, tile * p.m), Image.LANCZOS)
     p.img.alpha_composite(icon, (0, (h - tile) * p.m // 2))
-    p.text("Ragdoll Mail", f, t["text"], left=tile + gap)
+    p.text("Glintmail", f, t["text"], left=tile + gap)
     return p.done()
 
 

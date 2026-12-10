@@ -1,4 +1,4 @@
-﻿; Ragdoll Mail 安装程序的简体中文（#128）。只写这个安装程序会显示的话；其余沿用 Inno Setup 自带的英文（Default.isl）。
+﻿; Glintmail 安装程序的简体中文（#128）。只写这个安装程序会显示的话；其余沿用 Inno Setup 自带的英文（Default.isl）。
 ; Windows 界面语言是简体中文时自动用它（LanguageDetectionMethod=uilanguage）。
 
 [LangOptions]
@@ -23,7 +23,7 @@ ButtonNo=否
 ButtonNoToAll=全部否
 ButtonWizardBrowse=浏览…
 ExitSetupTitle=退出安装
-ExitSetupMessage=还没装好。现在退出的话，Ragdoll Mail 不会装到这台电脑上。%n%n以后可以再运行安装程序。%n%n要退出吗？
+ExitSetupMessage=还没装好。现在退出的话，Glintmail 不会装到这台电脑上。%n%n以后可以再运行安装程序。%n%n要退出吗？
 ErrorTitle=出错了
 WizardInstalling=正在安装
 InstallingLabel=正在把 [name] 装到这台电脑上，请稍候。

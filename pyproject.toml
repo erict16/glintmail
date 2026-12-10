@@ -3,8 +3,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ragdoll-mail"
-version = "0.14.0"
+name = "glintmail"
+version = "0.16.3"
 description = "Your IMAP mailbox from the terminal, for you and AI agents: local search, reply drafts, checks before sending"
 readme = "packaging/pypi.md"
 requires-python = ">=3.10"
@@ -23,12 +23,12 @@ license = "MIT"
 license-files = ["LICENSE"]
 
 [project.urls]
-Homepage = "https://erict16.github.io/ragdoll-mail/"
-Source = "https://github.com/erict16/ragdoll-mail"
-Releases = "https://github.com/erict16/ragdoll-mail/releases"
+Homepage = "https://erict16.github.io/glintmail/"
+Source = "https://github.com/erict16/glintmail"
+Releases = "https://github.com/erict16/glintmail/releases"
 
 [project.scripts]
-ragdoll = "ragdoll:main"
+glintmail = "glintmail:main"
 
 [tool.setuptools]
-py-modules = ["ragdoll"]
+py-modules = ["glintmail"]

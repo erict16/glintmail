@@ -1,37 +1,17 @@
 {
-  "version": "0.14.0",
+  "version": "0.16.3",
   "sections": [
     {
       "items": [
         {
-          "en": "Mac: the app now updates itself. When a new version is out, “Update” downloads it, checks its signature and puts it in place when the app restarts. A copy installed with Homebrew still updates through Homebrew.",
-          "zh-Hans": "Mac：应用现在可以自己更新了。有新版本时点“更新”，它会下载、核对签名，重启时换上新版本。用 Homebrew 装的照旧用 Homebrew 更新。",
-          "zh-Hant": "Mac：應用程式現在可以自己更新了。有新版本時點「更新」，它會下載、核對簽章，重新啟動時換上新版本。用 Homebrew 安裝的照舊用 Homebrew 更新。",
-          "ja": "Mac：アプリが自分で更新できるようになりました。新しいバージョンが出たら「アップデート」で、ダウンロードと署名の確認を行い、再起動時に入れ替えます。Homebrew で入れた場合は引き続き Homebrew で更新します。",
-          "ko": "Mac: 이제 앱이 스스로 업데이트합니다. 새 버전이 나오면 ‘업데이트’로 내려받고 서명을 확인한 뒤, 다시 시작할 때 새 버전으로 바꿉니다. Homebrew로 설치한 경우는 계속 Homebrew로 업데이트합니다.",
-          "es": "Mac: la app ahora se actualiza sola. Cuando hay una versión nueva, «Actualizar» la descarga, comprueba su firma y la pone en su sitio al reiniciar. Una copia instalada con Homebrew se sigue actualizando con Homebrew.",
-          "fr": "Mac : l'app se met désormais à jour toute seule. Quand une nouvelle version sort, « Mettre à jour » la télécharge, vérifie sa signature et l'installe au redémarrage. Une copie installée avec Homebrew se met toujours à jour par Homebrew.",
-          "de": "Mac: Die App aktualisiert sich jetzt selbst. Gibt es eine neue Version, lädt „Aktualisieren“ sie, prüft ihre Signatur und setzt sie beim Neustart ein. Eine mit Homebrew installierte Kopie wird weiter über Homebrew aktualisiert."
-        },
-        {
-          "en": "Settings › Appearance: pick the app icon again: Classic, Painted, Ginger or Grey. The Dock on a Mac, or the window and taskbar on Windows, change at once.",
-          "zh-Hans": "设置 › 外观：又可以换应用图标了，有经典、手绘、橘猫、灰猫四种。Mac 的程序坞、Windows 的窗口和任务栏马上跟着变。",
-          "zh-Hant": "設定 › 外觀：又可以換應用程式圖示了，有經典、手繪、橘貓、灰貓四種。Mac 的 Dock、Windows 的視窗和工作列馬上跟著變。",
-          "ja": "設定 › 外観：アプリのアイコンをまた選べるようになりました。クラシック、手描き、茶トラ、グレーの 4 種類です。Mac の Dock、Windows のウインドウとタスクバーがすぐに変わります。",
-          "ko": "설정 › 화면 스타일: 앱 아이콘을 다시 고를 수 있습니다. 클래식, 손그림, 치즈, 회색 네 가지이며, Mac의 Dock과 Windows의 창과 작업 표시줄이 바로 바뀝니다.",
-          "es": "Ajustes › Apariencia: vuelve a elegir el icono de la app: Clásico, Pintado, Naranja o Gris. El Dock en Mac, o la ventana y la barra de tareas en Windows, cambian al momento.",
-          "fr": "Réglages › Apparence : choisissez de nouveau l'icône de l'app : Classique, Peint, Roux ou Gris. Le Dock sur Mac, ou la fenêtre et la barre des tâches sur Windows, changent aussitôt.",
-          "de": "Einstellungen › Erscheinungsbild: Das App-Symbol ist wieder wählbar: Klassisch, Gemalt, Rot oder Grau. Das Dock am Mac bzw. Fenster und Taskleiste unter Windows ändern sich sofort."
-        },
-        {
-          "en": "Mac: the highlight of the switches in Settings sits exactly on the chosen option, and in the mail list the time, the paperclip and the unread dot line up with the name, as on Windows.",
-          "zh-Hans": "Mac：设置里各个切换按钮的高亮正好落在选中的那一项上；邮件列表里的时间、回形针和未读圆点也和名字对齐了，跟 Windows 上一样。",
-          "zh-Hant": "Mac：設定裡各個切換按鈕的醒目提示正好落在選中的那一項上；郵件清單裡的時間、迴紋針和未讀圓點也和名字對齊了，跟 Windows 上一樣。",
-          "ja": "Mac：設定の切り替えボタンのハイライトが選んだ項目にぴったり重なり、メール一覧の時刻、クリップ、未読の点も名前と揃いました（Windows と同じです）。",
-          "ko": "Mac: 설정의 전환 버튼 강조가 고른 항목에 정확히 놓이고, 메일 목록의 시간, 클립, 읽지 않음 점도 이름과 나란히 맞춰졌습니다. Windows와 같습니다.",
-          "es": "Mac: el resaltado de los selectores en Ajustes queda justo sobre la opción elegida, y en la lista la hora, el clip y el punto de no leído se alinean con el nombre, como en Windows.",
-          "fr": "Mac : la surbrillance des sélecteurs des Réglages tombe pile sur l'option choisie, et dans la liste l'heure, le trombone et le point non lu s'alignent sur le nom, comme sous Windows.",
-          "de": "Mac: Die Hervorhebung der Umschalter in den Einstellungen sitzt genau auf der gewählten Option, und in der Liste stehen Uhrzeit, Büroklammer und Ungelesen-Punkt auf einer Linie mit dem Namen, wie unter Windows."
+          "en": "The download page lists only Glintmail's own files. The copies under the old Ragdoll Mail name are gone.",
+          "zh-Hans": "下载页只列出 Glintmail 自己的安装包，旧名字 Ragdoll Mail 的那两份去掉了。",
+          "zh-Hant": "下載頁只列出 Glintmail 自己的安裝包，舊名字 Ragdoll Mail 的那兩份拿掉了。",
+          "ja": "ダウンロードページには Glintmail のファイルだけが並びます。旧名 Ragdoll Mail のコピーはなくなりました。",
+          "ko": "다운로드 페이지에는 Glintmail 파일만 나옵니다. 예전 이름 Ragdoll Mail로 된 사본은 없어졌습니다.",
+          "es": "La página de descargas muestra solo los archivos de Glintmail. Las copias con el antiguo nombre Ragdoll Mail ya no están.",
+          "fr": "La page de téléchargement ne propose plus que les fichiers de Glintmail. Les copies sous l’ancien nom Ragdoll Mail ont disparu.",
+          "de": "Die Download-Seite zeigt nur noch die Dateien von Glintmail. Die Kopien unter dem alten Namen Ragdoll Mail sind weg."
         }
       ]
     }
