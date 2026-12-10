@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/icon-256.png" width="108" alt="Glintmail 图标"></p>
+<p align="center"><img src="app/logo.png" width="108" alt="Glintmail 图标"></p>
 
 <h1 align="center">Glintmail</h1>
 
