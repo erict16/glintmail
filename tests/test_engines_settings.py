@@ -12,18 +12,26 @@ ENGINES = os.path.join(HERE, "engines")
 # runs in the page: open Settings (Cmd+, or Ctrl+,), go to Appearance (the 5th tab), report every picker's boxes
 SCRIPT = r"""
 (function go(n) {
-  if (!document.querySelector('#compose-btn')) return setTimeout(() => go(n), 100);
+  // the mail list is drawn by the app once it has started (and listens for keys); the page alone has none
+  if (!document.querySelector('#rows .row')) return setTimeout(() => go(n), 100);
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  if (!document.querySelector('.settings-nav'))
+  // one press: Settings loads its values first, and a second press while it loads would open it again on Account
+  if (!window.__asked) {
+    window.__asked = true;
     document.dispatchEvent(new KeyboardEvent('keydown', { key: ',', metaKey: mac, ctrlKey: !mac, bubbles: true }));
-  const nav = document.querySelectorAll('.settings-nav button');
-  if (nav.length < 5) return n > 0 ? setTimeout(() => go(n - 1), 150) : (window.__out = 'no settings');
-  nav[4].click();
-  // a slow machine draws the page a while after the click: wait for its pickers and their images, not a fixed time
+  }
+  if (document.querySelectorAll('.settings-nav button').length < 5)
+    return n > 0 ? setTimeout(() => go(n - 1), 150) : (window.__out = 'no settings');
+  // a slow machine draws the page a while after the click, and a sheet opening at start can replace it:
+  // click Appearance until its pickers are there, not for a fixed time
   (function measure(k) {
-    const imgs = [...document.querySelectorAll('.icon-opt img')];
-    const ready = document.querySelector('.settings-body .seg') && imgs.length && imgs.every((i) => i.complete);
-    if (!ready && k > 0) return setTimeout(() => measure(k - 1), 100);
+    // the icons are a fixed 52px, so their pictures need not have loaded (a hidden WebKit window never loads them)
+    const ready = document.querySelector('.settings-body .seg') && document.querySelectorAll('.icon-opt').length;
+    if (!ready && k > 0) {
+      const nav = document.querySelectorAll('.settings-nav button');
+      if (nav.length >= 5 && !document.querySelector('.icon-pick')) nav[4].click();
+      return setTimeout(() => measure(k - 1), 100);
+    }
     setTimeout(() => {
     const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
     window.__out = JSON.stringify({
@@ -122,7 +130,7 @@ class Appearance:
         out_dir = os.environ.get("GLINTMAIL_ENGINE_SHOTS") or self.demo.tmp
         os.makedirs(out_dir, exist_ok=True)
         r = subprocess.run(self.command(os.path.join(out_dir, "%s-%s.png" % (self.engine, name))),
-                           capture_output=True, text=True, timeout=90)
+                           capture_output=True, text=True, timeout=120)
         line = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ""
         self.assertTrue(line.startswith("{"), "%s run gave: %r %r" % (self.engine, r.stdout[-300:], r.stderr[-300:]))
         return json.loads(line)

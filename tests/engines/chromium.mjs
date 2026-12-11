@@ -13,7 +13,7 @@ const port = 20000 + Math.floor(Math.random() * 20000);
 const proc = spawn(bin, ["--headless", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run",
   "--hide-scrollbars", ...(process.platform === "linux" ? ["--no-sandbox"] : []), "--force-device-scale-factor=2", `--window-size=${w},${h}`, "about:blank"], { stdio: "ignore" });
 const quit = (code) => { try { proc.kill("SIGKILL"); } catch {} setTimeout(() => { rmSync(profile, { recursive: true, force: true }); process.exit(code); }, 300); };
-setTimeout(() => { console.log("timeout"); quit(1); }, 40000);
+setTimeout(() => { console.log("timeout"); quit(1); }, 90000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let page;
@@ -38,7 +38,7 @@ await cdp("Page.navigate", { url });
 for (let i = 0; i < 100 && !events.some((e) => e.method === "Page.loadEventFired"); i++) await sleep(100);
 await run(still + script + ";1");
 let out = "";
-for (let i = 0; i < 80 && !out; i++) { await sleep(250); out = (await run("window.__out || ''")) || ""; }
+for (let i = 0; i < 240 && !out; i++) { await sleep(250); out = (await run("window.__out || ''")) || ""; }
 console.log(out);
 const shot = await cdp("Page.captureScreenshot", { format: "png" });
 if (shot.result?.data) writeFileSync(png, Buffer.from(shot.result.data, "base64"));

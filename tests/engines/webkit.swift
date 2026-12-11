@@ -1,5 +1,5 @@
 // Opens a page in WKWebView, the engine the Mac app runs in, runs a script, prints window.__out and saves a picture.
-// usage: webkit <url> <out.png> <script> [width height]. The script sets window.__out when it is done (up to 20 s).
+// usage: webkit <url> <out.png> <script> [width height]. The script sets window.__out when it is done (up to 60 s).
 import Cocoa
 import WebKit
 
@@ -29,7 +29,7 @@ class D: NSObject, WKNavigationDelegate {
   func webView(_ v: WKWebView, didFinish n: WKNavigation!) {
     v.evaluateJavaScript(still + a[3] + ";1") { _, e in
       if let e = e { print("script error:", e); exit(2) }
-      wait(v, 80)
+      wait(v, 240)
     }
   }
 }
@@ -40,5 +40,5 @@ win.contentView!.addSubview(v)
 let d = D()
 v.navigationDelegate = d
 v.load(URLRequest(url: URL(string: a[1])!))
-DispatchQueue.main.asyncAfter(deadline: .now() + 40) { print("timeout"); exit(1) }
+DispatchQueue.main.asyncAfter(deadline: .now() + 90) { print("timeout"); exit(1) }
 app.run()
