@@ -389,9 +389,10 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
    --list-lead is the search's scope row over the list (app.js leadHeight) */
 .pane-empty { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: calc(22px + var(--list-lead, 0px)) 20px 84px; color: var(--text-3); text-align: center; animation: fade .25s ease-out; }
 .pane-empty .i.big { width: 28px; height: 28px; opacity: .7; }
-/* no mail open (app.js welcome): the words alone, no icon, the unread as one small button under them */
-.pane-empty.welcome { gap: 0; }
-.we-words { font-size: 15px; font-weight: 500; color: var(--text-2); }
+/* no mail open (app.js welcome): the words alone, no icon, the unread as one small button under them. Two lines,
+   not the list's one, so nothing to line up with: they sit in the middle of the pane, not 31px over it */
+.pane-empty.welcome { gap: 0; padding: 20px; }
+.we-words { font-size: 15px; font-weight: 500; color: var(--text-3); }   /* the grey of every empty pane's words, as the list's "No mail here" */
 .we-unread { display: inline-flex; align-items: center; gap: 7px; height: 28px; margin-top: 16px; padding: 0 12px; border-radius: 14px;
   border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 500; color: var(--text); transition: background-color .15s, border-color .15s; }
 .we-unread:hover { background: var(--hover); }
