@@ -19,7 +19,12 @@ SCRIPT = r"""
   const nav = document.querySelectorAll('.settings-nav button');
   if (nav.length < 5) return n > 0 ? setTimeout(() => go(n - 1), 150) : (window.__out = 'no settings');
   nav[4].click();
-  setTimeout(() => {
+  // a slow machine draws the page a while after the click: wait for its pickers and their images, not a fixed time
+  (function measure(k) {
+    const imgs = [...document.querySelectorAll('.icon-opt img')];
+    const ready = document.querySelector('.settings-body .seg') && imgs.length && imgs.every((i) => i.complete);
+    if (!ready && k > 0) return setTimeout(() => measure(k - 1), 100);
+    setTimeout(() => {
     const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
     window.__out = JSON.stringify({
       segs: [...document.querySelectorAll('.settings-body .seg')].map((s) => ({
@@ -28,7 +33,8 @@ SCRIPT = r"""
       icons: [...document.querySelectorAll('.icon-opt')].map((b) => [b.classList.contains('on'), box(b)]),
       accents: document.querySelectorAll('.accent-opt.on').length,
     });
-  }, 400);
+    }, 200);
+  })(100);
 })(60)
 """
 
