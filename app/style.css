@@ -653,7 +653,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
    is always on the button's own box (WebKit too, #159); a pick slides it over. The control is its own stack: the
    sliding thumb passes under every label. The signature list (no thumb) keeps the button's own look. */
 /* the app icon picker (Settings, Appearance): 3x3 grid */
-.icon-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 340px; }
+.icon-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; max-width: 340px; }   /* a two-line name makes every row that tall */
 .icon-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 8px; border-radius: 10px;
   border: 1px solid var(--line); background: var(--raised); color: var(--text-2); font: inherit; font-size: 11.5px; line-height: 1.25;
   text-align: center; cursor: pointer; transition: border-color .15s, box-shadow .15s, color .15s; }

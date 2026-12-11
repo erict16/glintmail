@@ -4387,7 +4387,8 @@ async function openSettings(opts) {
       // the sheet stays as it is: the picked item slides over and the whole window fades to the new theme
       const seg = segmented([["system", t("system"), "monitor"], ["light", t("light"), "sun"], ["dark", t("dark"), "moon"]], v.theme,
         (k) => { v.theme = k; applyTheme(k); api("prefs", { theme: k }).catch(() => {}); });
-      const ts = segmented([13, 14, 16, 18].map((n) => [n, String(n)]), textSize(), (n) => setTextSize(n));
+      // ⌘+ and ⌘− step through every size (12 to 20); a size reached that way gets its own place here, so one is always lit
+      const ts = segmented([...new Set([13, 14, 16, 18, textSize()])].sort((a, b) => a - b).map((n) => [n, String(n)]), textSize(), (n) => setTextSize(n));
       const icons = el("div", { class: "icon-pick", role: "radiogroup" });
       const drawIcons = () => icons.replaceChildren(...APP_ICONS.map(([k, src, lab]) => {
         const on = appIcon()[0] === k;
