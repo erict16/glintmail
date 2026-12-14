@@ -1206,7 +1206,9 @@ function renderRows() {
   // the same list again: only the rows that came, went or changed are touched, the others stay as they are
   // (drawing every row again counted the rows out of sight at a guessed height, and the view jumped)
   const anchor = takeAnchor(box);
-  const old = new Map($$(".row", box).map((n) => [n.dataset.id, n]));
+  // rows already folding away (a move, an earlier refresh) are left to finish on their own
+  const oldNodes = $$(":scope > .row", box).filter((n) => !n._fold);
+  const old = new Map(oldNodes.map((n) => [n.dataset.id, n]));
   const want = [], added = [], changed = [];
   S.rows.forEach((r, k) => {
     const n = old.get(r.id);
@@ -1219,14 +1221,30 @@ function renderRows() {
   if (!lead) was?.remove();
   else if (!was) box.prepend(lead);
   else if (was._sig !== lead._sig) was.replaceWith(lead);
-  const drop = [...old.values(), ...$$(":scope > :not(.row):not(.finds)", box)];
+  // a row that left (moved or deleted elsewhere, out of the filter) folds away like one moved here (#207). One
+  // above the row held, or out of sight, simply goes: folding it would move the rows in view
+  const gone = [...old.values()];
+  let fold = [];
+  if (gone.length && !REDUCED.matches) {
+    const view = box.getBoundingClientRect();
+    const at = anchor ? oldNodes.findIndex((n) => n.dataset.id === anchor.id) : -1;
+    fold = gone.filter((n) => {
+      if (oldNodes.indexOf(n) <= at) return false;
+      const r = n.getBoundingClientRect();
+      return r.bottom > view.top && r.top < view.bottom;
+    });
+  }
+  const drop = [...gone.filter((n) => !fold.includes(n)), ...$$(":scope > :not(.row):not(.finds)", box)];
   for (const n of drop) n.remove();
+  const skip = (n) => { while (n?._fold || fold.includes(n)) n = n.nextElementSibling; return n; };
   let cur = box.firstElementChild;
   if (cur?.classList.contains("finds")) cur = cur.nextElementSibling;
+  cur = skip(cur);
   for (const n of want) {
-    if (n === cur) { cur = cur.nextElementSibling; continue; }
+    if (n === cur) { cur = skip(cur.nextElementSibling); continue; }
     box.insertBefore(n, cur);
   }
+  if (fold.length) foldRows(fold).then(() => fold.forEach((n) => n.remove()));
   if (more) box.insertAdjacentHTML("beforeend", more);
   syncSel();
   keepAnchor(box, anchor);
@@ -1251,7 +1269,7 @@ function rowNode(html) {
 // the row the eye is on: the one under the pointer, else the open one when it is in view, else the first in view.
 // At the very top, with the pointer elsewhere, nothing is held: new mail shows at the top.
 function takeAnchor(box) {
-  const nodes = $$(".row", box);
+  const nodes = $$(":scope > .row", box).filter((n) => !n._fold);
   if (!nodes.length) return null;
   const hover = box.matches(":hover") ? nodes.find((n) => n.matches(":hover")) : null;
   if (!hover && box.scrollTop <= 0) return null;
@@ -1344,6 +1362,7 @@ function foldRows(nodes) {
   nodes = nodes.filter(Boolean);
   if (!nodes.length || REDUCED.matches) return Promise.resolve();
   return Promise.all(nodes.map((n) => {
+    n._fold = true;                     // a refresh meanwhile leaves it to finish (renderRows)
     const h = n.offsetHeight + "px";
     n.classList.add("leaving");
     return n.animate([

@@ -85,3 +85,15 @@ class ListAndCompose(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RowsLeaveSmoothly(unittest.TestCase):
+    def test_a_row_gone_on_refresh_folds_away(self):
+        """Mail moved or deleted elsewhere folded nowhere: its row vanished on the next refresh and the rows
+        below jumped up (#207). It now folds away like a row moved here."""
+        js = read("app", "app.js")
+        body = js.split("function renderRows()", 1)[1].split("\nfunction ", 1)[0]
+        self.assertIn("foldRows(fold)", body)
+        self.assertIn("n._fold", body)                    # rows still folding are left to finish
+        fold = js.split("function foldRows(", 1)[1].split("\nfunction ", 1)[0]
+        self.assertIn("n._fold = true", fold)
