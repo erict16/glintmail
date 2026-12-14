@@ -44,12 +44,14 @@ class CommandAccess(unittest.TestCase):
         shutil.rmtree(self.home, ignore_errors=True)
         glintmail.CFG.d["data_dir"] = self.old
 
-    def test_defaults_read_and_change_but_never_send(self):
-        self.assertEqual(glintmail.access(), {"read": True, "write": True, "send": "off"})
+    def test_defaults_read_change_and_send_on(self):
+        self.assertEqual(glintmail.access(), {"read": True, "write": True, "send": "on"})
         with open(os.path.join(self.home, "app.json"), "w") as f:
             f.write("not json")
-        self.assertEqual(glintmail.access()["send"], "off")
-        set_access(self.home, send="whenever")          # an odd value is off, not on
+        self.assertEqual(glintmail.access()["send"], "on")
+        set_access(self.home, send="ask")               # legacy ask mode maps to on
+        self.assertEqual(glintmail.access()["send"], "on")
+        set_access(self.home, send="off")
         self.assertEqual(glintmail.access()["send"], "off")
 
     def test_a_busy_settings_file_is_read_again_not_taken_as_off(self):
@@ -85,6 +87,7 @@ class CommandAccess(unittest.TestCase):
             self.assertIsNone(need(*argv), argv)
 
     def test_send_is_refused_and_says_which_switch(self):
+        set_access(self.home, send="off")
         code, err = run("send", "drafts:1", "--yes")
         self.assertNotEqual(code, 0)
         self.assertIn("glintmail send is not allowed", err)
@@ -114,56 +117,6 @@ class CommandAccess(unittest.TestCase):
             glintmail.main(["status"])
         self.assertEqual(json.loads(out.getvalue())["access"], {"read": True, "write": True, "send": "on"})
 
-    def test_ask_mode_needs_no_yes_and_waits_for_the_owner(self):
-        set_access(self.home, send="ask")
-        seen = []
-
-        def fake_app():
-            while not seen:
-                for x in glintmail.take_asks():
-                    seen.append(x)
-                time.sleep(0.02)
-            x = seen[0]
-            self.assertTrue(glintmail.claim(x["token"]))
-            glintmail.write_answer(x["token"], {"ok": True, "result": {"sent": True}})
-
-        threading.Thread(target=fake_app, daemon=True).start()
-        old = glintmail.app_running, glintmail.drafts_only
-        glintmail.app_running = lambda: True
-        glintmail.drafts_only = lambda i, what: ("Drafts", 1)
-        try:
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-                glintmail.main(["send", "drafts:1"])
-        finally:
-            glintmail.app_running, glintmail.drafts_only = old
-        self.assertEqual(json.loads(out.getvalue()), {"sent": True})
-        self.assertEqual((seen[0]["kind"], seen[0]["id"]), ("send", "drafts:1"))
-        self.assertEqual(os.listdir(glintmail.ask_dir()), [])        # the answer is cleaned up
-
-    def test_ask_mode_no_and_no_answer(self):
-        old = glintmail.app_running
-        glintmail.app_running = lambda: True
-        self.addCleanup(setattr, glintmail, "app_running", old)
-
-        def answer_no():
-            while True:
-                got = glintmail.take_asks()
-                if got:
-                    glintmail.claim(got[0]["token"])
-                    return glintmail.write_answer(got[0]["token"], {"ok": False})
-                time.sleep(0.02)
-
-        threading.Thread(target=answer_no, daemon=True).start()
-        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as e:
-            glintmail.ask_owner("drafts:1", wait=10)
-        self.assertIn("said no", str(e.exception.code))
-        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as e:
-            glintmail.ask_owner("drafts:2", wait=0.2)
-        self.assertIn("no answer", str(e.exception.code))
-        late = glintmail.take_asks()[0]
-        self.assertFalse(os.path.exists(os.path.join(glintmail.ask_dir(), late["token"] + ".wait")))  # not waiting
-
     def test_help_tells_agents_about_access(self):
         self.assertIn("Settings > Command line", glintmail.__doc__)
 
@@ -190,88 +143,12 @@ class AppSide(unittest.TestCase):
         A.R.CFG = cfg
 
     def test_prefs_keep_only_good_values(self):
-        p = self.b.api_prefs({"cli": {"send": "ask"}})
-        self.assertEqual(p["cli"], {"read": True, "write": True, "send": "ask"})
+        p = self.b.api_prefs({"cli": {"send": "on"}})
+        self.assertEqual(p["cli"], {"read": True, "write": True, "send": "on"})
         p = self.b.api_prefs({"cli": {"write": False, "send": "always", "read": "no"}})
-        self.assertEqual(p["cli"], {"read": True, "write": False, "send": "ask"})
-        self.assertEqual(A.R.access(), {"read": True, "write": False, "send": "ask"})
+        self.assertEqual(p["cli"], {"read": True, "write": False, "send": "on"})
+        self.assertEqual(A.R.access(), {"read": True, "write": False, "send": "on"})
         self.assertEqual(self.b.api_prefs({"cli": {"send": "off"}})["cli"]["send"], "off")
-
-    def draft(self, subject):
-        out = self.b.api_prepare_send({"mode": "new", "to": [{"name": "", "addr": "pat@example.com"}],
-                                       "subject": subject, "html": "<p>Hello Pat</p>", "atts": []})
-        return out["id"]
-
-    def ask(self, mail_id, wait=10, when=None):
-        """Run the command's side in a thread; returns (thread, result box) once the app has the question."""
-        box = {}
-
-        def cmd():
-            try:
-                with contextlib.redirect_stderr(io.StringIO()):
-                    box["r"] = A.R.ask_owner(mail_id, when=when, wait=wait)
-            except SystemExit as e:
-                box["exit"] = str(e.code)
-
-        old = A.R.app_running
-        A.R.app_running = lambda: True
-        self.addCleanup(setattr, A.R, "app_running", old)
-        th = threading.Thread(target=cmd, daemon=True)
-        th.start()
-        for _ in range(200):
-            self.b.take_asks()
-            asks = [x for x in self.b.asks if x["kind"] == "send"]
-            if asks:
-                return th, box, asks[-1]
-            time.sleep(0.02)
-        self.fail("the question never reached the app")
-
-    def test_yes_sends_it_from_the_app(self):
-        i = self.draft("Agent hello")
-        th, box, x = self.ask(i)
-        self.assertEqual(x["id"], i)
-        self.assertNotIn("token", x)                    # the page never sees the token
-        self.assertEqual(self.fronted, [1])             # the window comes to the front for it
-        self.assertTrue(self.b.api_cli_answer({"n": x["n"], "ok": True})["sent"])
-        th.join(5)
-        self.assertTrue(box["r"]["sent"], box)
-        sent = self.b.api_list({"folder": "sent"})["rows"]
-        self.assertIn("Agent hello", [r["subject"] for r in sent])
-        with self.assertRaises(A.ApiError):            # answered: the question is gone
-            self.b.api_cli_answer({"n": x["n"], "ok": True})
-
-    def test_no_and_too_late_send_nothing(self):
-        i = self.draft("Not this one")
-        th, box, x = self.ask(i)
-        self.assertEqual(self.b.api_cli_answer({"n": x["n"], "ok": False}), {"sent": False})
-        th.join(5)
-        self.assertIn("said no", box["exit"])
-        th, box, x = self.ask(i, wait=0.1)
-        th.join(5)
-        self.assertIn("no answer", box["exit"])
-        with self.assertRaises(A.ApiError):
-            self.b.api_cli_answer({"n": x["n"], "ok": True})
-        drafts = self.b.api_list({"folder": "drafts"})["rows"]
-        self.assertIn(i, [r["id"] for r in drafts])
-
-    def test_a_command_that_was_stopped_gets_nothing_sent(self):
-        i = self.draft("Stopped")
-        A.R.tell_app("send", i, "Stopped", to="pat@example.com", token="0123456789abcdef")   # no one waits
-        self.b.take_asks()
-        x = [x for x in self.b.asks if x["kind"] == "send"][-1]
-        with self.assertRaises(A.ApiError):
-            self.b.api_cli_answer({"n": x["n"], "ok": True})
-        self.assertIn(i, [r["id"] for r in self.b.api_list({"folder": "drafts"})["rows"]])
-
-    def test_yes_with_a_time_schedules_it(self):
-        i = self.draft("Later")
-        at = int(time.time()) + 3600
-        th, box, x = self.ask(i, when=at)
-        self.assertEqual(x["when"], at)
-        self.b.api_cli_answer({"n": x["n"], "ok": True})
-        th.join(5)
-        self.assertNotIn("exit", box)
-        self.assertEqual([(s["id"], s["at"]) for s in self.b.sched_list()], [(i, at)])
 
 
 class Page(unittest.TestCase):
@@ -280,19 +157,20 @@ class Page(unittest.TestCase):
             src = f.read()
         block = src[src.index("const MORE7B"):src.index("Object.entries(MORE7B)")]
         keys = ("cli_installed", "cli_not_installed", "cli_access", "cli_read", "cli_read_sub", "cli_write",
-                "cli_write_sub", "cli_send", "cli_send_sub", "cli_send_ask", "cli_send_on", "cli_ask_send",
-                "cli_ask_schedule", "cli_ask_sub")
+                "cli_write_sub", "cli_send", "cli_send_sub")
         for k in keys:
             self.assertEqual(len(re.findall(r"\b%s:" % k, block)), 8, k)
 
-    def test_the_page_uses_switches_and_asks(self):
+    def test_the_page_uses_switches_without_ask_popup(self):
         with open(os.path.join(HERE, "app", "app.js"), encoding="utf-8") as f:
             js = f.read()
         self.assertIn('role: "switch"', js)
-        self.assertIn('api("cli_answer"', js)
+        self.assertNotIn('api("cli_answer"', js)
+        self.assertNotIn("cli_send_ask", js)
         with open(os.path.join(HERE, "app", "style.css"), encoding="utf-8") as f:
             css = f.read()
         self.assertIn('.switch[aria-checked="true"] { background: var(--accent); }', css)
+        self.assertNotIn(".ask-mail", css)
 
 
 if __name__ == "__main__":

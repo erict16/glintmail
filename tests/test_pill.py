@@ -36,7 +36,7 @@ class Pill(unittest.TestCase):
 
     def test_draft_from_the_command_line(self):
         s = fn("async function showAsks(")
-        self.assertIn('toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), icon: "square-pen"', s)
+        self.assertIn('toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), bar: 12000', s)
         self.assertIn('/[\\s:：]+$/u', fn("function headOf("))
         # every language's words come before the subject, so the head is never empty
         for m in re.finditer(r'draft_ready: "([^"]*)"', read("app", "i18n.js")):
@@ -112,6 +112,16 @@ await new Promise((ok) => {
   const c = clock(node(), 400, () => { out.again = Math.round(performance.now() - t2); ok(); });
   setTimeout(() => c.again(400), 300);
 });
+// a ring on the pill shows the clock's time: it stops with it and goes on from where it stood
+const ring = { effect: { getTiming: () => ({ duration: 2000 }) }, currentTime: 0, state: "",
+  pause() { this.state = "paused"; }, play() { this.state = "running"; } };
+await new Promise((ok) => {
+  const n = node();
+  clock(n, 2000, ok, ring);
+  out.ringStart = ring.state;
+  setTimeout(() => { n.fire("pointerenter"); out.ringHeld = [ring.state, Math.round(ring.currentTime)]; }, 300);
+  setTimeout(() => { n.fire("pointerleave"); out.ringFreed = [ring.state, Math.round(ring.currentTime)]; }, 800);
+});
 console.log(JSON.stringify(out));
 """
 
@@ -127,6 +137,10 @@ class Clock(unittest.TestCase):
         self.assertTrue(250 <= out["plain"] <= 600, out)
         self.assertTrue(700 + 1400 <= out["held"] <= 700 + 1900, out)     # held, then 1.5 s after the pointer left
         self.assertTrue(650 <= out["again"] <= 1000, out)                  # 300 ms, then a fresh 400 ms
+        self.assertEqual(out["ringStart"], "running", out)
+        self.assertEqual(out["ringHeld"][0], "paused", out)
+        self.assertTrue(250 <= out["ringHeld"][1] <= 450, out)              # it stopped where the clock stopped
+        self.assertEqual(out["ringFreed"], ["running", out["ringHeld"][1]], out)   # and goes on from there
 
 
 class GreyStar(unittest.TestCase):

@@ -148,12 +148,3 @@ Glintmail 就是改了名的 Ragdoll Mail，什么都不用搬：
 遇到问题或想贡献代码/翻译，欢迎 [提交 Issue](https://github.com/erict16/glintmail/issues) 或查看 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 MIT 开源许可。界面图标来自 [Lucide](https://lucide.dev)（ISC）；文件类型图标来自 [Material Design Icons](https://pictogrammers.com/library/mdi/)（Apache-2.0）。
-
-## Star 趋势
-
-<a href="https://star-history.com/#erict16/glintmail&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=erict16/glintmail&type=Date&theme=dark">
-    <img alt="Glintmail 的 star 趋势" src="https://api.star-history.com/svg?repos=erict16/glintmail&type=Date">
-  </picture>
-</a>

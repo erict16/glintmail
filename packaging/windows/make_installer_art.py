@@ -24,9 +24,9 @@ SS = 4                          # drawn this many times larger, then made smalle
 # app/style.css, :root and the dark theme
 THEMES = {
     "light": {"bg": "#ffffff", "card": "#f9f9f8", "line": "#ececeb", "line2": "#e2e2e0", "text": "#1d1d1f",
-              "text3": "#a1a1a6", "accent": "#2d55e5", "on": "#ffffff"},
+              "text3": "#a1a1a6", "accent": "#1e5aa8", "on": "#ffffff"},
     "dark": {"bg": "#191919", "card": "#222222", "line": "#2a2a2a", "line2": "#333333", "text": "#ececec",
-             "text3": "#6f6f6f", "accent": "#4f78ff", "on": "#ffffff"},
+             "text3": "#6f6f6f", "accent": "#467ec9", "on": "#ffffff"},
 }
 WORDS = {"en": {"install": "Install", "finish": "Done", "cancel": "Cancel"},
          "zh": {"install": "安装", "finish": "完成", "cancel": "取消"}}

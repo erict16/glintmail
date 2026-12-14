@@ -1,67 +1,47 @@
 {
-  "version": "0.17.0",
+  "version": "0.17.3",
   "sections": [
     {
       "items": [
         {
-          "en": "Settings › Command line: switches for what the glintmail command may do, Read mail, Change mail and Send mail. Send mail is off until you turn it on; with Ask me each time, the app shows each mail an agent wants to send and sends it only when you say yes.",
-          "zh-Hans": "设置 › 命令行：新增开关，决定 glintmail 命令能做什么：读取邮件、修改邮件、发送邮件。发送邮件默认关闭，要你自己打开；选“每次都问我”时，AI 想发的每封邮件都会先在应用里给你看，你点同意才发。",
-          "zh-Hant": "設定 › 命令列：新增開關，決定 glintmail 命令能做什麼：讀取郵件、修改郵件、傳送郵件。傳送郵件預設關閉，要你自己打開；選「每次都問我」時，AI 想寄的每封郵件都會先在應用程式裡給你看，你按同意才寄出。",
-          "ja": "設定 › コマンドライン：glintmail コマンドにできることを決めるスイッチ（メールを読む、メールを変更、メールを送信）。メールを送信は自分でオンにするまでオフです。「毎回確認する」なら、エージェントが送ろうとするメールを毎回アプリが表示し、許可したときだけ送ります。",
-          "ko": "설정 › 명령줄: glintmail 명령이 할 수 있는 일을 정하는 스위치(메일 읽기, 메일 변경, 메일 보내기)가 생겼습니다. 메일 보내기는 직접 켜기 전까지 꺼져 있습니다. '매번 묻기'를 고르면 에이전트가 보내려는 메일을 앱이 매번 보여 주고, 허락할 때만 보냅니다.",
-          "es": "Ajustes › Línea de comandos: interruptores para lo que puede hacer el comando glintmail: Leer correo, Cambiar correo y Enviar correo. Enviar correo está apagado hasta que lo enciendas; con Preguntarme cada vez, la app muestra cada correo que un agente quiere enviar y solo lo envía si dices que sí.",
-          "fr": "Réglages › Ligne de commande : des interrupteurs pour ce que la commande glintmail peut faire : Lire les e-mails, Modifier les e-mails et Envoyer des e-mails. L’envoi reste coupé tant que vous ne l’activez pas ; avec Me demander à chaque fois, l’app montre chaque mail qu’un agent veut envoyer et ne l’envoie que si vous dites oui.",
-          "de": "Einstellungen › Befehlszeile: Schalter dafür, was der Befehl glintmail darf: Mails lesen, Mails ändern und Mails senden. Mails senden ist aus, bis Sie es einschalten; mit Jedes Mal fragen zeigt die App jede Mail, die ein Agent senden will, und sendet sie nur nach Ihrem Ja."
+          "en": "A calmer denim blue is the new default accent colour, and every accent colour has been retuned to sit evenly in light and dark mode.",
+          "zh-Hans": "默认强调色换成更沉稳的牛仔蓝，所有强调色也重新调过，在浅色和深色模式下都更协调。",
+          "zh-Hant": "預設強調色換成更沉穩的丹寧藍，所有強調色也重新調整過，在淺色和深色模式下都更協調。",
+          "ja": "既定のアクセントカラーを落ち着いたデニムブルーにし、すべてのアクセントカラーをライト・ダークの両モードでなじむよう調整しました。",
+          "ko": "기본 강조 색상이 차분한 데님 블루로 바뀌었고, 모든 강조 색상을 라이트·다크 모드에서 고르게 보이도록 다시 다듬었습니다.",
+          "es": "El color de acento predeterminado es ahora un azul vaquero más sereno, y todos los colores de acento se han reajustado para verse equilibrados en modo claro y oscuro.",
+          "fr": "La couleur d’accent par défaut devient un bleu denim plus calme, et toutes les couleurs d’accent ont été retouchées pour bien s’accorder en mode clair et sombre.",
+          "de": "Die Standard-Akzentfarbe ist jetzt ein ruhigeres Denimblau, und alle Akzentfarben wurden für den hellen und dunklen Modus neu abgestimmt."
         },
         {
-          "en": "After this update, an agent that sends with glintmail is refused until you turn on Send mail.",
-          "zh-Hans": "更新之后，用 glintmail 发邮件的 AI 会被拒绝，直到你打开“发送邮件”。",
-          "zh-Hant": "更新之後，用 glintmail 寄信的 AI 會被拒絕，直到你打開「傳送郵件」。",
-          "ja": "このアップデートの後は、「メールを送信」をオンにするまで、glintmail で送ろうとするエージェントは断られます。",
-          "ko": "이번 업데이트 뒤에는 '메일 보내기'를 켜기 전까지 glintmail로 메일을 보내려는 에이전트가 거부됩니다.",
-          "es": "Tras esta actualización, un agente que envíe con glintmail será rechazado hasta que enciendas Enviar correo.",
-          "fr": "Après cette mise à jour, un agent qui envoie avec glintmail est refusé tant que vous n’activez pas Envoyer des e-mails.",
-          "de": "Nach diesem Update wird ein Agent, der mit glintmail sendet, abgewiesen, bis Sie Mails senden einschalten."
+          "en": "Settings › Appearance: the cat app icons now have short names.",
+          "zh-Hans": "设置 › 外观：猫咪应用图标的名字改短了。",
+          "zh-Hant": "設定 › 外觀：貓咪應用程式圖示的名稱改短了。",
+          "ja": "設定 › 外観：猫のアプリアイコンの名前を短くしました。",
+          "ko": "설정 › 모양: 고양이 앱 아이콘 이름이 짧아졌습니다.",
+          "es": "Ajustes › Apariencia: los iconos de gato de la app tienen ahora nombres cortos.",
+          "fr": "Réglages › Apparence : les icônes de chat de l’app ont désormais des noms courts.",
+          "de": "Einstellungen › Darstellung: Die Katzen-App-Symbole haben jetzt kurze Namen."
         },
         {
-          "en": "The small notices at the foot of the window have a new look: a dark capsule with an icon, the words, then the subject. Sending turns into Sent in the same place. New mail no longer pops up inside the app.",
-          "zh-Hans": "窗口底部的小提示换了新样子：深色胶囊，图标、文字，后面跟着主题。“正在发送”会在原处变成“已发送”。新邮件不再在应用里弹出提示。",
-          "zh-Hant": "視窗底部的小提示換了新樣子：深色膠囊，圖示、文字，後面跟著主旨。「正在寄出」會在原處變成「已寄出」。新郵件不再在應用程式裡跳出提示。",
-          "ja": "ウインドウ下部の小さな通知が新しくなりました。暗いカプセルにアイコン、文、そのあとに件名。「送信中」は同じ場所で「送信しました」に変わります。新着メールはアプリ内でポップアップしなくなりました。",
-          "ko": "창 아래쪽의 작은 알림이 새로워졌습니다. 어두운 캡슐에 아이콘, 문구, 그 뒤에 제목이 나옵니다. '보내는 중'은 같은 자리에서 '보냈습니다'로 바뀝니다. 새 메일은 더 이상 앱 안에서 뜨지 않습니다.",
-          "es": "Los avisos pequeños al pie de la ventana tienen otro aspecto: una cápsula oscura con un icono, el texto y luego el asunto. Enviando pasa a Enviado en el mismo sitio. El correo nuevo ya no aparece como aviso dentro de la app.",
-          "fr": "Les petites notifications en bas de la fenêtre changent d’allure : une capsule sombre avec une icône, le texte, puis l’objet. Envoi en cours devient Envoyé au même endroit. Un nouveau mail ne s’affiche plus en surimpression dans l’app.",
-          "de": "Die kleinen Hinweise am unteren Fensterrand sehen neu aus: eine dunkle Kapsel mit Symbol, Text und danach dem Betreff. Wird gesendet wird an derselben Stelle zu Gesendet. Neue Mail erscheint nicht mehr als Hinweis in der App."
+          "en": "When the command line makes a draft, its notice counts down 12 seconds with a ring. The ring stops while the pointer is on it or Glintmail is behind another window.",
+          "zh-Hans": "命令行写好草稿后，提示会用一个圆环倒数 12 秒。鼠标停在上面或 Glintmail 在别的窗口后面时，圆环会停住。",
+          "zh-Hant": "命令列寫好草稿後，提示會用一個圓環倒數 12 秒。滑鼠停在上面或 Glintmail 在其他視窗後面時，圓環會停住。",
+          "ja": "コマンドラインで下書きができると、お知らせが 12 秒をリングでカウントダウンします。ポインタを重ねている間や Glintmail がほかのウインドウの後ろにある間は、リングも止まります。",
+          "ko": "명령줄에서 임시 보관 메일을 만들면 알림이 링으로 12초를 셉니다. 포인터를 올려 두거나 Glintmail이 다른 창 뒤에 있으면 링도 멈춥니다.",
+          "es": "Cuando la línea de comandos crea un borrador, su aviso cuenta 12 segundos con un anillo. El anillo se detiene mientras el puntero está encima o Glintmail queda detrás de otra ventana.",
+          "fr": "Quand la ligne de commande crée un brouillon, sa notification décompte 12 secondes avec un anneau. L’anneau s’arrête tant que le pointeur est dessus ou que Glintmail est derrière une autre fenêtre.",
+          "de": "Wenn die Befehlszeile einen Entwurf erstellt, zählt der Hinweis 12 Sekunden mit einem Ring herunter. Der Ring hält an, solange der Zeiger darauf liegt oder Glintmail hinter einem anderen Fenster ist."
         },
         {
-          "en": "With no mail open, one button opens the first unread mail.",
-          "zh-Hans": "没打开邮件时，有一个按钮可以直接打开第一封未读邮件。",
-          "zh-Hant": "沒打開郵件時，有一個按鈕可以直接打開第一封未讀郵件。",
-          "ja": "メールを開いていないときは、ボタンひとつで最初の未読メールを開けます。",
-          "ko": "열린 메일이 없을 때 버튼 하나로 첫 번째 안 읽은 메일을 엽니다.",
-          "es": "Sin ningún correo abierto, un botón abre el primer correo sin leer.",
-          "fr": "Quand aucun mail n’est ouvert, un bouton ouvre le premier mail non lu.",
-          "de": "Ist keine Mail geöffnet, öffnet eine Taste die erste ungelesene Mail."
-        },
-        {
-          "en": "Settings › Appearance › App icon: the icon you pick stays after the app quits, in the Dock and Finder on a Mac and on the taskbar and Start menu on Windows.",
-          "zh-Hans": "设置 › 外观 › 应用图标：选好的图标在退出应用后也会保留，Mac 上的程序坞和访达、Windows 上的任务栏和开始菜单都一样。",
-          "zh-Hant": "設定 › 外觀 › 應用程式圖示：選好的圖示在結束應用程式後也會保留，Mac 上的 Dock 和 Finder、Windows 上的工作列和開始功能表都一樣。",
-          "ja": "設定 › 外観 › アプリのアイコン：選んだアイコンがアプリを終了したあとも残ります。Mac では Dock と Finder、Windows ではタスクバーとスタートメニューで。",
-          "ko": "설정 › 화면 스타일 › 앱 아이콘: 고른 아이콘이 앱을 종료한 뒤에도 남습니다. Mac에서는 Dock과 Finder, Windows에서는 작업 표시줄과 시작 메뉴에서.",
-          "es": "Ajustes › Apariencia › Icono de la app: el icono que elijas se queda al cerrar la app, en el Dock y el Finder del Mac y en la barra de tareas y el menú Inicio de Windows.",
-          "fr": "Réglages › Apparence › Icône de l’app : l’icône choisie reste après avoir quitté l’app, dans le Dock et le Finder sur Mac, dans la barre des tâches et le menu Démarrer sous Windows.",
-          "de": "Einstellungen › Erscheinungsbild › App-Symbol: Das gewählte Symbol bleibt nach dem Beenden der App, im Dock und Finder am Mac und in Taskleiste und Startmenü unter Windows."
-        },
-        {
-          "en": "Windows: scrollbars stay shown, so a long mail is seen to go on.",
-          "zh-Hans": "Windows：滚动条一直显示，一眼就能看出长邮件还没完。",
-          "zh-Hant": "Windows：捲軸一直顯示，一眼就能看出長郵件還沒完。",
-          "ja": "Windows：スクロールバーが常に表示され、長いメールに続きがあることがわかります。",
-          "ko": "Windows: 스크롤 막대가 늘 보여서 긴 메일이 이어진다는 것을 알 수 있습니다.",
-          "es": "Windows: las barras de desplazamiento siguen visibles, así se ve que un correo largo continúa.",
-          "fr": "Windows : les barres de défilement restent affichées, on voit qu’un long mail continue.",
-          "de": "Windows: Bildlaufleisten bleiben sichtbar, so sieht man, dass eine lange Mail weitergeht."
+          "en": "Small touches: “You’re up to date” shows the version number in grey beside it, the dot on the unread button lines up with its words, and the Windows installer uses the new blue.",
+          "zh-Hans": "小改进：“已是最新版本”旁边用灰字显示版本号；未读按钮上的圆点和文字对齐了；Windows 安装程序也换成了新的蓝色。",
+          "zh-Hant": "小改進：「已是最新版本」旁邊以灰字顯示版本號；未讀按鈕上的圓點和文字對齊了；Windows 安裝程式也換成了新的藍色。",
+          "ja": "細かな改善：「最新バージョンです」の横にバージョン番号をグレーで表示し、未読ボタンの点を文字にそろえ、Windows のインストーラも新しいブルーになりました。",
+          "ko": "작은 개선: ‘최신 버전입니다’ 옆에 버전 번호가 회색으로 표시되고, 읽지 않음 버튼의 점이 글자와 맞춰졌으며, Windows 설치 프로그램도 새 파란색을 씁니다.",
+          "es": "Pequeños detalles: «Tienes la última versión» muestra el número de versión en gris a su lado, el punto del botón de no leídos se alinea con el texto y el instalador de Windows usa el nuevo azul.",
+          "fr": "Petites retouches : « Vous avez la dernière version » affiche le numéro de version en gris à côté, le point du bouton des non lus s’aligne sur le texte, et l’installateur Windows adopte le nouveau bleu.",
+          "de": "Kleinigkeiten: „Sie haben die neueste Version“ zeigt die Versionsnummer grau daneben, der Punkt auf der Schaltfläche für Ungelesenes steht mittig zum Text, und das Windows-Installationsprogramm nutzt das neue Blau."
         }
       ]
     }

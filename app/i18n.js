@@ -424,7 +424,7 @@ const MORE = {
     bold: "Bold", italic: "Italic", underline: "Underline", strike: "Strikethrough", bullets: "Bulleted list",
     numbers: "Numbered list", quote_block: "Quote", link: "Link", link_url: "Link address", clear_fmt: "Clear formatting",
     composing: "Composing", default_font: "Default font", default_size: "Default size", text_size: "Text size",
-    n_selected: "%s selected", select_all: "Select all", shortcuts: "Keyboard shortcuts", next_mail: "Next mail",
+    n_selected: "%s selected", select_all: "Select all", shortcuts: "Shortcuts", next_mail: "Next mail",
     close_clear: "Close or clear", 
     actual_size: "Default text size", save_draft: "Save draft", add_select: "Add to selection",
     range_select: "Select a range", mailbox: "Mailbox", writing: "Writing", reading: "Reading",
@@ -611,16 +611,16 @@ const MORE7 = {
 };
 for (const [k, v] of Object.entries(MORE7)) Object.assign(LANGS[k], v);
 
-// Settings > Command line: what the command may do, and its question before a send
+// Settings > Command line: what the command may do
 const MORE7B = {
-  "en": { cli_installed: "Installed", cli_not_installed: "Not installed", cli_access: "Access", cli_read: "Read mail", cli_read_sub: "Search and read mail, attachments and contacts.", cli_write: "Change mail", cli_write_sub: "Write drafts, mark, move, archive and delete mail.", cli_send: "Send mail", cli_send_sub: "Send drafts, or schedule them to go out later.", cli_send_ask: "Ask me each time", cli_send_on: "Don't ask", cli_ask_send: "Send this mail?", cli_ask_schedule: "Schedule this mail?", cli_ask_sub: "An agent asked to send it through the glintmail command." },
-  "zh-Hans": { cli_installed: "已安装", cli_not_installed: "未安装", cli_access: "权限", cli_read: "读取邮件", cli_read_sub: "搜索和阅读邮件、附件和联系人。", cli_write: "修改邮件", cli_write_sub: "写草稿，标记、移动、归档和删除邮件。", cli_send: "发送邮件", cli_send_sub: "发送草稿，或定时发送。", cli_send_ask: "每次都问我", cli_send_on: "不用问", cli_ask_send: "发送这封邮件？", cli_ask_schedule: "定时发送这封邮件？", cli_ask_sub: "有个 AI 助手想通过 glintmail 命令发送它。" },
-  "zh-Hant": { cli_installed: "已安裝", cli_not_installed: "未安裝", cli_access: "權限", cli_read: "讀取郵件", cli_read_sub: "搜尋和閱讀郵件、附件和聯絡人。", cli_write: "修改郵件", cli_write_sub: "寫草稿，標記、移動、封存和刪除郵件。", cli_send: "傳送郵件", cli_send_sub: "傳送草稿，或排程傳送。", cli_send_ask: "每次都問我", cli_send_on: "不用問", cli_ask_send: "傳送這封郵件？", cli_ask_schedule: "排程傳送這封郵件？", cli_ask_sub: "有個 AI 助理想透過 glintmail 命令傳送它。" },
-  "ja": { cli_installed: "インストール済み", cli_not_installed: "未インストール", cli_access: "アクセス", cli_read: "メールを読む", cli_read_sub: "メール、添付ファイル、連絡先を検索して読みます。", cli_write: "メールを変更", cli_write_sub: "下書きの作成、マーク、移動、アーカイブ、削除。", cli_send: "メールを送信", cli_send_sub: "下書きを送信、または予約送信します。", cli_send_ask: "毎回確認する", cli_send_on: "確認しない", cli_ask_send: "このメールを送信しますか？", cli_ask_schedule: "このメールを予約送信しますか？", cli_ask_sub: "AI エージェントが glintmail コマンドで送信しようとしています。" },
-  "ko": { cli_installed: "설치됨", cli_not_installed: "설치 안 됨", cli_access: "접근 권한", cli_read: "메일 읽기", cli_read_sub: "메일, 첨부 파일, 연락처를 검색하고 읽습니다.", cli_write: "메일 변경", cli_write_sub: "초안 작성, 표시, 이동, 보관, 삭제.", cli_send: "메일 보내기", cli_send_sub: "초안을 보내거나 예약 전송합니다.", cli_send_ask: "매번 묻기", cli_send_on: "묻지 않기", cli_ask_send: "이 메일을 보낼까요?", cli_ask_schedule: "이 메일을 예약할까요?", cli_ask_sub: "AI 에이전트가 glintmail 명령으로 보내려고 합니다." },
-  "es": { cli_installed: "Instalado", cli_not_installed: "No instalado", cli_access: "Acceso", cli_read: "Leer correo", cli_read_sub: "Buscar y leer correo, adjuntos y contactos.", cli_write: "Cambiar correo", cli_write_sub: "Escribir borradores, marcar, mover, archivar y eliminar.", cli_send: "Enviar correo", cli_send_sub: "Enviar borradores o programarlos para más tarde.", cli_send_ask: "Preguntarme cada vez", cli_send_on: "Sin preguntar", cli_ask_send: "¿Enviar este correo?", cli_ask_schedule: "¿Programar este correo?", cli_ask_sub: "Un agente quiere enviarlo con el comando glintmail." },
-  "fr": { cli_installed: "Installée", cli_not_installed: "Non installée", cli_access: "Accès", cli_read: "Lire les e-mails", cli_read_sub: "Rechercher et lire les e-mails, pièces jointes et contacts.", cli_write: "Modifier les e-mails", cli_write_sub: "Rédiger des brouillons, marquer, déplacer, archiver et supprimer.", cli_send: "Envoyer des e-mails", cli_send_sub: "Envoyer des brouillons, ou les programmer.", cli_send_ask: "Me demander à chaque fois", cli_send_on: "Sans demander", cli_ask_send: "Envoyer cet e-mail ?", cli_ask_schedule: "Programmer cet e-mail ?", cli_ask_sub: "Un agent veut l'envoyer avec la commande glintmail." },
-  "de": { cli_installed: "Installiert", cli_not_installed: "Nicht installiert", cli_access: "Zugriff", cli_read: "Mails lesen", cli_read_sub: "Mails, Anhänge und Kontakte suchen und lesen.", cli_write: "Mails ändern", cli_write_sub: "Entwürfe schreiben, markieren, verschieben, archivieren und löschen.", cli_send: "Mails senden", cli_send_sub: "Entwürfe senden oder für später planen.", cli_send_ask: "Jedes Mal fragen", cli_send_on: "Ohne Nachfrage", cli_ask_send: "Diese Mail senden?", cli_ask_schedule: "Diese Mail planen?", cli_ask_sub: "Ein Agent möchte sie mit dem Befehl glintmail senden." },
+  "en": { cli_installed: "Installed", cli_not_installed: "Not installed", cli_access: "Access", cli_read: "Read mail", cli_read_sub: "Search and read mail, attachments and contacts.", cli_write: "Change mail", cli_write_sub: "Write drafts, mark, move, archive and delete mail.", cli_send: "Send mail", cli_send_sub: "Send drafts, or schedule them to go out later." },
+  "zh-Hans": { cli_installed: "已安装", cli_not_installed: "未安装", cli_access: "权限", cli_read: "读取邮件", cli_read_sub: "搜索和阅读邮件、附件和联系人。", cli_write: "修改邮件", cli_write_sub: "写草稿，标记、移动、归档和删除邮件。", cli_send: "发送邮件", cli_send_sub: "发送草稿，或定时发送。" },
+  "zh-Hant": { cli_installed: "已安裝", cli_not_installed: "未安裝", cli_access: "權限", cli_read: "讀取郵件", cli_read_sub: "搜尋和閱讀郵件、附件和聯絡人。", cli_write: "修改郵件", cli_write_sub: "寫草稿，標記、移動、封存和刪除郵件。", cli_send: "傳送郵件", cli_send_sub: "傳送草稿，或排程傳送。" },
+  "ja": { cli_installed: "インストール済み", cli_not_installed: "未インストール", cli_access: "アクセス", cli_read: "メールを読む", cli_read_sub: "メール、添付ファイル、連絡先を検索して読みます。", cli_write: "メールを変更", cli_write_sub: "下書きの作成、マーク、移動、アーカイブ、削除。", cli_send: "メールを送信", cli_send_sub: "下書きを送信、または予約送信します。" },
+  "ko": { cli_installed: "설치됨", cli_not_installed: "설치 안 됨", cli_access: "접근 권한", cli_read: "메일 읽기", cli_read_sub: "메일, 첨부 파일, 연락처를 검색하고 읽습니다.", cli_write: "메일 변경", cli_write_sub: "초안 작성, 표시, 이동, 보관, 삭제.", cli_send: "메일 보내기", cli_send_sub: "초안을 보내거나 예약 전송합니다." },
+  "es": { cli_installed: "Instalado", cli_not_installed: "No instalado", cli_access: "Acceso", cli_read: "Leer correo", cli_read_sub: "Buscar y leer correo, adjuntos y contactos.", cli_write: "Cambiar correo", cli_write_sub: "Escribir borradores, marcar, mover, archivar y eliminar.", cli_send: "Enviar correo", cli_send_sub: "Enviar borradores o programarlos para más tarde." },
+  "fr": { cli_installed: "Installée", cli_not_installed: "Non installée", cli_access: "Accès", cli_read: "Lire les e-mails", cli_read_sub: "Rechercher et lire les e-mails, pièces jointes et contacts.", cli_write: "Modifier les e-mails", cli_write_sub: "Rédiger des brouillons, marquer, déplacer, archiver et supprimer.", cli_send: "Envoyer des e-mails", cli_send_sub: "Envoyer des brouillons, ou les programmer." },
+  "de": { cli_installed: "Installiert", cli_not_installed: "Nicht installiert", cli_access: "Zugriff", cli_read: "Mails lesen", cli_read_sub: "Mails, Anhänge und Kontakte suchen und lesen.", cli_write: "Mails ändern", cli_write_sub: "Entwürfe schreiben, markieren, verschieben, archivieren und löschen.", cli_send: "Mails senden", cli_send_sub: "Entwürfe senden oder für später planen." },
 };
 for (const [k, v] of Object.entries(MORE7B)) Object.assign(LANGS[k], v);
 
@@ -1259,14 +1259,14 @@ for (const [k, v] of Object.entries(MORE_F_INVITES)) Object.assign(LANGS[k], v);
 
 
 const MORE_G_UPDATE = {
-  "en": { upd_check: "Check for updates", upd_checking: "Checking for updates…", upd_latest: "You're up to date (%s).", upd_get: "Get it", run_cmd: "Run in a terminal: %s", err_upd: "Can't check for updates right now. Try again later." },
-  "zh-Hans": { upd_check: "检查更新", upd_checking: "正在检查更新…", upd_latest: "已是最新版本（%s）。", upd_get: "获取", run_cmd: "在终端运行：%s", err_upd: "暂时无法检查更新，请稍后再试。" },
-  "zh-Hant": { upd_check: "檢查更新", upd_checking: "正在檢查更新…", upd_latest: "已是最新版本（%s）。", upd_get: "取得", run_cmd: "在終端機執行：%s", err_upd: "暫時無法檢查更新，請稍後再試。" },
-  "ja": { upd_check: "アップデートを確認", upd_checking: "アップデートを確認中…", upd_latest: "最新バージョンです（%s）。", upd_get: "入手", run_cmd: "ターミナルで実行: %s", err_upd: "今はアップデートを確認できません。後でもう一度お試しください。" },
-  "ko": { upd_check: "업데이트 확인", upd_checking: "업데이트 확인 중…", upd_latest: "최신 버전입니다(%s).", upd_get: "받기", run_cmd: "터미널에서 실행: %s", err_upd: "지금은 업데이트를 확인할 수 없습니다. 나중에 다시 시도하세요." },
-  "es": { upd_check: "Buscar actualizaciones", upd_checking: "Buscando actualizaciones…", upd_latest: "Tienes la última versión (%s).", upd_get: "Obtener", run_cmd: "Ejecuta en una terminal: %s", err_upd: "No se pueden buscar actualizaciones ahora. Inténtalo más tarde." },
-  "fr": { upd_check: "Rechercher des mises à jour", upd_checking: "Recherche de mises à jour…", upd_latest: "Vous avez la dernière version (%s).", upd_get: "Obtenir", run_cmd: "Dans un terminal, lancez : %s", err_upd: "Impossible de rechercher des mises à jour pour le moment. Réessayez plus tard." },
-  "de": { upd_check: "Nach Updates suchen", upd_checking: "Suche nach Updates…", upd_latest: "Sie haben die neueste Version (%s).", upd_get: "Holen", run_cmd: "Im Terminal ausführen: %s", err_upd: "Updates können gerade nicht gesucht werden. Versuchen Sie es später erneut." },
+  "en": { upd_check: "Check for updates", upd_checking: "Checking for updates…", upd_latest: "You're up to date", upd_get: "Get it", run_cmd: "Run in a terminal: %s", err_upd: "Can't check for updates right now. Try again later." },
+  "zh-Hans": { upd_check: "检查更新", upd_checking: "正在检查更新…", upd_latest: "已是最新版本", upd_get: "获取", run_cmd: "在终端运行：%s", err_upd: "暂时无法检查更新，请稍后再试。" },
+  "zh-Hant": { upd_check: "檢查更新", upd_checking: "正在檢查更新…", upd_latest: "已是最新版本", upd_get: "取得", run_cmd: "在終端機執行：%s", err_upd: "暫時無法檢查更新，請稍後再試。" },
+  "ja": { upd_check: "アップデートを確認", upd_checking: "アップデートを確認中…", upd_latest: "最新バージョンです", upd_get: "入手", run_cmd: "ターミナルで実行: %s", err_upd: "今はアップデートを確認できません。後でもう一度お試しください。" },
+  "ko": { upd_check: "업데이트 확인", upd_checking: "업데이트 확인 중…", upd_latest: "최신 버전입니다", upd_get: "받기", run_cmd: "터미널에서 실행: %s", err_upd: "지금은 업데이트를 확인할 수 없습니다. 나중에 다시 시도하세요." },
+  "es": { upd_check: "Buscar actualizaciones", upd_checking: "Buscando actualizaciones…", upd_latest: "Tienes la última versión", upd_get: "Obtener", run_cmd: "Ejecuta en una terminal: %s", err_upd: "No se pueden buscar actualizaciones ahora. Inténtalo más tarde." },
+  "fr": { upd_check: "Rechercher des mises à jour", upd_checking: "Recherche de mises à jour…", upd_latest: "Vous avez la dernière version", upd_get: "Obtenir", run_cmd: "Dans un terminal, lancez : %s", err_upd: "Impossible de rechercher des mises à jour pour le moment. Réessayez plus tard." },
+  "de": { upd_check: "Nach Updates suchen", upd_checking: "Suche nach Updates…", upd_latest: "Sie haben die neueste Version", upd_get: "Holen", run_cmd: "Im Terminal ausführen: %s", err_upd: "Updates können gerade nicht gesucht werden. Versuchen Sie es später erneut." },
 };
 for (const [k, v] of Object.entries(MORE_G_UPDATE)) Object.assign(LANGS[k], v);
 
@@ -1297,14 +1297,14 @@ const MORE_H_FILTER = {
 for (const [k, v] of Object.entries(MORE_H_FILTER)) Object.assign(LANGS[k], v);
 // the new-mail sound (Settings, Notifications)
 const MORE_J_SOUND = {
-  "en": { sound: "Sound", snd_glintmail: "Glintmail", snd_bell: "Bell", snd_drop: "Drop", snd_kalimba: "Kalimba", snd_glass: "Glass", snd_off: "Off" },
-  "zh-Hans": { sound: "提示音", snd_glintmail: "Glintmail", snd_bell: "铃铛", snd_drop: "水滴", snd_kalimba: "拇指琴", snd_glass: "玻璃", snd_off: "关闭" },
-  "zh-Hant": { sound: "提示音", snd_glintmail: "Glintmail", snd_bell: "鈴鐺", snd_drop: "水滴", snd_kalimba: "拇指琴", snd_glass: "玻璃", snd_off: "關閉" },
-  "ja": { sound: "サウンド", snd_glintmail: "Glintmail", snd_bell: "ベル", snd_drop: "しずく", snd_kalimba: "カリンバ", snd_glass: "グラス", snd_off: "オフ" },
-  "ko": { sound: "소리", snd_glintmail: "Glintmail", snd_bell: "방울", snd_drop: "물방울", snd_kalimba: "칼림바", snd_glass: "유리", snd_off: "끔" },
-  "es": { sound: "Sonido", snd_glintmail: "Glintmail", snd_bell: "Campanilla", snd_drop: "Gota", snd_kalimba: "Kalimba", snd_glass: "Cristal", snd_off: "No" },
-  "fr": { sound: "Son", snd_glintmail: "Glintmail", snd_bell: "Clochette", snd_drop: "Goutte", snd_kalimba: "Kalimba", snd_glass: "Cristal", snd_off: "Aucun" },
-  "de": { sound: "Ton", snd_glintmail: "Glintmail", snd_bell: "Glöckchen", snd_drop: "Tropfen", snd_kalimba: "Kalimba", snd_glass: "Glas", snd_off: "Aus" },
+  "en": { sound: "Sound", snd_kalimba: "Kalimba", snd_glintmail: "Glintmail", snd_bell: "Bell", snd_drop: "Drop", snd_off: "Off" },
+  "zh-Hans": { sound: "提示音", snd_kalimba: "拇指琴", snd_glintmail: "Glintmail", snd_bell: "铃铛", snd_drop: "水滴", snd_off: "关闭" },
+  "zh-Hant": { sound: "提示音", snd_kalimba: "拇指琴", snd_glintmail: "Glintmail", snd_bell: "鈴鐺", snd_drop: "水滴", snd_off: "關閉" },
+  "ja": { sound: "サウンド", snd_kalimba: "カリンバ", snd_glintmail: "Glintmail", snd_bell: "ベル", snd_drop: "しずく", snd_off: "オフ" },
+  "ko": { sound: "소리", snd_kalimba: "칼림바", snd_glintmail: "Glintmail", snd_bell: "방울", snd_drop: "물방울", snd_off: "끔" },
+  "es": { sound: "Sonido", snd_kalimba: "Kalimba", snd_glintmail: "Glintmail", snd_bell: "Campanilla", snd_drop: "Gota", snd_off: "No" },
+  "fr": { sound: "Son", snd_kalimba: "Kalimba", snd_glintmail: "Glintmail", snd_bell: "Clochette", snd_drop: "Goutte", snd_off: "Aucun" },
+  "de": { sound: "Ton", snd_kalimba: "Kalimba", snd_glintmail: "Glintmail", snd_bell: "Glöckchen", snd_drop: "Tropfen", snd_off: "Aus" },
 };
 for (const [k, v] of Object.entries(MORE_J_SOUND)) Object.assign(LANGS[k], v);
 
@@ -1393,28 +1393,28 @@ for (const [k, v] of Object.entries(MORE_J_ATTS)) Object.assign(LANGS[k], v);
 const MORE_K_ICONS = {
   "en": { app_icon: "App icon", icon_default: "Glintmail", icon_plane: "Paper plane",
     icon_ribbon: "Ribbon",
-    icon_ragdoll: "Colorpoint Ragdoll", icon_painted: "Bicolor Ragdoll", icon_ginger: "Persian" },
+    icon_ragdoll: "Siamese", icon_painted: "Ragdoll", icon_ginger: "Persian" },
   "zh-Hans": { app_icon: "应用图标", icon_default: "Glintmail", icon_plane: "纸飞机",
     icon_ribbon: "折纸",
-    icon_ragdoll: "重点色布偶", icon_painted: "双色布偶", icon_ginger: "波斯猫" },
+    icon_ragdoll: "暹罗猫", icon_painted: "布偶猫", icon_ginger: "波斯猫" },
   "zh-Hant": { app_icon: "應用程式圖示", icon_default: "Glintmail", icon_plane: "紙飛機",
     icon_ribbon: "摺紙",
-    icon_ragdoll: "重點色布偶", icon_painted: "雙色布偶", icon_ginger: "波斯貓" },
+    icon_ragdoll: "暹羅貓", icon_painted: "布偶貓", icon_ginger: "波斯貓" },
   "ja": { app_icon: "アプリのアイコン", icon_default: "Glintmail", icon_plane: "紙飛行機",
     icon_ribbon: "リボン",
-    icon_ragdoll: "ラグドール カラーポイント", icon_painted: "ラグドール バイカラー", icon_ginger: "ペルシャ" },
+    icon_ragdoll: "シャム", icon_painted: "ラグドール", icon_ginger: "ペルシャ" },
   "ko": { app_icon: "앱 아이콘", icon_default: "Glintmail", icon_plane: "종이비행기",
     icon_ribbon: "리본",
-    icon_ragdoll: "컬러포인트 랙돌", icon_painted: "바이컬러 랙돌", icon_ginger: "페르시안" },
+    icon_ragdoll: "샴", icon_painted: "랙돌", icon_ginger: "페르시안" },
   "es": { app_icon: "Icono de la app", icon_default: "Glintmail", icon_plane: "Avión de papel",
     icon_ribbon: "Cinta",
-    icon_ragdoll: "Ragdoll colorpoint", icon_painted: "Ragdoll bicolor", icon_ginger: "Persa" },
+    icon_ragdoll: "Siamés", icon_painted: "Ragdoll", icon_ginger: "Persa" },
   "fr": { app_icon: "Icône de l’app", icon_default: "Glintmail", icon_plane: "Avion en papier",
     icon_ribbon: "Ruban",
-    icon_ragdoll: "Ragdoll colourpoint", icon_painted: "Ragdoll bicolore", icon_ginger: "Persan" },
+    icon_ragdoll: "Siamois", icon_painted: "Ragdoll", icon_ginger: "Persan" },
   "de": { app_icon: "App-Symbol", icon_default: "Glintmail", icon_plane: "Papierflieger",
     icon_ribbon: "Band",
-    icon_ragdoll: "Colorpoint-Ragdoll", icon_painted: "Bicolor-Ragdoll", icon_ginger: "Perser" },
+    icon_ragdoll: "Siam", icon_painted: "Ragdoll", icon_ginger: "Perser" },
 };
 for (const [k, v] of Object.entries(MORE_K_ICONS)) Object.assign(LANGS[k], v);
 

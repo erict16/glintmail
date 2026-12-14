@@ -215,7 +215,8 @@ class EmptyPane(unittest.TestCase):
         self.assertIn('el("span", { class: "we-words" }, t("no_open"))', w)
         self.assertIn("const r = S.rows.find((x) => x.unread); if (r) selectRow(r.id);", w)
         self.assertIn("unread.hidden = !n;", w)
-        self.assertIn("if (box.isConnected) paint(); else clearInterval(welcomeTimer);", w)
+        self.assertIn("if (!init && !box.isConnected) { if (welcomePaint === paint) welcomePaint = null; return; }", w)
+        self.assertNotIn("setInterval", w)
         for k in ("logoSrc", "pointermove", "aura", "we-when", "HM"):
             self.assertNotIn(k, w)
         css = read("app", "style.css")

@@ -180,12 +180,3 @@ Yes. Clone the repo and run `python glintmail.py app --demo` to explore a local 
 Found a bug or want to add a feature or translation? [Open an issue](https://github.com/erict16/glintmail/issues) or read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 MIT License. UI icons from [Lucide](https://lucide.dev) (ISC); file-type icons from [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache-2.0).
-
-## Star history
-
-<a href="https://star-history.com/#erict16/glintmail&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=erict16/glintmail&type=Date&theme=dark">
-    <img alt="Star history of Glintmail" src="https://api.star-history.com/svg?repos=erict16/glintmail&type=Date">
-  </picture>
-</a>

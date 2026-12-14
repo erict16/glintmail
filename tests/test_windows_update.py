@@ -350,6 +350,16 @@ class Installer(unittest.TestCase):
                     for l in ("en", "zh"):
                         self.assertIn("%s_%s_%s%s.bmp" % (b, l, theme, tag), made)
 
+    def test_the_pictures_take_the_app_s_colours(self):
+        """The installer's buttons are drawn in the app's blue: a new accent in style.css reaches them too."""
+        css, art = read("app", "style.css"), read("packaging", "windows", "make_installer_art.py")
+        dark = css.index(':root[data-theme="dark"]')
+        want = {"light": css[:dark], "dark": css[dark:]}
+        for theme, part in want.items():
+            row = re.search(r'"%s": \{(.*?)\}' % theme, art, re.S).group(1)
+            for key, var in (("accent", "--accent"), ("bg", "--bg")):
+                self.assertIn('"%s": "%s"' % (key, re.search(var + r":\s*(#[0-9a-f]{6})", part).group(1)), row, (theme, key))
+
     def test_both_languages_have_every_word(self):
         iss = read("packaging", "windows", "glintmail.iss")
         en = set(re.findall(r"^en\.(\w+)=", iss, re.M))

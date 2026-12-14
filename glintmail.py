@@ -77,7 +77,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, getaddresses, make_msgid, parsedate_to_datetime
 import encodings.aliases, unicodedata
 
-__version__ = "0.17.0"
+__version__ = "0.17.3"
 FROZEN = bool(getattr(sys, "frozen", False))      # inside the built Glintmail app
 
 # Chinese mail clients label text GB2312 but use GBK characters (e.g. 喆 in 陈喆). Strict GB2312
@@ -3656,6 +3656,25 @@ def name_param(part, name):
             break
 
 
+def keep_sent(m, raw, mid=""):
+    """A mail just sent goes into the index and the mail cache at once, so Sent and its thread show it
+    as soon as 'Sent' appears instead of waiting for the next sync. Best effort: the next sync catches up."""
+    folder = CFG.folders["sent"]
+    with contextlib.suppress(Exception), contextlib.redirect_stderr(io.StringIO()):
+        c = db()
+        try:
+            sync_headers(m, c, folder)
+            if mid:
+                r = c.execute(
+                    "select uidv, uid from msgs where folder=? and (msgid=? or msgid like ?) order by uid desc limit 1",
+                    (folder, mid, "%+" + mid.lstrip("<")),
+                ).fetchone()
+                if r:
+                    cache_put(cache_path(folder, r["uidv"], r["uid"]), raw)
+        finally:
+            c.close()
+
+
 def append_draft(m, raw):
     select(m, CFG.folders["drafts"], readonly=False)
     before = set(uids_of(m))
@@ -3724,7 +3743,7 @@ def cmd_draft(a):
             die("attachment not found: %s" % f)
     if a.replace:
         drafts_only(a.replace, "--replace")      # never expunge a mail in Inbox or Sent by mistake
-    body = read_body_file(a.body) if a.body else text_to_html(a.text)
+    body = (read_body_file(a.body) if a.body != "-" else sys.stdin.read()) if a.body else text_to_html(sys.stdin.read() if a.text == "-" else a.text)
     sig = ""
     if not a.no_sig and CFG.signature:
         p = os.path.expanduser(CFG.signature)
@@ -3977,13 +3996,9 @@ def sent_copy(out, bcc):
 
 
 def cmd_send(a):
-    ask = getattr(a, "ask", False)          # Send mail is "ask": the owner says yes in the app instead
-    if not a.yes and not ask:
+    if not a.yes:
         die("send needs --yes, given only after the owner approved this exact draft")
     folder, uid = drafts_only(a.id, "send")
-    if ask:
-        print(json.dumps(ask_owner(a.id), ensure_ascii=False, indent=1))
-        return
     res = send_draft(folder, uid)
     forget_rows(db(), {folder: [uid]})
     with file_lock("sched", True):
@@ -4236,6 +4251,7 @@ def send_draft(folder, uid, wait=3):
                     saved = True        # Exmail: "Mail has saved by smtp!" = it filed its own copy
                 else:
                     cleanup.append("no copy in Sent: %s" % data)
+            keep_sent(m, keep, mid)
             delete_uid(m, folder, uid)
             mark_original(m, msg)
     except Exception as e:
@@ -4859,6 +4875,46 @@ def install_cli(home=None):
     if sys.platform == "win32":
         d = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.join(home, "AppData", "Local"),
                          "glintmail", "bin")
+        shim = os.path.join(os.path.dirname(argv[0]), "glintmail-shim.exe") if len(argv) == 1 else ""
+        if shim and os.path.isfile(shim):
+            path = os.path.join(d, "glintmail.exe")
+            target_path = os.path.join(d, "glintmail.target")
+            target_body = "# %s\n%s\n" % (OURS, argv[0])
+            out = {"path": path, "command": argv, "made": False, "kept": False, "path_added": None}
+            old_target = None
+            with contextlib.suppress(OSError):
+                with open(target_path, encoding="utf-8", errors="replace") as f:
+                    old_target = f.read()
+            if os.path.exists(path) and (old_target is None or OURS not in old_target):
+                out["kept"] = True
+            else:
+                os.makedirs(d, exist_ok=True)
+                with open(shim, "rb") as f:
+                    shim_bytes = f.read()
+                old_bytes = None
+                with contextlib.suppress(OSError):
+                    with open(path, "rb") as f:
+                        old_bytes = f.read()
+                if old_bytes != shim_bytes:
+                    tmp = "%s.%d.%d.tmp" % (path, os.getpid(), threading.get_ident())
+                    with open(tmp, "wb") as f:
+                        f.write(shim_bytes)
+                    atomic_replace(tmp, path)
+                    out["made"] = True
+                if old_target != target_body:
+                    tmp = "%s.%d.%d.tmp" % (target_path, os.getpid(), threading.get_ident())
+                    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+                        f.write(target_body)
+                    atomic_replace(tmp, target_path)
+                    out["made"] = True
+                # remove an older glintmail.cmd we wrote so PowerShell/cmd always picks glintmail.exe
+                old_cmd = os.path.join(d, "glintmail.cmd")
+                with contextlib.suppress(OSError):
+                    with open(old_cmd, encoding="utf-8", errors="replace") as f:
+                        if OURS in f.read():
+                            os.remove(old_cmd)
+            out["path_added"] = add_to_path(d, home)
+            return out
         path = os.path.join(d, "glintmail.cmd")
         body = "@echo off\r\nrem %s\r\n%s %%*\r\n" % (OURS, subprocess.list2cmdline(argv))
     else:
@@ -4939,8 +4995,7 @@ def tell_app(kind, mail_id, subject="", **more):
 # turns it on, then "ask" (the app asks the owner each time and sends it itself) or "on" (no question).
 
 ACCESS = {"read": "Read mail", "write": "Change mail", "send": "Send mail"}
-SEND_MODES = ("off", "ask", "on")
-ASK_WAIT = 300          # seconds the command waits for the owner's answer in the app
+SEND_MODES = ("off", "on")
 
 
 def access():
@@ -4956,7 +5011,7 @@ def access():
             break
     c = p.get("cli") if isinstance(p, dict) and isinstance(p.get("cli"), dict) else {}
     read = c.get("read") is not False
-    send = c.get("send") if c.get("send") in SEND_MODES else "off"
+    send = "off" if c.get("send") == "off" else "on"
     return {"read": read, "write": read and c.get("write") is not False, "send": send if read else "off"}
 
 
@@ -4982,81 +5037,6 @@ def check_access(a):
     turn = [k for k in ("read", need) if k == need or not acc["read"]]
     die("glintmail %s is not allowed. Turn on %s in Glintmail: Settings > Command line."
         % (a.cmd, " and ".join(dict.fromkeys(ACCESS[k] for k in turn))))
-
-
-def ask_dir():
-    return os.path.join(CFG.home, "asks", "answers")
-
-
-def claim(token):
-    """The owner's answer and the command giving up race for one file: True for the one that made it."""
-    os.makedirs(ask_dir(), exist_ok=True)
-    try:
-        os.close(os.open(os.path.join(ask_dir(), token + ".claim"), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-        return True
-    except FileExistsError:
-        return False
-
-
-def write_answer(token, d):
-    os.makedirs(ask_dir(), exist_ok=True)
-    path = os.path.join(ask_dir(), token + ".json")
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False)
-    os.replace(path + ".tmp", path)
-
-
-def ask_owner(mail_id, when=None, wait=None):
-    """Send mode "ask": the app shows the owner this draft and sends it (or schedules it for `when`)
-    only when they say yes. Returns what the app did; dies with the reason when it was not sent."""
-    token = secrets.token_hex(8)
-    os.makedirs(ask_dir(), exist_ok=True)
-    alive = os.path.join(ask_dir(), token + ".wait")       # touched while this command waits (the app checks)
-    open(alive, "w").close()
-    try:
-        return wait_owner(mail_id, token, alive, when, wait)
-    finally:
-        for ext in (".json", ".claim", ".wait"):
-            with contextlib.suppress(OSError):
-                os.remove(os.path.join(ask_dir(), token + ext))
-
-
-def wait_owner(mail_id, token, alive, when, wait):
-    folder, uid = parse_id(mail_id)
-    r = db().execute("select subject, to_, cc from msgs where folder=? and uid=? order by uidv desc limit 1",
-                     (folder, uid)).fetchone()
-    tell_app("send", mail_id, r["subject"] if r else "", to=r["to_"] if r else "", cc=r["cc"] if r else "",
-             when=when, token=token)
-    if not app_running():
-        try:
-            start_app()
-        except OSError as e:
-            die("not sent: %s" % e)
-    print("Waiting for the owner to say yes in Glintmail...", file=sys.stderr, flush=True)
-    path = os.path.join(ask_dir(), token + ".json")
-    deadline = time.time() + (ASK_WAIT if wait is None else wait)
-    gave_up = False
-    while True:
-        try:
-            with open(path, encoding="utf-8") as f:
-                got = json.load(f)
-            break
-        except (OSError, ValueError):
-            pass
-        if time.time() > deadline:
-            if gave_up or claim(token):
-                die("not sent: no answer in Glintmail" if not gave_up else "no word from Glintmail on %s; "
-                    "check Sent and `glintmail schedule --list` before trying again" % mail_id)
-            gave_up = True                  # the owner said yes just now: wait for the app to finish
-            deadline = time.time() + 300
-        with contextlib.suppress(OSError):
-            os.utime(alive)
-        time.sleep(0.25)
-    if not got.get("ok"):
-        die("not sent: the owner said no in Glintmail")
-    if got.get("error"):
-        die("not sent: %s" % got["error"])
-    return got.get("result") or {}
 
 
 def take_asks(max_age=600):
@@ -5189,8 +5169,7 @@ def cmd_schedule(a):
             sched_write(keep)
         print(json.dumps({"id": a.id, "scheduled": False}))
         return
-    ask = getattr(a, "ask", False)
-    if not a.yes and not ask:
+    if not a.yes:
         die("schedule needs --yes, given only after the owner approved this exact draft")
     try:
         when = parse_when(a.at)
@@ -5209,10 +5188,6 @@ def cmd_schedule(a):
             use(m, folder)
             if not fetch_one(m, uid, "(UID)"):
                 die("no draft %s (already sent or deleted?)" % a.id)
-    if ask:
-        ask_owner(a.id, at)
-        print(json.dumps({"id": a.id, "at": local_time(at), "app_running": True}, ensure_ascii=False, indent=1))
-        return
     with file_lock("sched", True):
         cur = sched_read()
         if any(isinstance(x.get("sending"), dict) and pid_running(x["sending"].get("pid"))
@@ -5517,8 +5492,7 @@ def main(argv=None):
             die("the desktop app needs the full clone (glintmail_app.py and app/ next to glintmail.py)")
         return glintmail_app.main(argv[1:])
     a = parser().parse_args(argv)
-    acc = check_access(a)
-    a.ask = access_needed(a) == "send" and acc["send"] == "ask"
+    check_access(a)
     if a.cmd == "update":
         return a.fn(a)
     if a.cmd == "bodies":
