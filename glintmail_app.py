@@ -3395,7 +3395,7 @@ class Backend:
             cur = p.get("cli") if isinstance(p.get("cli"), dict) else {}
             p["cli"] = {"read": c["read"] if isinstance(c.get("read"), bool) else cur.get("read", True),
                         "write": c["write"] if isinstance(c.get("write"), bool) else cur.get("write", True),
-                        "send": c["send"] if c.get("send") in R.SEND_MODES else cur.get("send", "off")}
+                        "send": c["send"] if c.get("send") in R.SEND_MODES else cur.get("send", "ask")}
         f = a.get("folded")
         if isinstance(f, list) and len(f) <= 500 and all(isinstance(x, str) and 0 < len(x) <= 500 for x in f):
             p["folded"] = f

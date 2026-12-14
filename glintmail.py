@@ -77,7 +77,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, getaddresses, make_msgid, parsedate_to_datetime
 import encodings.aliases, unicodedata
 
-__version__ = "0.17.0"
+__version__ = "0.17.1"
 FROZEN = bool(getattr(sys, "frozen", False))      # inside the built Glintmail app
 
 # Chinese mail clients label text GB2312 but use GBK characters (e.g. 喆 in 陈喆). Strict GB2312
@@ -4956,7 +4956,7 @@ def access():
             break
     c = p.get("cli") if isinstance(p, dict) and isinstance(p.get("cli"), dict) else {}
     read = c.get("read") is not False
-    send = c.get("send") if c.get("send") in SEND_MODES else "off"
+    send = c.get("send") if c.get("send") in SEND_MODES else "ask"
     return {"read": read, "write": read and c.get("write") is not False, "send": send if read else "off"}
 
 
