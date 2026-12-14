@@ -5076,7 +5076,7 @@ async function checkUpdates() {
   renderNav();
   for (const n of $$('.toast[data-id="upd"]', $("#toasts"))) n.replaceWith();
   if (r.update) updateSheet();
-  else toast(t("upd_latest", "v" + r.version), { id: "upd" });
+  else toast(t("upd_latest"), { sub: "v" + r.version, id: "upd" });
 }
 
 // ---------------------------------------------------------------- start
