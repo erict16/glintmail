@@ -2168,7 +2168,6 @@ class Backend:
         self.news_n = 0
         self.asks = []                          # hand-offs from glintmail (open this mail, a draft is ready)
         self.asks_n = 0
-        self.send_asks = {}                     # ask number -> the waiting command's token (Send mail: ask)
         self.news_mark = None
         self.moved_in = {}                      # message-id -> when the app itself put it in the inbox
         self.focus_at = 0                       # when the page last said its window is in front
@@ -3393,9 +3392,10 @@ class Backend:
         c = a.get("cli")
         if isinstance(c, dict):
             cur = p.get("cli") if isinstance(p.get("cli"), dict) else {}
+            cur_send = "off" if cur.get("send") == "off" else "on"
             p["cli"] = {"read": c["read"] if isinstance(c.get("read"), bool) else cur.get("read", True),
                         "write": c["write"] if isinstance(c.get("write"), bool) else cur.get("write", True),
-                        "send": c["send"] if c.get("send") in R.SEND_MODES else cur.get("send", "ask")}
+                        "send": c["send"] if c.get("send") in R.SEND_MODES else cur_send}
         f = a.get("folded")
         if isinstance(f, list) and len(f) <= 500 and all(isinstance(x, str) and 0 < len(x) <= 500 for x in f):
             p["folded"] = f
@@ -3822,6 +3822,8 @@ class Backend:
         """New mail came in: the sound picked in Settings plays, in front or not (the notices are silent),
         unless Windows is keeping its notices back."""
         name = self.prefs().get("sound", SOUND_DEFAULT)
+        if name != "off" and name not in SOUNDS:
+            name = SOUND_DEFAULT
         if name in SOUNDS and not windows_quiet():
             play_sound(name)
 
@@ -5474,67 +5476,24 @@ class Backend:
             self.asks_n += 1
             ask = {"n": self.asks_n, "kind": x.get("kind") or "open", "id": x["id"],
                    "subject": x.get("subject") or "", "at": x.get("at") or int(time.time())}
-            if ask["kind"] == "send":
-                # the command waits while the owner is asked; its token stays here, never on the page
-                if not re.fullmatch(r"[0-9a-f]{16}", str(x.get("token"))):
-                    continue
-                self.send_asks[self.asks_n] = x["token"]
-                when = x.get("when")
-                ask.update(to=str(x.get("to") or ""), cc=str(x.get("cc") or ""),
-                           when=when if type(when) is int else None, text=self.ask_text(x["id"]))
             self.asks.append(ask)
         self.asks = self.asks[-20:]
         self.look()
         self.bump()
-        if any(x.get("kind") in ("open", "send") for x in got):
+        if any(x.get("kind") == "open" for x in got):
             bring_front()
         poke_page()
-
-    def ask_text(self, i):
-        """The start of the draft's text, for the owner to read before saying yes."""
-        with contextlib.suppress(Exception):
-            folder, uid = self.parse(i)
-            with self.dblock:
-                r = self.c.execute("select body from msgs where folder=? and uid=? order by uidv desc limit 1",
-                                   (folder, uid)).fetchone()
-            text = re.sub(r"[ \t]+\n", "\n", re.sub(r"\n{3,}", "\n\n", (r[0] if r else "") or "")).strip()
-            return text[:1200]
-        return ""
-
-    def api_cli_answer(self, a):
-        """The owner's answer to a send the glintmail command asked for: yes sends it (or schedules
-        it) from here, no tells the command. Too late (the command stopped waiting): nothing goes."""
-        n = a.get("n")
-        token = self.send_asks.get(n) if type(n) is int else None
-        x = next((x for x in self.asks if x["n"] == n and x["kind"] == "send"), None)
-        if not token or not x:
-            fail("This question is gone. Nothing was sent.")
-        self.send_asks.pop(n, None)
-        self.asks = [y for y in self.asks if y["n"] != n]
-        # the command stopped (or was stopped) waiting: it would never hear what happened, so nothing goes
-        alive = os.path.join(R.ask_dir(), token + ".wait")
-        try:
-            gone = time.time() - x["at"] > R.ASK_WAIT or time.time() - os.path.getmtime(alive) > 10
-        except OSError:
-            gone = True
-        if gone or not R.claim(token):
-            fail("The agent stopped waiting. Nothing was sent.")
-        if a.get("ok") is not True:
-            R.write_answer(token, {"ok": False})
-            return {"sent": False}
-        try:
-            r = self.api_schedule({"id": x["id"], "at": x["when"]}) if x.get("when") else self.send_now({"id": x["id"]})
-        except (Exception, SystemExit) as e:     # noqa: BLE001 - the command shows the reason
-            R.write_answer(token, {"ok": True, "error": str(e) if isinstance(e, ApiError) else friendly(e)})
-            raise
-        R.write_answer(token, {"ok": True, "result": r})
-        return r
 
     # ---- the glintmail command
 
     def api_cli_state(self, a):
-        launcher = os.path.join(os.environ.get("LOCALAPPDATA", ""), "glintmail", "bin", "glintmail.cmd") \
-            if sys.platform == "win32" else os.path.expanduser("~/.local/bin/glintmail")
+        if sys.platform == "win32":
+            d = os.path.join(os.environ.get("LOCALAPPDATA", ""), "glintmail", "bin")
+            exe = os.path.join(d, "glintmail.exe")
+            cmd = os.path.join(d, "glintmail.cmd")
+            launcher = exe if os.path.exists(exe) else cmd
+        else:
+            launcher = os.path.expanduser("~/.local/bin/glintmail")
         return {"installed": os.path.exists(launcher), "launcher": launcher}
 
     def api_install_cli(self, a):
@@ -6105,16 +6064,14 @@ def mac_notice_delegate(UN):
 FELT = ((1, 1.0, 5.5), (2, 0.22, 9), (3, 0.06, 14))                        # a soft mallet on a wooden bar
 TINE = ((1, 1.0, 4.2), (2, 0.06, 8), (5.9, 0.16, 32))                      # a kalimba: its high ring dies at once
 BELL = ((1, 1.0, 9), (2.0, 0.4, 14), (2.76, 0.35, 18), (5.4, 0.18, 26))    # a small collar bell
-GLASS = ((1, 1.0, 2.6), (1.002, 0.6, 2.6), (2.32, 0.18, 5), (4.25, 0.06, 9))  # two near pitches shimmer, like glass
 DROP = ((1, 1.0, 20), (2, 0.05, 30))
 SOUNDS = {      # name: (notes, length s, attack s, peak); the order is Settings' order
+    "kalimba": (((0, 587.33, 0.8, TINE), (0.1, 739.99, 0.85, TINE), (0.2, 880.0, 1.0, TINE)), 1.1, 0.003, 0.5),
     "glintmail": (((0, 880.0, 0.8, FELT), (0.13, 1318.5, 1.0, FELT)), 1.0, 0.004, 0.5),
     "bell": (((0, 1568.0, 1.0, BELL), (0.085, 1615.0, 0.7, BELL)), 0.7, 0.0015, 0.4),
     "drop": (((0, 1250.0, 1.0, DROP, (0.45, 0.05)), (0.14, 1650.0, 0.8, DROP, (0.45, 0.05))), 0.45, 0.003, 0.5),
-    "kalimba": (((0, 587.33, 0.8, TINE), (0.1, 739.99, 0.85, TINE), (0.2, 880.0, 1.0, TINE)), 1.1, 0.003, 0.5),
-    "glass": (((0, 1318.5, 1.0, GLASS),), 1.5, 0.003, 0.38),
 }
-SOUND_DEFAULT = "glintmail"
+SOUND_DEFAULT = "kalimba"
 SOUND_RATE = 44100
 _SOUND_WAV = {}
 

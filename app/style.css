@@ -711,7 +711,6 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .perm-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .perm-name { font-weight: 500; color: var(--text); }
 .perm-sub { font-size: 12px; line-height: 1.45; color: var(--text-2); }
-.perm-way[hidden] { display: none; }
 .switch { position: relative; flex: none; width: 34px; height: 20px; padding: 0; border: 0; border-radius: 10px; cursor: pointer;
   background: color-mix(in srgb, var(--text) 16%, transparent); transition: background-color .2s var(--ease); }
 .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
@@ -720,20 +719,16 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .switch[aria-checked="true"]::after { transform: translateX(14px); }
 .switch:disabled { cursor: default; }
 .switch:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
-/* the command asks before it sends: the draft, then yes or no */
-.ask-mail { display: grid; gap: 4px; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 12.5px; }
-.ask-subj { margin-bottom: 2px; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
-.ask-line { display: flex; gap: 8px; min-width: 0; color: var(--text-2); }
-.ask-line > :last-child { color: var(--text); overflow-wrap: anywhere; }
-.ask-k { flex: none; min-width: 34px; }
-.ask-text { max-height: 180px; overflow-y: auto; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line);
-  white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; color: var(--text); }
 .sound-pick .seg button { padding: 0 10px; }      /* six choices fit the sheet in every language */
 .settings-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .settings { display: grid; grid-template-columns: 188px 1fr; flex: 1; min-height: 0; }
 .settings-nav { padding: 22px 10px 18px; border-right: 1px solid var(--line); background: var(--side); border-radius: 14px 0 0 0; display: flex; flex-direction: column; gap: 2px; }
 /* the sheet's title sits on the page title's line, and starts where the icons below it start */
 .settings-nav h3 { margin: 0 11px 6px; font-size: 14px; line-height: 22px; font-weight: 650; }
+.settings-meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-3); }
+.settings-upd { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--text-2); transition: background-color .15s, color .15s; }
+.settings-upd:hover { background: var(--hover); color: var(--text); }
+.settings-upd .i { width: 14px; height: 14px; }
 /* fields end 24px from the edge on every page, long or short: the scrollbar's 10px is always kept */
 .settings-body { padding: 22px 14px 22px 24px; overflow-x: hidden; overflow-y: scroll; min-height: 0; }
 .settings-body > * { animation: fade .2s ease-out; }
