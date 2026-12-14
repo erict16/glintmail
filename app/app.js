@@ -309,17 +309,23 @@ function leave(node, ms = 150) {
 
 // A pill that closes by itself: its time runs only while somebody can read it. It stops while the pointer is on
 // it, while focus is in it, and while the window is hidden or behind another one; after a stop it keeps at least
-// a second and a half, so it never vanishes the moment the pointer leaves.
+// a second and a half, so it never vanishes the moment the pointer leaves. A ring on the pill (follow: its
+// animation) shows that same time: it stops when the clock stops and shows what is left when it runs again.
 const CLOCKS = new Set();
 const looking = () => document.hasFocus() && !document.hidden;
-function clock(node, ms, done) {
+function clock(node, ms, done, follow = null) {
   let left = ms, at = 0, id = 0;
   const holds = new Set();
-  const run = () => { at = performance.now(); clearTimeout(id); id = setTimeout(() => { CLOCKS.delete(c); done(); }, left); };
+  const span = follow ? follow.effect.getTiming().duration : 0;
+  const show = () => { if (follow) follow.currentTime = Math.min(span, Math.max(0, span - left)); };
+  const run = () => {
+    at = performance.now(); clearTimeout(id); id = setTimeout(() => { CLOCKS.delete(c); done(); }, left);
+    if (follow) { show(); follow.play(); }
+  };
   const c = {
     hold(why) {
       if (holds.has(why)) return;
-      if (!holds.size) { clearTimeout(id); left -= performance.now() - at; }
+      if (!holds.size) { clearTimeout(id); left -= performance.now() - at; follow?.pause(); show(); }
       holds.add(why);
     },
     free(why) {
@@ -327,7 +333,7 @@ function clock(node, ms, done) {
       left = Math.max(left, 1500);
       run();
     },
-    again(n = ms) { left = n; CLOCKS.add(c); if (!holds.size) run(); },
+    again(n = ms) { left = n; CLOCKS.add(c); if (!holds.size) run(); else show(); },
     stop() { clearTimeout(id); CLOCKS.delete(c); },
   };
   node.addEventListener("pointerenter", () => c.hold("hover"));
@@ -335,7 +341,7 @@ function clock(node, ms, done) {
   node.addEventListener("focusin", () => c.hold("focus"));
   node.addEventListener("focusout", (e) => { if (!node.contains(e.relatedTarget)) c.free("focus"); });
   CLOCKS.add(c);
-  if (looking()) run(); else holds.add("away");
+  if (looking()) run(); else { holds.add("away"); follow?.pause(); show(); }
   return c;
 }
 const awayAll = () => { for (const c of CLOCKS) if (looking()) c.free("away"); else c.hold("away"); };
@@ -374,7 +380,7 @@ function pillKeys(node, close) {
 // the pause before a send, counted down by a ring where the pill's icon goes: Undo works until it is empty
 function ring(ms) {
   const n = el("span", { class: "toast-lead toast-ring", html: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" class="track"/><circle cx="10" cy="10" r="7" class="left" pathLength="100"/></svg>' });
-  if (!REDUCED.matches) n.querySelector(".left").animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 100 }], { duration: ms, easing: "linear", fill: "forwards" });
+  if (!REDUCED.matches) n.ring = n.querySelector(".left").animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 100 }], { duration: ms, easing: "linear", fill: "forwards" });
   return n;
 }
 const lead = (name) => el("span", { class: "toast-lead", html: icon(name, name === "loader-circle" ? "spin" : "") });
@@ -415,7 +421,7 @@ function toast(text, opts = {}) {
     if (!REDUCED.matches) node.animate([{ width: w + "px" }, { width: node.offsetWidth + "px" }], { duration: 260, easing: EASE });
   } else glide(box, () => box.append(node));
   const ms = opts.ms ?? (opts.error ? 7000 : 3200);
-  if (ms) c = clock(node, ms, close);
+  if (ms) c = clock(node, ms, close, first?.ring);
   const swapLead = (n) => { const was = node.querySelector(".toast-lead"); if (was) was.replaceWith(n); else node.prepend(n); node.classList.add("has-lead"); };
   const dropAct = () => { act?.remove(); act = null; node.classList.remove("has-act"); };
   const h = {
