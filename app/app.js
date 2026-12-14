@@ -4864,7 +4864,7 @@ async function showAsks(asks) {
   S.asksN = Math.max(...fresh.map((x) => x.n));
   for (const x of fresh.filter((x) => now - x.at < 600)) {
     if (x.kind === "open") await openMail(x.id);
-    else toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), icon: "square-pen", id: "ask", ms: 12000, action: { label: t("open"), run: () => openMail(x.id) } });
+    else toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), bar: 12000, id: "ask", ms: 12000, action: { label: t("open"), run: () => openMail(x.id) } });
   }
 }
 window.glintmailPoll = () => refreshCounts();

@@ -36,7 +36,7 @@ class Pill(unittest.TestCase):
 
     def test_draft_from_the_command_line(self):
         s = fn("async function showAsks(")
-        self.assertIn('toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), icon: "square-pen"', s)
+        self.assertIn('toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), bar: 12000', s)
         self.assertIn('/[\\s:：]+$/u', fn("function headOf("))
         # every language's words come before the subject, so the head is never empty
         for m in re.finditer(r'draft_ready: "([^"]*)"', read("app", "i18n.js")):
