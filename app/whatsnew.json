@@ -1,47 +1,47 @@
 {
-  "version": "0.17.2",
+  "version": "0.17.3",
   "sections": [
     {
       "items": [
         {
-          "en": "Sent mail now shows up in Sent and its thread right away as soon as it goes out, instead of waiting for the next sync.",
-          "zh-Hans": "发出去的邮件现在会立刻出现在“已发送”和对应会话里，不再等下一轮同步。",
-          "zh-Hant": "寄出去的郵件現在會立刻出現在「已傳送」和對應對話裡，不再等下一輪同步。",
-          "ja": "送信したメールは次の同期を待たず、送信直後に「送信済み」とスレッドにすぐ表示されます。",
-          "ko": "보낸 메일이 다음 동기화를 기다리지 않고 보내자마자 보낸편지함과 스레드에 바로 나타납니다.",
-          "es": "El correo enviado aparece al instante en Enviados y en su conversación, sin esperar a la siguiente sincronización.",
-          "fr": "Les e-mails envoyés apparaissent aussitôt dans Envoyés et dans leur conversation, sans attendre la prochaine synchronisation.",
-          "de": "Gesendete Mails erscheinen jetzt sofort in Gesendet und im Verlauf, ohne auf die nächste Synchronisierung zu warten."
+          "en": "A calmer denim blue is the new default accent colour, and every accent colour has been retuned to sit evenly in light and dark mode.",
+          "zh-Hans": "默认强调色换成更沉稳的牛仔蓝，所有强调色也重新调过，在浅色和深色模式下都更协调。",
+          "zh-Hant": "預設強調色換成更沉穩的丹寧藍，所有強調色也重新調整過，在淺色和深色模式下都更協調。",
+          "ja": "既定のアクセントカラーを落ち着いたデニムブルーにし、すべてのアクセントカラーをライト・ダークの両モードでなじむよう調整しました。",
+          "ko": "기본 강조 색상이 차분한 데님 블루로 바뀌었고, 모든 강조 색상을 라이트·다크 모드에서 고르게 보이도록 다시 다듬었습니다.",
+          "es": "El color de acento predeterminado es ahora un azul vaquero más sereno, y todos los colores de acento se han reajustado para verse equilibrados en modo claro y oscuro.",
+          "fr": "La couleur d’accent par défaut devient un bleu denim plus calme, et toutes les couleurs d’accent ont été retouchées pour bien s’accorder en mode clair et sombre.",
+          "de": "Die Standard-Akzentfarbe ist jetzt ein ruhigeres Denimblau, und alle Akzentfarben wurden für den hellen und dunklen Modus neu abgestimmt."
         },
         {
-          "en": "Windows: the glintmail command now uses a native .exe launcher so multi-line messages are never cut off at the first line break.",
-          "zh-Hans": "Windows：glintmail 命令改用原生 .exe 启动器，多行正文不会再在第一个换行处被截断。",
-          "zh-Hant": "Windows：glintmail 命令改用原生 .exe 啟動器，多行內文不會再在第一個換行處被截斷。",
-          "ja": "Windows：glintmail コマンドがネイティブの .exe ランチャーになり、複数行の本文が改行で途切れなくなりました。",
-          "ko": "Windows: glintmail 명령이 기본 .exe 런처를 사용해 여러 줄 본문이 첫 줄바꿈에서 잘리지 않습니다.",
-          "es": "Windows: el comando glintmail usa ahora un lanzador .exe nativo para que los mensajes de varias líneas nunca se corten en el primer salto de línea.",
-          "fr": "Windows : la commande glintmail utilise désormais un lanceur .exe natif pour ne plus couper les messages multilignes au premier saut de ligne.",
-          "de": "Windows: Der Befehl glintmail nutzt jetzt einen nativen .exe-Starter, sodass mehrzeilige Texte nicht mehr am ersten Zeilenumbruch abgeschnitten werden."
+          "en": "Settings › Appearance: the cat app icons now have short names.",
+          "zh-Hans": "设置 › 外观：猫咪应用图标的名字改短了。",
+          "zh-Hant": "設定 › 外觀：貓咪應用程式圖示的名稱改短了。",
+          "ja": "設定 › 外観：猫のアプリアイコンの名前を短くしました。",
+          "ko": "설정 › 모양: 고양이 앱 아이콘 이름이 짧아졌습니다.",
+          "es": "Ajustes › Apariencia: los iconos de gato de la app tienen ahora nombres cortos.",
+          "fr": "Réglages › Apparence : les icônes de chat de l’app ont désormais des noms courts.",
+          "de": "Einstellungen › Darstellung: Die Katzen-App-Symbole haben jetzt kurze Namen."
         },
         {
-          "en": "Settings › Command line: Send mail is now a simple on/off switch (on by default, without an extra confirmation dialog).",
-          "zh-Hans": "设置 › 命令行：“发送邮件”简化为直接开/关（默认开启，不再弹额外确认窗口）。",
-          "zh-Hant": "設定 › 命令列：「傳送郵件」簡化為直接開/關（預設開啟，不再跳出額外確認視窗）。",
-          "ja": "設定 › コマンドライン：「メールを送信」をシンプルなオン／オフスイッチにしました（初期設定はオン、追加の確認ダイアログなし）。",
-          "ko": "설정 › 명령줄: '메일 보내기'가 단순한 켜기/끄기 스위치로 바뀌었습니다(기본 켜짐, 추가 확인 창 없음).",
-          "es": "Ajustes › Línea de comandos: Enviar correo es ahora un interruptor sencillo de activar o desactivar (activado por defecto, sin diálogo adicional).",
-          "fr": "Réglages › Ligne de commande : Envoyer des e-mails devient un simple interrupteur (activé par défaut, sans fenêtre de confirmation).",
-          "de": "Einstellungen › Befehlszeile: Mails senden ist jetzt ein einfacher Ein-/Ausschalter (standardmäßig ein, ohne extra Rückfrage)."
+          "en": "When the command line makes a draft, its notice counts down 12 seconds with a ring. The ring stops while the pointer is on it or Glintmail is behind another window.",
+          "zh-Hans": "命令行写好草稿后，提示会用一个圆环倒数 12 秒。鼠标停在上面或 Glintmail 在别的窗口后面时，圆环会停住。",
+          "zh-Hant": "命令列寫好草稿後，提示會用一個圓環倒數 12 秒。滑鼠停在上面或 Glintmail 在其他視窗後面時，圓環會停住。",
+          "ja": "コマンドラインで下書きができると、お知らせが 12 秒をリングでカウントダウンします。ポインタを重ねている間や Glintmail がほかのウインドウの後ろにある間は、リングも止まります。",
+          "ko": "명령줄에서 임시 보관 메일을 만들면 알림이 링으로 12초를 셉니다. 포인터를 올려 두거나 Glintmail이 다른 창 뒤에 있으면 링도 멈춥니다.",
+          "es": "Cuando la línea de comandos crea un borrador, su aviso cuenta 12 segundos con un anillo. El anillo se detiene mientras el puntero está encima o Glintmail queda detrás de otra ventana.",
+          "fr": "Quand la ligne de commande crée un brouillon, sa notification décompte 12 secondes avec un anneau. L’anneau s’arrête tant que le pointeur est dessus ou que Glintmail est derrière une autre fenêtre.",
+          "de": "Wenn die Befehlszeile einen Entwurf erstellt, zählt der Hinweis 12 Sekunden mit einem Ring herunter. Der Ring hält an, solange der Zeiger darauf liegt oder Glintmail hinter einem anderen Fenster ist."
         },
         {
-          "en": "Notifications: Kalimba is now the default new-mail sound, and Glass has been removed. Check for updates and the version number now live at the foot of Settings.",
-          "zh-Hans": "通知：新邮件默认提示音改为拇指琴（Kalimba），并移除了玻璃音。检查更新和版本号移到了设置窗口左下角。",
-          "zh-Hant": "通知：新郵件預設提示音改為拇指琴（Kalimba），並移除了玻璃音。檢查更新和版本號移到了設定視窗左下角。",
-          "ja": "通知：新着メールの初期サウンドをカリンバに変更し、グラスを削除しました。アップデートの確認とバージョン番号は設定の左下に移動しました。",
-          "ko": "알림: 새 메일 기본 소리를 칼림바로 바꾸고 유리를 제거했습니다. 업데이트 확인과 버전은 설정 왼쪽 아래로 옮겼습니다.",
-          "es": "Notificaciones: Kalimba es ahora el sonido predeterminado de correo nuevo y se ha quitado Cristal. Buscar actualizaciones y la versión están al pie de Ajustes.",
-          "fr": "Notifications : Kalimba devient le son par défaut des nouveaux e-mails et Cristal a été retiré. La vérification des mises à jour et la version se trouvent en bas des Réglages.",
-          "de": "Benachrichtigungen: Kalimba ist jetzt der Standardton für neue Mails, Glas wurde entfernt. Nach Updates suchen und die Versionsnummer stehen nun unten in den Einstellungen."
+          "en": "Small touches: “You’re up to date” shows the version number in grey beside it, the dot on the unread button lines up with its words, and the Windows installer uses the new blue.",
+          "zh-Hans": "小改进：“已是最新版本”旁边用灰字显示版本号；未读按钮上的圆点和文字对齐了；Windows 安装程序也换成了新的蓝色。",
+          "zh-Hant": "小改進：「已是最新版本」旁邊以灰字顯示版本號；未讀按鈕上的圓點和文字對齊了；Windows 安裝程式也換成了新的藍色。",
+          "ja": "細かな改善：「最新バージョンです」の横にバージョン番号をグレーで表示し、未読ボタンの点を文字にそろえ、Windows のインストーラも新しいブルーになりました。",
+          "ko": "작은 개선: ‘최신 버전입니다’ 옆에 버전 번호가 회색으로 표시되고, 읽지 않음 버튼의 점이 글자와 맞춰졌으며, Windows 설치 프로그램도 새 파란색을 씁니다.",
+          "es": "Pequeños detalles: «Tienes la última versión» muestra el número de versión en gris a su lado, el punto del botón de no leídos se alinea con el texto y el instalador de Windows usa el nuevo azul.",
+          "fr": "Petites retouches : « Vous avez la dernière version » affiche le numéro de version en gris à côté, le point du bouton des non lus s’aligne sur le texte, et l’installateur Windows adopte le nouveau bleu.",
+          "de": "Kleinigkeiten: „Sie haben die neueste Version“ zeigt die Versionsnummer grau daneben, der Punkt auf der Schaltfläche für Ungelesenes steht mittig zum Text, und das Windows-Installationsprogramm nutzt das neue Blau."
         }
       ]
     }

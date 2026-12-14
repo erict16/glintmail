@@ -1259,14 +1259,14 @@ for (const [k, v] of Object.entries(MORE_F_INVITES)) Object.assign(LANGS[k], v);
 
 
 const MORE_G_UPDATE = {
-  "en": { upd_check: "Check for updates", upd_checking: "Checking for updates…", upd_latest: "You're up to date (%s).", upd_get: "Get it", run_cmd: "Run in a terminal: %s", err_upd: "Can't check for updates right now. Try again later." },
-  "zh-Hans": { upd_check: "检查更新", upd_checking: "正在检查更新…", upd_latest: "已是最新版本（%s）。", upd_get: "获取", run_cmd: "在终端运行：%s", err_upd: "暂时无法检查更新，请稍后再试。" },
-  "zh-Hant": { upd_check: "檢查更新", upd_checking: "正在檢查更新…", upd_latest: "已是最新版本（%s）。", upd_get: "取得", run_cmd: "在終端機執行：%s", err_upd: "暫時無法檢查更新，請稍後再試。" },
-  "ja": { upd_check: "アップデートを確認", upd_checking: "アップデートを確認中…", upd_latest: "最新バージョンです（%s）。", upd_get: "入手", run_cmd: "ターミナルで実行: %s", err_upd: "今はアップデートを確認できません。後でもう一度お試しください。" },
-  "ko": { upd_check: "업데이트 확인", upd_checking: "업데이트 확인 중…", upd_latest: "최신 버전입니다(%s).", upd_get: "받기", run_cmd: "터미널에서 실행: %s", err_upd: "지금은 업데이트를 확인할 수 없습니다. 나중에 다시 시도하세요." },
-  "es": { upd_check: "Buscar actualizaciones", upd_checking: "Buscando actualizaciones…", upd_latest: "Tienes la última versión (%s).", upd_get: "Obtener", run_cmd: "Ejecuta en una terminal: %s", err_upd: "No se pueden buscar actualizaciones ahora. Inténtalo más tarde." },
-  "fr": { upd_check: "Rechercher des mises à jour", upd_checking: "Recherche de mises à jour…", upd_latest: "Vous avez la dernière version (%s).", upd_get: "Obtenir", run_cmd: "Dans un terminal, lancez : %s", err_upd: "Impossible de rechercher des mises à jour pour le moment. Réessayez plus tard." },
-  "de": { upd_check: "Nach Updates suchen", upd_checking: "Suche nach Updates…", upd_latest: "Sie haben die neueste Version (%s).", upd_get: "Holen", run_cmd: "Im Terminal ausführen: %s", err_upd: "Updates können gerade nicht gesucht werden. Versuchen Sie es später erneut." },
+  "en": { upd_check: "Check for updates", upd_checking: "Checking for updates…", upd_latest: "You're up to date", upd_get: "Get it", run_cmd: "Run in a terminal: %s", err_upd: "Can't check for updates right now. Try again later." },
+  "zh-Hans": { upd_check: "检查更新", upd_checking: "正在检查更新…", upd_latest: "已是最新版本", upd_get: "获取", run_cmd: "在终端运行：%s", err_upd: "暂时无法检查更新，请稍后再试。" },
+  "zh-Hant": { upd_check: "檢查更新", upd_checking: "正在檢查更新…", upd_latest: "已是最新版本", upd_get: "取得", run_cmd: "在終端機執行：%s", err_upd: "暫時無法檢查更新，請稍後再試。" },
+  "ja": { upd_check: "アップデートを確認", upd_checking: "アップデートを確認中…", upd_latest: "最新バージョンです", upd_get: "入手", run_cmd: "ターミナルで実行: %s", err_upd: "今はアップデートを確認できません。後でもう一度お試しください。" },
+  "ko": { upd_check: "업데이트 확인", upd_checking: "업데이트 확인 중…", upd_latest: "최신 버전입니다", upd_get: "받기", run_cmd: "터미널에서 실행: %s", err_upd: "지금은 업데이트를 확인할 수 없습니다. 나중에 다시 시도하세요." },
+  "es": { upd_check: "Buscar actualizaciones", upd_checking: "Buscando actualizaciones…", upd_latest: "Tienes la última versión", upd_get: "Obtener", run_cmd: "Ejecuta en una terminal: %s", err_upd: "No se pueden buscar actualizaciones ahora. Inténtalo más tarde." },
+  "fr": { upd_check: "Rechercher des mises à jour", upd_checking: "Recherche de mises à jour…", upd_latest: "Vous avez la dernière version", upd_get: "Obtenir", run_cmd: "Dans un terminal, lancez : %s", err_upd: "Impossible de rechercher des mises à jour pour le moment. Réessayez plus tard." },
+  "de": { upd_check: "Nach Updates suchen", upd_checking: "Suche nach Updates…", upd_latest: "Sie haben die neueste Version", upd_get: "Holen", run_cmd: "Im Terminal ausführen: %s", err_upd: "Updates können gerade nicht gesucht werden. Versuchen Sie es später erneut." },
 };
 for (const [k, v] of Object.entries(MORE_G_UPDATE)) Object.assign(LANGS[k], v);
 
@@ -1393,28 +1393,28 @@ for (const [k, v] of Object.entries(MORE_J_ATTS)) Object.assign(LANGS[k], v);
 const MORE_K_ICONS = {
   "en": { app_icon: "App icon", icon_default: "Glintmail", icon_plane: "Paper plane",
     icon_ribbon: "Ribbon",
-    icon_ragdoll: "Colorpoint Ragdoll", icon_painted: "Bicolor Ragdoll", icon_ginger: "Persian" },
+    icon_ragdoll: "Siamese", icon_painted: "Ragdoll", icon_ginger: "Persian" },
   "zh-Hans": { app_icon: "应用图标", icon_default: "Glintmail", icon_plane: "纸飞机",
     icon_ribbon: "折纸",
-    icon_ragdoll: "重点色布偶", icon_painted: "双色布偶", icon_ginger: "波斯猫" },
+    icon_ragdoll: "暹罗猫", icon_painted: "布偶猫", icon_ginger: "波斯猫" },
   "zh-Hant": { app_icon: "應用程式圖示", icon_default: "Glintmail", icon_plane: "紙飛機",
     icon_ribbon: "摺紙",
-    icon_ragdoll: "重點色布偶", icon_painted: "雙色布偶", icon_ginger: "波斯貓" },
+    icon_ragdoll: "暹羅貓", icon_painted: "布偶貓", icon_ginger: "波斯貓" },
   "ja": { app_icon: "アプリのアイコン", icon_default: "Glintmail", icon_plane: "紙飛行機",
     icon_ribbon: "リボン",
-    icon_ragdoll: "ラグドール カラーポイント", icon_painted: "ラグドール バイカラー", icon_ginger: "ペルシャ" },
+    icon_ragdoll: "シャム", icon_painted: "ラグドール", icon_ginger: "ペルシャ" },
   "ko": { app_icon: "앱 아이콘", icon_default: "Glintmail", icon_plane: "종이비행기",
     icon_ribbon: "리본",
-    icon_ragdoll: "컬러포인트 랙돌", icon_painted: "바이컬러 랙돌", icon_ginger: "페르시안" },
+    icon_ragdoll: "샴", icon_painted: "랙돌", icon_ginger: "페르시안" },
   "es": { app_icon: "Icono de la app", icon_default: "Glintmail", icon_plane: "Avión de papel",
     icon_ribbon: "Cinta",
-    icon_ragdoll: "Ragdoll colorpoint", icon_painted: "Ragdoll bicolor", icon_ginger: "Persa" },
+    icon_ragdoll: "Siamés", icon_painted: "Ragdoll", icon_ginger: "Persa" },
   "fr": { app_icon: "Icône de l’app", icon_default: "Glintmail", icon_plane: "Avion en papier",
     icon_ribbon: "Ruban",
-    icon_ragdoll: "Ragdoll colourpoint", icon_painted: "Ragdoll bicolore", icon_ginger: "Persan" },
+    icon_ragdoll: "Siamois", icon_painted: "Ragdoll", icon_ginger: "Persan" },
   "de": { app_icon: "App-Symbol", icon_default: "Glintmail", icon_plane: "Papierflieger",
     icon_ribbon: "Band",
-    icon_ragdoll: "Colorpoint-Ragdoll", icon_painted: "Bicolor-Ragdoll", icon_ginger: "Perser" },
+    icon_ragdoll: "Siam", icon_painted: "Ragdoll", icon_ginger: "Perser" },
 };
 for (const [k, v] of Object.entries(MORE_K_ICONS)) Object.assign(LANGS[k], v);
 
