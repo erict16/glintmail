@@ -67,10 +67,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # what's new (app/whatsnew.json) on top, then the list of pull requests; the app's update window reads the first
-      - name: Make the release
+      - name: Make the draft release
         run: |
           python3 packaging/release_notes.py "$GITHUB_REF_NAME" > notes.md
-          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --notes-file notes.md --generate-notes --verify-tag
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft --notes-file notes.md --generate-notes --verify-tag
 
   mac:
     needs: [test, release]
@@ -152,6 +152,18 @@ jobs:
           name: windows
           path: glintmail-windows-x64-setup.exe
           retention-days: 1
+
+  # Publish the release only after both Mac and Windows installers are built and uploaded,
+  # so the app never pushes an update notice before the downloads are ready.
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Publish the release
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest -R "$GITHUB_REPOSITORY"
 
   # Off until PyPI trusted publishing is set up and the repo variable PYPI is "on"
   # (see packaging/README.md).
