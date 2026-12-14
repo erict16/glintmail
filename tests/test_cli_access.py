@@ -44,13 +44,13 @@ class CommandAccess(unittest.TestCase):
         shutil.rmtree(self.home, ignore_errors=True)
         glintmail.CFG.d["data_dir"] = self.old
 
-    def test_defaults_read_and_change_but_never_send(self):
-        self.assertEqual(glintmail.access(), {"read": True, "write": True, "send": "off"})
+    def test_defaults_read_change_and_ask_before_send(self):
+        self.assertEqual(glintmail.access(), {"read": True, "write": True, "send": "ask"})
         with open(os.path.join(self.home, "app.json"), "w") as f:
             f.write("not json")
-        self.assertEqual(glintmail.access()["send"], "off")
-        set_access(self.home, send="whenever")          # an odd value is off, not on
-        self.assertEqual(glintmail.access()["send"], "off")
+        self.assertEqual(glintmail.access()["send"], "ask")
+        set_access(self.home, send="whenever")          # an odd value falls back to ask, not on
+        self.assertEqual(glintmail.access()["send"], "ask")
 
     def test_a_busy_settings_file_is_read_again_not_taken_as_off(self):
         set_access(self.home, send="on")
@@ -85,6 +85,7 @@ class CommandAccess(unittest.TestCase):
             self.assertIsNone(need(*argv), argv)
 
     def test_send_is_refused_and_says_which_switch(self):
+        set_access(self.home, send="off")
         code, err = run("send", "drafts:1", "--yes")
         self.assertNotEqual(code, 0)
         self.assertIn("glintmail send is not allowed", err)

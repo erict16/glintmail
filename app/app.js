@@ -528,7 +528,7 @@ function renderNav() {
     if (S.folder === key && !folders.some((f) => f.key === key)) folders.splice(Math.min(at, folders.length), 0, { key, total: 0, unread: 0 });
   }
   // most calls come from the 5 second check and change nothing: leave the page alone then
-  const sig = JSON.stringify([folders, S.folder, !!S.query, t("inbox"), S.boot.user, S.update?.version]);
+  const sig = JSON.stringify([folders, S.folder, !!S.query, t("inbox"), S.boot.user, S.boot.name, S.update?.version]);
   if (sig === navSig) return;
   navSig = sig;
   const was = navKeys;
@@ -571,6 +571,16 @@ function renderNav() {
   applyFold();
   const who_ = S.boot.demo ? t("demo") : S.boot.user, acct = $("#account");
   acct.dataset.tip = who_; acct.setAttribute("aria-label", who_);
+  const winAcct = $("#win-account");
+  if (winAcct) {
+    const label = S.boot.demo ? t("demo") : (S.boot.name || (S.boot.user || "").split("@")[0] || S.boot.user || "");
+    const av = (Array.from(label)[0] || "?").toUpperCase();
+    winAcct.replaceChildren(el("span", { class: "acct-av" }, av), el("span", { class: "acct-name" }, label), el("span", { html: icon("chevron-down") }).firstChild);
+    winAcct.dataset.tip = who_; winAcct.setAttribute("aria-label", who_);
+  }
+  const footSet = $("#foot-settings"), footKey = $("#foot-shortcuts");
+  if (footSet) footSet.innerHTML = icon("settings") + `<span class="label">${esc(t("settings"))}</span>`;
+  if (footKey) footKey.innerHTML = icon("keyboard") + `<span class="label">${esc(t("shortcuts"))}</span>`;
 }
 // the sidebar's update button: Update to v…, then the download's progress, then Restart (#76)
 function drawUpdate() {
@@ -1012,8 +1022,9 @@ MSGS.push([/^Can't download the update\./, "err_upd_dl"], [/^The download is dam
 MSGS.push([/^A folder can't go inside itself\./, "err_folder_self"], [/^A folder can't go inside (.*)\.$/, "err_folder_into"]);
 
 const syncNow = () => api("sync").then(() => toast(t("syncing"), { id: "sync" })).catch(fail);
-function accountMenu() {
-  menu($("#account"), [
+function accountMenu(anchor) {
+  const el_ = anchor instanceof Element ? anchor : $("#account");
+  menu(el_, [
     { note: S.boot.demo ? t("demo") : S.boot.user },
     { icon: "settings", label: t("settings"), key: MOD + ",", run: openSettings },
     { icon: "refresh-cw", label: t("sync_now"), key: MOD + "R", run: syncNow },
@@ -1022,7 +1033,7 @@ function accountMenu() {
     { icon: "download", label: t("upd_check"), run: checkUpdates },
     "-",
     { note: t("version", S.boot.version) },
-  ], { above: true });
+  ], { above: el_ === $("#account") });
 }
 
 // ---- C1 pure: start (no page, no app state: tests/test_group_c1.py runs this part in node)
@@ -1153,6 +1164,7 @@ function rowTemplate(r) {
 let shownIds = new Set(), shownKey = null, shownMarks = new Map();
 const marksOf = (r) => ({ a: !!r.answered, f: !!r.forwarded, s: !!r.flagged });
 function renderRows() {
+  syncWelcome();
   const box = $("#rows");
   const key = S.folder + "\n" + S.query + "\n" + JSON.stringify(filterArgs()) + "\n" + S.scope + "\n" + (S.person?.addr || "") + (S.personFiles ? "+" : "");
   const same = key === shownKey && shownIds.size > 0;
@@ -1484,7 +1496,7 @@ function markRow(id, patch) {
   const node = $(`.row[data-id="${CSS.escape(id)}"]`);
   if (!node || !r) return;
   if ("flagged" in patch) setStar(node, r.flagged);
-  else if ("unread" in patch) node.classList.toggle("unread", patch.unread);
+  else if ("unread" in patch) { node.classList.toggle("unread", patch.unread); syncWelcome(); }
 }
 
 // ---------------------------------------------------------------- several mails at once
@@ -2158,21 +2170,22 @@ function showEmpty() {
 }
 // No mail open: the words alone, no icon, and the folder's unread mail as one small button that opens the first of
 // them; with nothing unread the button stays away (Eric, 10th Dec 2026)
-let welcomeTimer = 0;
+let welcomePaint = null;
+function syncWelcome() { welcomePaint?.(); }
 function welcome() {
   const unread = el("button", { class: "we-unread", onclick: () => { const r = S.rows.find((x) => x.unread); if (r) selectRow(r.id); } });
   const box = el("div", { class: "pane-empty welcome" },
     el("span", { class: "we-words" }, t("no_open")),
     unread);
-  const paint = () => {
+  const paint = (init) => {
+    if (!init && !box.isConnected) { if (welcomePaint === paint) welcomePaint = null; return; }
     const n = S.rows.filter((x) => x.unread).length;
     unread.hidden = !n;
     const say = `${n} ${t("f_unread").toLocaleLowerCase(LOCALE)}`;
     if (n && unread.dataset.say !== say) { unread.dataset.say = say; unread.replaceChildren(el("span", { class: "dot" }), say); }
   };
-  clearInterval(welcomeTimer);
-  welcomeTimer = setInterval(() => { if (box.isConnected) paint(); else clearInterval(welcomeTimer); }, 1000);
-  paint();
+  welcomePaint = paint;
+  paint(true);
   return box;
 }
 
@@ -4313,7 +4326,7 @@ async function openSettings(opts) {
     } else if (tab === "cli") {
       // the command, then what it may do: glintmail.check_access reads the same "cli" pref and refuses the rest
       const cmd = el("div", { class: "stack" }, el("span", { class: "lab" }, t("cli_command")));
-      const acc = { read: true, write: true, send: "off", ...(PREFS.cli || {}) };
+      const acc = { read: true, write: true, send: "ask", ...(PREFS.cli || {}) };
       const keepAcc = () => setPref({ cli: { ...acc } });
       // the rows stay and change in place, so a switch slides instead of jumping
       const sendWay = el("div", { class: "perm-way" });
@@ -4363,14 +4376,15 @@ async function openSettings(opts) {
           } catch (e) { res.replaceChildren(el("div", { class: "msg-err", html: icon("triangle-alert") + esc(e.message) })); }
           finally { btn.disabled = false; }
         } });
-        const state = el("div", { class: "cli-state" });
+        const card = el("div", { class: "cli-card" });
         const draw1 = () => {
           btn.textContent = st.installed ? t("cli_reinstall") : t("cli_install");
-          state.replaceChildren(el("span", { class: "cli-on" + (st.installed ? " yes" : "") }, t(st.installed ? "cli_installed" : "cli_not_installed")),
+          card.replaceChildren(
+            el("div", { class: "cli-top" }, el("span", { class: "cli-on" + (st.installed ? " yes" : "") }, t(st.installed ? "cli_installed" : "cli_not_installed")), btn),
             ...(st.installed ? [el("code", { class: "cli-path", title: st.launcher, dir: "ltr" }, st.launcher)] : []));
         };
         draw1();
-        cmd.replaceChildren(cmd.firstChild, el("div", { class: "cli-row" }, state, btn), res);
+        cmd.replaceChildren(cmd.firstChild, card, res);
       };
       drawCli();
     } else if (tab === "region") {
@@ -4925,6 +4939,7 @@ function drawProblem() {
   const kind = st.error ? problemKind(st) : null;
   const key = st.error ? kind + "|" + st.error : null;
   $("#account").classList.toggle("alert", !!key);
+  $("#win-account")?.classList.toggle("alert", !!key);
   $("#here-btn")?.classList.toggle("alert", !!key);       // the sidebar is a drawer: its button carries the dot
   clearTimeout(prob.timer);
   if (!key || prob.dismissed === key) {
@@ -5169,7 +5184,12 @@ function start(boot) {
   $("#here-btn").onclick = () => sideOpen(true);
   $("#side-scrim").onclick = () => sideOpen(false);
   placeCompose();
-  $("#account").onclick = accountMenu;
+  $("#account").onclick = () => accountMenu($("#account"));
+  const winAcct = $("#win-account");
+  if (winAcct) winAcct.onclick = () => accountMenu(winAcct);
+  const footSet = $("#foot-settings"), footKey = $("#foot-shortcuts");
+  if (footSet) footSet.onclick = () => { sideOpen(false); openSettings(); };
+  if (footKey) footKey.onclick = () => { sideOpen(false); shortcutsSheet(); };
   $("#search").placeholder = t("search");
   Object.assign($("#search-btn").dataset, { tip: t("search"), key: MAC ? "⌘K" : "Ctrl K" });
   $("#search-btn").setAttribute("aria-label", t("search"));
