@@ -1,37 +1,47 @@
 {
-  "version": "0.17.1",
+  "version": "0.17.2",
   "sections": [
     {
       "items": [
         {
-          "en": "Windows: the account menu moves to the top left of the sidebar, and Settings and Shortcuts sit at the foot of it.",
-          "zh-Hans": "Windows：账号菜单移到了侧栏左上角，侧栏底部放上了“设置”和“快捷键”。",
-          "zh-Hant": "Windows：帳號選單移到了側欄左上角，側欄底部放上了「設定」和「快速鍵」。",
-          "ja": "Windows：アカウントメニューをサイドバーの左上に移し、下部に「設定」と「ショートカット」を置きました。",
-          "ko": "Windows: 계정 메뉴를 사이드바 왼쪽 위로 옮기고, 아래쪽에 설정과 단축키를 두었습니다.",
-          "es": "Windows: el menú de cuenta pasa arriba a la izquierda de la barra lateral, y Ajustes y Atajos quedan al pie.",
-          "fr": "Windows : le menu du compte passe en haut à gauche de la barre latérale, et Réglages et Raccourcis se placent en bas.",
-          "de": "Windows: Das Kontomenü sitzt nun links oben in der Seitenleiste, Einstellungen und Kurzbefehle stehen unten."
+          "en": "Sent mail now shows up in Sent and its thread right away as soon as it goes out, instead of waiting for the next sync.",
+          "zh-Hans": "发出去的邮件现在会立刻出现在“已发送”和对应会话里，不再等下一轮同步。",
+          "zh-Hant": "寄出去的郵件現在會立刻出現在「已傳送」和對應對話裡，不再等下一輪同步。",
+          "ja": "送信したメールは次の同期を待たず、送信直後に「送信済み」とスレッドにすぐ表示されます。",
+          "ko": "보낸 메일이 다음 동기화를 기다리지 않고 보내자마자 보낸편지함과 스레드에 바로 나타납니다.",
+          "es": "El correo enviado aparece al instante en Enviados y en su conversación, sin esperar a la siguiente sincronización.",
+          "fr": "Les e-mails envoyés apparaissent aussitôt dans Envoyés et dans leur conversation, sans attendre la prochaine synchronisation.",
+          "de": "Gesendete Mails erscheinen jetzt sofort in Gesendet und im Verlauf, ohne auf die nächste Synchronisierung zu warten."
         },
         {
-          "en": "With no mail open, “No mail selected” stays centred on its own and the unread button shows up right away beneath it.",
-          "zh-Hans": "没打开邮件时，“未选择邮件”稳在正中间，下方的未读按钮也会立刻出现，不再延迟一秒。",
-          "zh-Hant": "沒打開郵件時，「未選取郵件」穩在正中間，下方的未讀按鈕也會立刻出現，不再延遲一秒。",
-          "ja": "メールを開いていないとき、「メールが選択されていません」が中央に固定され、その下の未読ボタンも遅れずすぐ表示されます。",
-          "ko": "열린 메일이 없을 때 '선택한 메일이 없습니다'가 가운데에 고정되고, 아래의 안 읽음 버튼도 지체 없이 바로 뜹니다.",
-          "es": "Sin ningún correo abierto, «Ningún correo seleccionado» queda centrado y el botón de no leídos aparece al instante debajo.",
-          "fr": "Quand aucun mail n’est ouvert, « Aucun message sélectionné » reste centré et le bouton des non-lus apparaît aussitôt dessous.",
-          "de": "Ist keine Mail geöffnet, bleibt „Keine E-Mail ausgewählt“ mittig, und die Taste für ungelesene Mails erscheint sofort darunter."
+          "en": "Windows: the glintmail command now uses a native .exe launcher so multi-line messages are never cut off at the first line break.",
+          "zh-Hans": "Windows：glintmail 命令改用原生 .exe 启动器，多行正文不会再在第一个换行处被截断。",
+          "zh-Hant": "Windows：glintmail 命令改用原生 .exe 啟動器，多行內文不會再在第一個換行處被截斷。",
+          "ja": "Windows：glintmail コマンドがネイティブの .exe ランチャーになり、複数行の本文が改行で途切れなくなりました。",
+          "ko": "Windows: glintmail 명령이 기본 .exe 런처를 사용해 여러 줄 본문이 첫 줄바꿈에서 잘리지 않습니다.",
+          "es": "Windows: el comando glintmail usa ahora un lanzador .exe nativo para que los mensajes de varias líneas nunca se corten en el primer salto de línea.",
+          "fr": "Windows : la commande glintmail utilise désormais un lanceur .exe natif pour ne plus couper les messages multilignes au premier saut de ligne.",
+          "de": "Windows: Der Befehl glintmail nutzt jetzt einen nativen .exe-Starter, sodass mehrzeilige Texte nicht mehr am ersten Zeilenumbruch abgeschnitten werden."
         },
         {
-          "en": "Settings › Command line: Send mail now starts on “Ask me each time”, and the command path sits cleanly in its own card.",
-          "zh-Hans": "设置 › 命令行：“发送邮件”现在默认开启“每次都问我”，命令路径也改成了更整洁的卡片排版。",
-          "zh-Hant": "設定 › 命令列：「傳送郵件」現在預設開啟「每次都問我」，命令路徑也改成了更整潔的卡片排版。",
-          "ja": "設定 › コマンドライン：「メールを送信」の初期設定を「毎回確認する」にし、コマンドのパスもすっきりしたカード表示にしました。",
-          "ko": "설정 › 명령줄: '메일 보내기' 기본값을 '매번 묻기'로 바꾸고, 명령 경로도 깔끔한 카드 레이아웃으로 정리했습니다.",
-          "es": "Ajustes › Línea de comandos: Enviar correo empieza ahora en «Preguntarme cada vez», y la ruta del comando luce en su propia tarjeta.",
-          "fr": "Réglages › Ligne de commande : Envoyer des e-mails démarre désormais sur « Me demander à chaque fois », et le chemin s’affiche dans une carte soignée.",
-          "de": "Einstellungen › Befehlszeile: Mails senden startet nun mit „Jedes Mal fragen“, und der Befehlspfad sitzt sauber in einer eigenen Karte."
+          "en": "Settings › Command line: Send mail is now a simple on/off switch (on by default, without an extra confirmation dialog).",
+          "zh-Hans": "设置 › 命令行：“发送邮件”简化为直接开/关（默认开启，不再弹额外确认窗口）。",
+          "zh-Hant": "設定 › 命令列：「傳送郵件」簡化為直接開/關（預設開啟，不再跳出額外確認視窗）。",
+          "ja": "設定 › コマンドライン：「メールを送信」をシンプルなオン／オフスイッチにしました（初期設定はオン、追加の確認ダイアログなし）。",
+          "ko": "설정 › 명령줄: '메일 보내기'가 단순한 켜기/끄기 스위치로 바뀌었습니다(기본 켜짐, 추가 확인 창 없음).",
+          "es": "Ajustes › Línea de comandos: Enviar correo es ahora un interruptor sencillo de activar o desactivar (activado por defecto, sin diálogo adicional).",
+          "fr": "Réglages › Ligne de commande : Envoyer des e-mails devient un simple interrupteur (activé par défaut, sans fenêtre de confirmation).",
+          "de": "Einstellungen › Befehlszeile: Mails senden ist jetzt ein einfacher Ein-/Ausschalter (standardmäßig ein, ohne extra Rückfrage)."
+        },
+        {
+          "en": "Notifications: Kalimba is now the default new-mail sound, and Glass has been removed. Check for updates and the version number now live at the foot of Settings.",
+          "zh-Hans": "通知：新邮件默认提示音改为拇指琴（Kalimba），并移除了玻璃音。检查更新和版本号移到了设置窗口左下角。",
+          "zh-Hant": "通知：新郵件預設提示音改為拇指琴（Kalimba），並移除了玻璃音。檢查更新和版本號移到了設定視窗左下角。",
+          "ja": "通知：新着メールの初期サウンドをカリンバに変更し、グラスを削除しました。アップデートの確認とバージョン番号は設定の左下に移動しました。",
+          "ko": "알림: 새 메일 기본 소리를 칼림바로 바꾸고 유리를 제거했습니다. 업데이트 확인과 버전은 설정 왼쪽 아래로 옮겼습니다.",
+          "es": "Notificaciones: Kalimba es ahora el sonido predeterminado de correo nuevo y se ha quitado Cristal. Buscar actualizaciones y la versión están al pie de Ajustes.",
+          "fr": "Notifications : Kalimba devient le son par défaut des nouveaux e-mails et Cristal a été retiré. La vérification des mises à jour et la version se trouvent en bas des Réglages.",
+          "de": "Benachrichtigungen: Kalimba ist jetzt der Standardton für neue Mails, Glas wurde entfernt. Nach Updates suchen und die Versionsnummer stehen nun unten in den Einstellungen."
         }
       ]
     }

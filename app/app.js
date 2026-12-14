@@ -1024,16 +1024,19 @@ MSGS.push([/^A folder can't go inside itself\./, "err_folder_self"], [/^A folder
 const syncNow = () => api("sync").then(() => toast(t("syncing"), { id: "sync" })).catch(fail);
 function accountMenu(anchor) {
   const el_ = anchor instanceof Element ? anchor : $("#account");
+  const bottom = el_ === $("#account");
   menu(el_, [
     { note: S.boot.demo ? t("demo") : S.boot.user },
-    { icon: "settings", label: t("settings"), key: MOD + ",", run: openSettings },
+    ...(bottom ? [{ icon: "settings", label: t("settings"), key: MOD + ",", run: openSettings }] : []),
     { icon: "refresh-cw", label: t("sync_now"), key: MOD + "R", run: syncNow },
     { icon: "folder-plus", label: t("new_folder"), run: () => newFolder() },
-    { icon: "keyboard", label: t("shortcuts"), key: MOD + "/", run: shortcutsSheet },
-    { icon: "download", label: t("upd_check"), run: checkUpdates },
-    "-",
-    { note: t("version", S.boot.version) },
-  ], { above: el_ === $("#account") });
+    ...(bottom ? [
+      { icon: "keyboard", label: t("shortcuts"), key: MOD + "/", run: shortcutsSheet },
+      { icon: "download", label: t("upd_check"), run: checkUpdates },
+      "-",
+      { note: t("version", S.boot.version) },
+    ] : []),
+  ], { above: bottom });
 }
 
 // ---- C1 pure: start (no page, no app state: tests/test_group_c1.py runs this part in node)
@@ -4186,9 +4189,11 @@ async function openSettings(opts) {
   const nav = el("div", { class: "settings-nav" }, el("h3", {}, t("settings")));
   const body = el("div", { class: "settings-body" });
   const msg = el("span", { class: "grow" });
+  const verEl = el("span", { class: "settings-ver" }, t("version", S.boot.version));
+  const updBtn = el("button", { class: "settings-upd", onclick: () => { closeLayer(); checkUpdates(); }, html: icon("download") + `<span>${esc(t("upd_check"))}</span>` });
   const saveBtn = el("button", { class: "btn primary", onclick: save }, t("save"));
   const cancelBtn = el("button", { class: "btn", onclick: closeLayer }, t("cancel"));
-  const foot = el("div", { class: "settings-foot" }, msg, cancelBtn, saveBtn);
+  const foot = el("div", { class: "settings-foot" }, el("div", { class: "settings-meta" }, verEl, updBtn), msg, cancelBtn, saveBtn);
   const tabs = [["account", "circle-user-round", "account"], ["signature", "square-pen", "signature"], ["sending", "type", "composing"],
     ["notify", "bell", "notifications"], ["appearance", "sun", "appearance"], ["privacy", "shield", "privacy"], ["region", "languages", "region"],
     ...(s.demo ? [] : [["cli", "terminal", "cli"]])];
@@ -4198,7 +4203,7 @@ async function openSettings(opts) {
   };
   const setPref = (patch) => { Object.assign(PREFS, patch); api("prefs", patch).catch(fail); };
   // the whole window speaks the new language at once, this sheet too
-  const relabelSheet = () => { saveBtn.textContent = t("save"); cancelBtn.textContent = t("cancel"); drawNav(); draw(); };
+  const relabelSheet = () => { saveBtn.textContent = t("save"); cancelBtn.textContent = t("cancel"); verEl.textContent = t("version", S.boot.version); updBtn.innerHTML = icon("download") + `<span>${esc(t("upd_check"))}</span>`; drawNav(); draw(); };
   let sigEd = null;
   const grab = () => {
     for (const inp of $$("input[data-k]", body)) v[inp.dataset.k] = inp.value;
@@ -4326,36 +4331,30 @@ async function openSettings(opts) {
     } else if (tab === "cli") {
       // the command, then what it may do: glintmail.check_access reads the same "cli" pref and refuses the rest
       const cmd = el("div", { class: "stack" }, el("span", { class: "lab" }, t("cli_command")));
-      const acc = { read: true, write: true, send: "ask", ...(PREFS.cli || {}) };
+      const acc = { read: true, write: true, send: "on", ...(PREFS.cli || {}) };
+      if (acc.send === "ask") acc.send = "on";
       const keepAcc = () => setPref({ cli: { ...acc } });
       // the rows stay and change in place, so a switch slides instead of jumping
-      const sendWay = el("div", { class: "perm-way" });
       const rows = {};
-      const row = (k, pick, extra) => {
+      const row = (k, pick) => {
         const sw = el("button", { class: "switch", role: "switch", "aria-labelledby": "perm-" + k,
           onclick: () => { pick(sw.getAttribute("aria-checked") !== "true"); keepAcc(); sync(); } });
         rows[k] = { box: el("div", { class: "perm" },
           el("div", { class: "perm-row" },
             el("div", { class: "perm-text" }, el("span", { class: "perm-name", id: "perm-" + k }, t("cli_" + k)),
-              el("span", { class: "perm-sub" }, t("cli_" + k + "_sub"))), sw), extra), sw };
+              el("span", { class: "perm-sub" }, t("cli_" + k + "_sub"))), sw)), sw };
         return rows[k].box;
       };
       const list = el("div", { class: "perm-list" },
         row("read", (on) => { acc.read = on; }),
         row("write", (on) => { acc.write = on; }),
-        row("send", (on) => { acc.send = on ? "ask" : "off"; }, sendWay));
+        row("send", (on) => { acc.send = on ? "on" : "off"; }));
       const sync = () => {
         const on = { read: acc.read, write: acc.read && acc.write !== false, send: acc.read && acc.send !== "off" };
         for (const k of ["read", "write", "send"]) {
           rows[k].sw.setAttribute("aria-checked", String(on[k]));
           rows[k].sw.disabled = k !== "read" && !acc.read;
           rows[k].box.classList.toggle("off", k !== "read" && !acc.read);
-        }
-        if (!on.send) { sendWay.hidden = true; sendWay.replaceChildren(); }
-        else if (sendWay.hidden || !sendWay.firstChild) {
-          sendWay.replaceChildren(segmented([["ask", t("cli_send_ask")], ["on", t("cli_send_on")]], acc.send,
-            (v) => { acc.send = v; keepAcc(); }));
-          sendWay.hidden = false;
         }
       };
       sync();
@@ -4474,7 +4473,7 @@ function storageLine() {
 
 const UNDO_CHOICES = [0, 5, 10, 20, 30];
 // Glintmail's own new-mail sounds (the app makes them, glintmail_app.SOUNDS), in Settings' order; the first is the default
-const SOUNDS = ["glintmail", "bell", "drop", "kalimba", "glass"];
+const SOUNDS = ["kalimba", "glintmail", "bell", "drop"];
 const mailSound = () => (PREFS.sound === "off" || SOUNDS.includes(PREFS.sound) ? PREFS.sound : SOUNDS[0]);
 
 // the app icon the person picked (Settings, Appearance): the Dock or taskbar, the page's logos and its tab icon follow it
@@ -4854,35 +4853,6 @@ async function openMail(id) {
   await openFolder(key);
   if (rowOf(id)) selectRow(id); else openThread(id);
 }
-// the glintmail command wants to send a draft and Settings > Command line says ask: the owner says yes here,
-// and this app sends it (the command only waits). Closing the question is a no.
-function askSend(x) {
-  let done = false;
-  const say = (ok) => { done = true; return api("cli_answer", { n: x.n, ok }); };
-  const label = t(x.when ? "schedule" : "send");
-  const go = el("button", { class: "btn primary", onclick: async () => {
-    go.disabled = no.disabled = true;
-    go.innerHTML = icon("loader-circle", "small spin") + esc(label);
-    try {
-      await say(true);
-      closeLayer();
-      toast(x.when ? t("scheduled_for", laterTime(x.when)) : t("sent_ok"));
-    } catch (e) { closeLayer(); fail(e); }
-  } }, label);
-  const no = el("button", { class: "btn", onclick: () => { closeLayer(); say(false).catch(() => {}); } }, t("dont_send"));
-  const line = (k, v) => v ? el("div", { class: "ask-line" }, el("span", { class: "ask-k" }, k), el("span", { dir: "auto" }, v)) : null;
-  const box = sheet(el("div", { class: "ask-send" },
-    el("h2", {}, t(x.when ? "cli_ask_schedule" : "cli_ask_send")),
-    el("p", { class: "sheet-sub" }, t("cli_ask_sub")),
-    el("div", { class: "ask-mail" },
-      el("div", { class: "ask-subj", dir: "auto" }, x.subject || t("no_subject")),
-      line(t("to"), x.to), line(t("cc"), x.cc), x.when ? line(t("date"), longTime(x.when)) : null,
-      x.text ? el("div", { class: "ask-text", dir: "auto" }, x.text) : null),
-    el("div", { class: "sheet-acts" }, no, go)), { onclose: () => { if (!done) say(false).catch(() => {}); } });
-  // Escape closes it too (the page's key handler): that is a no as well
-  box.addEventListener("keydown", (e) => { if (e.key === "Escape" && !K.isIME(e) && !done) say(false).catch(() => {}); });
-  no.focus();
-}
 // "Draft ready: %s" as a pill: the words before the subject lead, the subject follows in a softer grey (opts.sub)
 function headOf(key) {
   return t(key, "\u0000").split("\u0000")[0].replace(/[\s:：]+$/u, "");
@@ -4892,9 +4862,8 @@ async function showAsks(asks) {
   const fresh = (asks || []).filter((x) => x.n > S.asksN);
   if (!fresh.length) return;
   S.asksN = Math.max(...fresh.map((x) => x.n));
-  for (const x of fresh.filter((x) => now - x.at < (x.kind === "send" ? 300 : 600))) {     // 300: glintmail.ASK_WAIT
+  for (const x of fresh.filter((x) => now - x.at < 600)) {
     if (x.kind === "open") await openMail(x.id);
-    else if (x.kind === "send") askSend(x);
     else toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), icon: "square-pen", id: "ask", ms: 12000, action: { label: t("open"), run: () => openMail(x.id) } });
   }
 }

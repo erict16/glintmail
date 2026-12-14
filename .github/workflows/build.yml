@@ -121,6 +121,11 @@ jobs:
       # tzdata: Windows has no time zone database of its own (invites). winrt: the notice banners (#131)
       - run: pip install pywebview pyinstaller pillow tzdata winrt-runtime winrt-Windows.UI.Notifications winrt-Windows.Data.Xml.Dom winrt-Windows.Foundation
       - run: pyinstaller --noconfirm glintmail.spec
+      - name: Build native Windows CLI shim
+        shell: pwsh
+        run: |
+          & "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /target:exe /out:dist\Glintmail\glintmail-shim.exe packaging\windows\glintmail_shim.cs
+          if ($LASTEXITCODE) { throw "csc stopped with $LASTEXITCODE" }
       # the setup.exe (#128): Inno Setup at the version and SHA-256 in packaging/windows/installer.json
       - name: Inno Setup
         shell: pwsh

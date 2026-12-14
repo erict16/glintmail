@@ -79,10 +79,10 @@ class Player(unittest.TestCase):
     def test_mac_plays_a_file(self):
         runs = []
         with mock.patch.object(A.sys, "platform", "darwin"), mock.patch.object(A.subprocess, "Popen", lambda a, **k: runs.append(a)):
-            A.play_sound("glass")
+            A.play_sound("kalimba")
         self.assertEqual(runs[0][0], "afplay")
         with open(runs[0][1], "rb") as f:
-            self.assertEqual(f.read(), A.sound_wav("glass"))
+            self.assertEqual(f.read(), A.sound_wav("kalimba"))
 
     def test_unknown_or_failing_is_quiet(self):
         with mock.patch.object(A.subprocess, "Popen", side_effect=AssertionError("played")):
@@ -149,7 +149,7 @@ class Choice(unittest.TestCase):
             self.assertEqual(self.played, [A.SOUND_DEFAULT, "drop"])
             self.b.api_prefs({"sound": "off"})
             self.arrive()
-            self.b.api_prefs({"sound": "glass", "notify": False})
+            self.b.api_prefs({"sound": "bell", "notify": False})
             self.arrive()
         self.assertEqual(self.played, [A.SOUND_DEFAULT, "drop"])
 
