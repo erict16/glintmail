@@ -6734,11 +6734,8 @@ def win_do(what):
 # the app icons people pick from (Settings, Appearance): page, Mac and Windows (packaging/make_icons.py makes them)
 APP_ICONS = {
     "default": ("logo.png", "logo-mac.png", "logo.ico"),
-    "plane": ("logo-plane.png", "logo-plane-mac.png", "logo-plane.ico"),
-    "ribbon": ("logo-ribbon.png", "logo-ribbon-mac.png", "logo-ribbon.ico"),
+    "classic": ("logo-classic.png", "logo-classic-mac.png", "logo-classic.ico"),
     "ragdoll": ("logo-ragdoll.png", "logo-ragdoll-mac.png", "logo-ragdoll.ico"),
-    "painted": ("logo-painted.png", "logo-painted-mac.png", "logo-painted.ico"),
-    "ginger": ("logo-ginger.png", "logo-ginger-mac.png", "logo-ginger.ico"),
 }
 APP_ICON = APP_ICONS["default"]
 

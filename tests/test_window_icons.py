@@ -21,15 +21,21 @@ def read(*p):
 
 class Icons(unittest.TestCase):
     def test_every_icon_has_its_files(self):
-        self.assertEqual(len(A.APP_ICONS), 6)
+        self.assertEqual(list(A.APP_ICONS), ["default", "classic", "ragdoll"])
         for name, files in A.APP_ICONS.items():
             for f in files:
                 self.assertTrue(os.path.exists(os.path.join(A.STATIC, f)), f)
             want = {"darwin": files[1], "win32": files[2]}.get(sys.platform, files[0])
             self.assertEqual(os.path.basename(A.app_icon_file(name)), want)
 
+    def test_retired_choices_fall_back_to_default(self):
+        with mock.patch.object(A.WINDOW, "backend") as backend:
+            for old in ("plane", "ginger", "ribbon", "painted"):
+                backend.prefs.return_value = {"icon": old}
+                self.assertEqual(A.picked_icon(), "default")
+
     def test_icon_picker_in_settings_and_prefs(self):
-        """Settings -> Appearance lets the user pick any of the 6 icons and saves it in prefs."""
+        """Settings -> Appearance lets the user pick any available icon and saves it in prefs."""
         js, css, i18n = read("app", "app.js"), read("app", "style.css"), read("app", "i18n.js")
         for need in ("APP_ICONS", "icon-pick", "logoSrc", "app_icon"):
             self.assertIn(need, js)
@@ -41,7 +47,7 @@ class Icons(unittest.TestCase):
         b = A.Backend.__new__(A.Backend)
         b.demo, b.preflock = False, threading.Lock()
         with mock.patch.dict(A.R.CFG.d, {"data_dir": home}), mock.patch.object(A, "set_app_icon"):
-            self.assertEqual(b.api_prefs({"icon": "plane"}).get("icon"), "plane")
+            self.assertEqual(b.api_prefs({"icon": "classic"}).get("icon"), "classic")
             self.assertEqual(b.api_prefs({"icon": "ragdoll"}).get("icon"), "ragdoll")
             self.assertEqual(b.api_prefs({"icon": "bogus"}).get("icon"), "ragdoll")
 
@@ -87,7 +93,7 @@ class Icons(unittest.TestCase):
         """Every icon file is what packaging/make_icons.py makes from the artwork in assets/."""
         sys.path.insert(0, os.path.join(ROOT, "packaging"))
         import make_icons
-        self.assertEqual(len(make_icons.ICONS), 6)
+        self.assertEqual(len(make_icons.ICONS), len(A.APP_ICONS))
         self.assertEqual(make_icons.main(check=True), 0, "run python packaging/make_icons.py")
 
     def test_icon_images_are_plain_bitmaps(self):
@@ -222,8 +228,8 @@ class MacBundleIcon(unittest.TestCase):
 
     @unittest.skipIf(sys.platform == "win32", "a file name with a carriage return (Icon\\r) is not allowed on Windows")
     def test_picked_icon_stays_on_the_bundle(self):
-        self.assertTrue(A.mac_bundle_icon("ginger", bundle=self.app))
-        self.assertEqual(self.calls[-1], (("image", "logo-ginger-mac.png"), os.path.realpath(self.app)))
+        self.assertTrue(A.mac_bundle_icon("classic", bundle=self.app))
+        self.assertEqual(self.calls[-1], (("image", "logo-classic-mac.png"), os.path.realpath(self.app)))
         self.assertTrue(os.path.exists(os.path.join(self.app, "Icon\r")))
         self.assertTrue(A.mac_bundle_icon("default", bundle=self.app))      # the bundle's own icon again
         self.assertEqual(self.calls[-1][0], None)
@@ -232,14 +238,14 @@ class MacBundleIcon(unittest.TestCase):
     @unittest.skipIf(sys.platform == "win32", "a file name with a carriage return (Icon\\r) is not allowed on Windows")
     def test_at_start_only_when_the_bundle_lacks_it(self):
         self.assertFalse(A.mac_bundle_icon("default", only_if_needed=True, bundle=self.app))
-        self.assertTrue(A.mac_bundle_icon("plane", only_if_needed=True, bundle=self.app))   # a new bundle (update)
-        self.assertFalse(A.mac_bundle_icon("plane", only_if_needed=True, bundle=self.app))
+        self.assertTrue(A.mac_bundle_icon("classic", only_if_needed=True, bundle=self.app))   # a new bundle (update)
+        self.assertFalse(A.mac_bundle_icon("classic", only_if_needed=True, bundle=self.app))
         self.assertTrue(A.mac_bundle_icon("default", only_if_needed=True, bundle=self.app))
         self.assertEqual(len(self.calls), 2)
 
     def test_not_on_the_disk_image_or_a_moved_copy(self):
         for b in ("/Volumes/Glintmail/Glintmail.app", "/private/var/folders/x/AppTranslocation/y/d/Glintmail.app"):
-            self.assertFalse(A.mac_bundle_icon("ginger", bundle=b))
+            self.assertFalse(A.mac_bundle_icon("classic", bundle=b))
         self.assertEqual(self.calls, [])
 
     def test_wired_to_the_pick_and_the_start(self):
