@@ -212,5 +212,17 @@ class GreyStar(unittest.TestCase):
             self.assertNotIn("cubic-bezier", b)
 
 
+
+class ReviewFixes(unittest.TestCase):
+    def test_closing_snapshot_survives_an_older_save(self):
+        b = fn("function saveDraft(")
+        self.assertIn("c.edits === edits || !c.lastState ? { ...st, replace: r.id } : { ...c.lastState, replace: r.id }", b)
+
+    def test_scheduled_draft_is_listed_again(self):
+        b = fn("async function sendCompose(")
+        i = b.index('api("schedule"')
+        self.assertIn("back();", b[i:b.index("return;", i)])
+
+
 if __name__ == "__main__":
     unittest.main()

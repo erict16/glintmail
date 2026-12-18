@@ -4008,8 +4008,10 @@ function saveDraft(c = S.compose, opts = {}) {
     if (S.compose === c) setStatus(t("saving"));
     try {
       const r = await api("save_draft", st);
-      c.replace = r.id; c.lastState = { ...st, replace: r.id };
-      // words typed while it saved are not in this copy: they still need saving
+      // words typed while it saved are not in this copy: they still need saving, and a snapshot taken when the
+      // compose closed meanwhile is newer than this one, so it keeps its words and only takes the new id
+      c.replace = r.id;
+      c.lastState = c.edits === edits || !c.lastState ? { ...st, replace: r.id } : { ...c.lastState, replace: r.id };
       if (c.edits === edits) c.dirty = false;
       if (S.compose === c) setStatus(t("saved"));
       refreshCounts();
@@ -4106,6 +4108,7 @@ async function sendCompose(force = false, at = null) {
       try { await api("unschedule", { id: r.id }); } catch (e) { return fail(e); }
       afterSchedule(); reopen();
     } } });
+    back();               // scheduled: it is listed again, under Scheduled
     afterSchedule();
     return;
   }
