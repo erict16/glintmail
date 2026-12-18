@@ -402,9 +402,11 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .btn:hover:not(:disabled) { background: var(--sunk); }
 .btn:active:not(:disabled) { transform: scale(.98); }
 .btn:disabled { opacity: .45; }
-.btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+/* the main button: the accent a shade lighter, with a soft top light, no hard shadow */
+.btn.primary { background: color-mix(in srgb, var(--accent) 80%, #fff); border-color: transparent; color: var(--accent-text); font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 1px 2px color-mix(in srgb, var(--accent) 25%, transparent); }
 .btn.primary .i { color: inherit; }
-.btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 90%, #fff); }
 .pane { flex: 1; overflow-y: scroll; position: relative; }
 /* the empty reading pane: the list's empty icon, on the very line of it (#188). The padding is .rows' and
    .rows-empty's added up, and its one line of words stands where the list has its own, so icons and words line up.
@@ -742,20 +744,24 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .switch:disabled { cursor: default; }
 .switch:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
 .sound-pick .seg button { padding: 0 10px; }      /* six choices fit the sheet in every language */
-.settings-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.settings { display: grid; grid-template-columns: 188px 1fr; flex: 1; min-height: 0; }
-.settings-nav { padding: 22px 10px 18px; border-right: 1px solid var(--line); background: var(--side); border-radius: 14px 0 0 0; display: flex; flex-direction: column; gap: 2px; }
+/* the side list runs the full height; the page and its Cancel / Save bar share the right column */
+.settings-wrap { display: grid; grid-template-columns: 188px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; flex: 1; min-height: 0; }
+.settings { display: contents; }
+.settings-nav { grid-row: 1 / -1; padding: 22px 10px 12px; border-right: 1px solid var(--line); background: var(--side); border-radius: 14px 0 0 14px; display: flex; flex-direction: column; gap: 2px; min-height: 0; }
 /* the sheet's title sits on the page title's line, and starts where the icons below it start */
 .settings-nav h3 { margin: 0 11px 6px; font-size: 14px; line-height: 22px; font-weight: 650; }
-.settings-meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-3); }
-.settings-upd { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--text-2); transition: background-color .15s, color .15s; }
+.settings-meta { margin-top: auto; padding-top: 10px; display: grid; gap: 2px; font-size: 11.5px; color: var(--text-3); }
+.settings-ver { padding: 0 11px; font-variant-numeric: tabular-nums; }
+.settings-upd { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--text-2); transition: background-color .15s, color .15s; }
 .settings-upd:hover { background: var(--hover); color: var(--text); }
 .settings-upd .i { width: 14px; height: 14px; }
 /* fields end 24px from the edge on every page, long or short: the scrollbar's 10px is always kept */
 .settings-body { padding: 22px 14px 22px 24px; overflow-x: hidden; overflow-y: scroll; min-height: 0; }
 .settings-body > * { animation: fade .2s ease-out; }
 .settings-body h2 { font-size: 15px; line-height: 22px; margin: 0 0 16px; }
-.settings-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--line); }
+.settings-foot { grid-column: 2; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 10px 20px 14px 24px;
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--line) 60%, transparent); }
+.settings-foot .btn { height: 30px; min-width: 76px; border-radius: 8px; }
 .settings-foot .grow { align-self: auto; }
 
 .setup { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); overflow: auto; }
@@ -844,48 +850,15 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 
 .multi-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 600px; }
 .multi-acts .btn { display: inline-flex; align-items: center; gap: 7px; }
 
-/* ---------------------------------------------------------------- shortcuts (Settings > Shortcuts) */
-.keys-page { --cap-h: 24px; }
-.keys-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.keys-head h2 { margin: 0 !important; flex: 1; }
-.keys-find { width: 200px; height: 30px; padding: 0 10px; border-radius: 8px; }
-.keys-hint { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--text-2); font-size: 12px;
-  overflow: hidden; }
-.keys-hint .i { color: var(--accent); }
-/* the cards share the width in two columns, each as tall as it needs */
-.keys-cards { columns: 2 260px; column-gap: 14px; }
-.keys-card { break-inside: avoid; margin: 0 0 14px; padding: 6px 12px 8px; border-radius: 12px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
-.keys-card[hidden], .keys-row[hidden], .keys-none[hidden] { display: none; }
-.keys-card h3 { display: flex; align-items: center; gap: 7px; margin: 6px 0 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
-.keys-card h3 .i { color: var(--accent); }
-.keys-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin: 0 -6px; padding: 4px 6px; border-radius: 8px; font-size: 13px;
-  transition: background-color .25s ease-out; animation: keys-row .32s var(--ease) calc(var(--k, 0) * 14ms) backwards; }
-.keys-row:hover { background: var(--hover); }
-.keys-row.lit { background: color-mix(in srgb, var(--accent) 14%, transparent); transition: background-color .08s; }
-.keys-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.keys { display: inline-flex; gap: 10px; flex: none; }
-.combo { display: inline-flex; gap: 3px; }
-/* the stage: the hint until a shortcut is pressed, then that shortcut large with what it does */
-.keys-stage { display: flex; align-items: center; min-height: 30px; margin-bottom: 14px; }
-.keys-stage .keys-hint { flex: 1; margin: 0; }
-.keys-show { flex: 1; display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 16px; border-radius: 12px;
-  background: color-mix(in srgb, var(--accent) 9%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
-  animation: keys-show .32s var(--ease); }
-.keys-big { display: inline-flex; gap: 5px; --cap-h: 34px; }
-.keys-big kbd.cap { font-size: 15px; padding: 0 10px; border-radius: 8px; animation: keys-press .32s var(--ease); }
-.keys-did { font-size: 14px; font-weight: 600; color: var(--text); animation: keys-did .3s var(--ease) .06s backwards; }
-@keyframes keys-show { from { opacity: 0; transform: scale(.98); } }
-@keyframes keys-press { 0% { transform: translateY(2px); border-bottom-width: 1px; } }
-@keyframes keys-did { from { opacity: 0; transform: translateX(-6px); } }
-/* keys that look like keys: a lip at the bottom that goes when one is pressed */
-kbd.cap { min-width: var(--cap-h); height: var(--cap-h); padding: 0 6px; border-radius: 6px; font: 600 12px/1 var(--font); color: var(--text);
-  background: linear-gradient(var(--raised), var(--sunk)); border: 1px solid var(--line-2); border-bottom-width: 2.5px;
-  box-shadow: 0 1px 1px rgba(0, 0, 0, .05); transition: transform .09s var(--ease), border-bottom-width .09s, background .15s, color .15s, border-color .15s; }
-kbd.cap.down { transform: translateY(1.5px); border-bottom-width: 1px; background: var(--accent); border-color: var(--accent); color: var(--accent-text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
-.keys-none { padding: 30px 0; text-align: center; color: var(--text-3); }
-@keyframes keys-row { from { opacity: 0; transform: translateY(4px); } }
-@media (prefers-reduced-motion: reduce) { .keys-row { animation: none; } }
+/* ---------------------------------------------------------------- shortcuts */
+.sheet.keys-sheet { width: min(760px, calc(100vw - 32px)); }
+.keys-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 26px; margin-top: 12px; }
+.keys-col h3 { margin: 6px 0 6px; font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; }
+.keys-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.keys-row:last-child { border-bottom: 0; }
+.keys-row > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.keys { display: inline-flex; gap: 4px; flex: none; }
+.keys kbd { min-width: 20px; text-align: center; color: var(--text-2); background: var(--sunk); }
 
 /* ---------- narrow windows */
 .back-btn { display: none !important; }

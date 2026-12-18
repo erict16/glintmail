@@ -1422,16 +1422,3 @@ const MORE_L_ACCENTS = {
   "de": { accent_color: "Akzentfarbe", accent_blue: "Blau", accent_sky: "Himmelblau", accent_teal: "Petrol", accent_green: "Grün", accent_orange: "Orange", accent_pink: "Rosa", accent_purple: "Lila", accent_graphite: "Graphit" },
 };
 for (const [k, v] of Object.entries(MORE_L_ACCENTS)) Object.assign(LANGS[k], v);
-
-// Settings > Shortcuts: a search box, and the keys pressed light up their row
-const MORE_KEYS = {
-  "en": { keys_find: "Find a shortcut", keys_try: "Press a shortcut to find it", keys_none: "No shortcut matches" },
-  "zh-Hans": { keys_find: "查找快捷键", keys_try: "按下快捷键，就能在这里找到它", keys_none: "没有找到这个快捷键" },
-  "zh-Hant": { keys_find: "尋找快速鍵", keys_try: "按下快速鍵，就能在這裡找到它", keys_none: "沒有找到這個快速鍵" },
-  "ja": { keys_find: "ショートカットを検索", keys_try: "ショートカットを押すと、ここで見つかります", keys_none: "一致するショートカットはありません" },
-  "ko": { keys_find: "단축키 찾기", keys_try: "단축키를 누르면 여기에서 찾을 수 있습니다", keys_none: "일치하는 단축키가 없습니다" },
-  "es": { keys_find: "Buscar un atajo", keys_try: "Pulsa un atajo para encontrarlo", keys_none: "Ningún atajo coincide" },
-  "fr": { keys_find: "Rechercher un raccourci", keys_try: "Appuyez sur un raccourci pour le trouver", keys_none: "Aucun raccourci ne correspond" },
-  "de": { keys_find: "Kurzbefehl suchen", keys_try: "Drücke einen Kurzbefehl, um ihn zu finden", keys_none: "Kein Kurzbefehl passt" },
-};
-for (const [k, v] of Object.entries(MORE_KEYS)) Object.assign(LANGS[k], v);

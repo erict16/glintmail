@@ -69,6 +69,38 @@
     tilt();
   }
 
+  // ---- the paper plane: flies along its trail once, the trail drawn in behind it, then rests and floats
+  const plane = $(".hero .plane"), flight = $(".hero .flight");
+  if (plane && flight) {
+    const path = $("path", flight), len = path.getTotalLength(), stop = 0.84;
+    const vb = flight.viewBox.baseVal;
+    const hero = plane.offsetParent;
+    const place = (p) => {
+      const r = flight.getBoundingClientRect(), h = hero.getBoundingClientRect();
+      const sx = r.width / vb.width, sy = r.height / vb.height, ox = r.left - h.left, oy = r.top - h.top;
+      const a = path.getPointAtLength(len * p), b = path.getPointAtLength(Math.min(len, len * p + 2));
+      const ang = Math.atan2((b.y - a.y) * sy, (b.x - a.x) * sx) * 180 / Math.PI + 45;   // the glyph points up and right
+      plane.style.transform = `translate(${a.x * sx + ox - 19}px, ${a.y * sy + oy - 19}px) rotate(${ang}deg)`;
+      flight.style.clipPath = `inset(0 ${Math.max(0, 100 - (a.x / vb.width) * 100 - 1)}% 0 0)`;
+    };
+    let p = stop;
+    if (still) { place(stop); plane.style.opacity = 1; }
+    else {
+      const t0 = performance.now() + 500, dur = 2600;
+      const ease = (x) => 1 - (1 - x) ** 3;
+      const step = (now) => {
+        const k = Math.min(1, Math.max(0, (now - t0) / dur));
+        p = stop * ease(k);
+        plane.style.opacity = Math.min(1, k * 6);
+        place(p);
+        if (k < 1) requestAnimationFrame(step);
+        else plane.classList.add("rest");
+      };
+      requestAnimationFrame(step);
+    }
+    addEventListener("resize", () => place(p));
+  }
+
   // ---- the demo video: loads after the page, plays while on screen; with reduced motion it waits for a click
   const demo = $(".shot .demo");
   if (demo && demo.dataset.src) {

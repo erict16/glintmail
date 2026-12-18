@@ -4299,14 +4299,17 @@ async function openSettings(opts) {
   const verEl = el("span", { class: "settings-ver" }, t("version", S.boot.version));
   const updBtn = el("button", { class: "settings-upd", onclick: () => { closeLayer(); checkUpdates(); }, html: icon("download") + `<span>${esc(t("upd_check"))}</span>` });
   const saveBtn = el("button", { class: "btn primary", onclick: save }, t("save"));
-  const cancelBtn = el("button", { class: "btn", onclick: closeLayer }, t("cancel"));
-  const foot = el("div", { class: "settings-foot" }, el("div", { class: "settings-meta" }, verEl, updBtn), msg, cancelBtn, saveBtn);
+  const cancelBtn = el("button", { class: "btn quiet", onclick: closeLayer }, t("cancel"));
+  // the version and the update check sit at the foot of the side list; the bar under the page holds only Cancel and Save
+  const meta = el("div", { class: "settings-meta" }, updBtn, verEl);
+  const foot = el("div", { class: "settings-foot" }, msg, cancelBtn, saveBtn);
   const tabs = [["account", "circle-user-round", "account"], ["signature", "square-pen", "signature"], ["sending", "type", "composing"],
     ["notify", "bell", "notifications"], ["appearance", "sun", "appearance"], ["privacy", "shield", "privacy"], ["region", "languages", "region"],
-    ["keys", "keyboard", "shortcuts"], ...(s.demo ? [] : [["cli", "terminal", "cli"]])];
+    ...(s.demo ? [] : [["cli", "terminal", "cli"]])];
   const drawNav = () => {
     nav.replaceChildren(el("h3", {}, t("settings")));
     for (const [k, ic, lab] of tabs) nav.append(el("button", { class: "nav-item" + (k === tab ? " on" : ""), onclick: () => { grab(); tab = k; drawNav(); draw(); }, html: icon(ic) + `<span class="label">${esc(t(lab))}</span>` }));
+    nav.append(meta);
   };
   const setPref = (patch) => { Object.assign(PREFS, patch); api("prefs", patch).catch(fail); };
   // the whole window speaks the new language at once, this sheet too
@@ -4493,8 +4496,6 @@ async function openSettings(opts) {
         cmd.replaceChildren(cmd.firstChild, card, res);
       };
       drawCli();
-    } else if (tab === "keys") {
-      body.append(keysPage());
     } else if (tab === "region") {
       const lang = selectBox([["system", t("system_x", LANG_NAMES.find(([k]) => k === systemLang())[1])], ...LANG_NAMES], PREFS.lang || "system", (val) => {
         setPref({ lang: val }); setLocale(PREFS); relabel(); relabelSheet();
@@ -4754,84 +4755,22 @@ function stepTextSize(d) {
   if (n !== textSize()) { setTextSize(n); toast(t("text_size") + " " + n, { id: "zoom", ms: 1400 }); }
 }
 
-// Settings > Shortcuts. Each group is a card; the keys look like keys. Whatever shortcut is pressed while the page is
-// open is found here: its keys press down and its row lights up, and nothing else happens (Esc still closes)
-const KEY_GROUPS = () => [
-  ["mailbox", "inbox", [["J  K", "next_mail"], ["C", "compose"], ["/", "search"], [MOD + "R", "sync_now"], [MOD + "Z", "undo"], [MOD + "A", "select_all"], [MOD + "Click", "add_select"], ["⇧Click", "range_select"], ["Esc", "close_clear"]]],
-  ["reading", "mail-open", [["R", "reply"], ["A", "replyall"], ["F", "forward"], ["E", "archive_it"], ["#", "trash_it"], ["V", "move_to"], ["U", "unread"], ["S", "flag"], [MOD + "P", "print"], [MOD + "+  " + MOD + "−", "text_size"], [MOD + "0", "actual_size"]]],
-  ["writing", "square-pen", [[MOD + "↩", "send"], [MOD + "S", "save_draft"], [MOD + "B", "bold"], [MOD + "I", "italic"], [MOD + "U", "underline"], [MOD + "K", "link"], ["Esc", "close"]]],
-];
-// one keycap for each key of a shortcut: ⌘R is ⌘ and R, Ctrl+R is Ctrl and R
-function capsOf(combo) {
-  const parts = combo.startsWith(MOD) ? [MOD.replace(/\+$/, ""), combo.slice(MOD.length)] : combo.startsWith("⇧") ? ["⇧", combo.slice(1)] : [combo];
-  return parts.map((x) => el("kbd", { class: "cap" + (x.length > 1 ? " wide" : "") }, x));
-}
-// a key as the page writes it: ⌘R, Ctrl+R, ⇧Click, Esc, ↩
-function keyName(e) {
-  const k = e.key;
-  if (["Meta", "Control", "Shift", "Alt"].includes(k)) return null;
-  const base = k === "Escape" ? "Esc" : k === "Enter" ? "↩" : k === "-" || k === "_" ? "−" : k === "=" ? "+" : k.length === 1 ? k.toUpperCase() : k;
-  return (isMod(e) ? MOD : "") + base;
-}
-function keysPage() {
-  const find = el("input", { type: "search", class: "keys-find", placeholder: t("keys_find"), spellcheck: "false", autocomplete: "off" });
-  const hint = el("div", { class: "keys-hint", html: icon("keyboard", "small") + `<span>${esc(t("keys_try"))}</span>` });
-  const stage = el("div", { class: "keys-stage", "aria-live": "polite" }, hint);
-  const none = el("div", { class: "keys-none", hidden: true }, t("keys_none"));
-  const grid = el("div", { class: "keys-cards" });
-  const rows = [];
-  let k = 0;
-  for (const [g, ic, list] of KEY_GROUPS()) {
-    const card = el("section", { class: "keys-card" }, el("h3", { html: icon(ic, "small") + `<span>${esc(t(g))}</span>` }));
-    for (const [keys, label] of list) {
-      const combos = keys.split(/\s{2}/).map((x) => el("span", { class: "combo", "data-k": x }, ...capsOf(x)));
-      const row = el("div", { class: "keys-row", style: `--k:${Math.min(k++, 24)}` }, el("span", { class: "keys-what" }, t(label)), el("span", { class: "keys" }, ...combos));
-      row._label = t(label);
-      row._words = (t(label) + " " + keys).toLowerCase();
-      rows.push(row); card.append(row);
-    }
-    grid.append(card);
-  }
-  find.addEventListener("input", () => {
-    const q = find.value.trim().toLowerCase();
-    let shown = 0;
-    for (const r of rows) { r.hidden = !!q && !r._words.includes(q); if (!r.hidden) shown++; }
-    for (const c of grid.children) c.hidden = ![...c.querySelectorAll(".keys-row")].some((r) => !r.hidden);
-    none.hidden = !!shown;
-  });
-  const page = el("div", { class: "keys-page" }, el("div", { class: "keys-head" }, el("h2", {}, t("shortcuts")), find), stage, grid, none);
-  let lit = null;
-  const onKeysPage = (e) => {      // checks the input method first, like onKey
-    if (!page.isConnected) { removeEventListener("keydown", onKeysPage, true); return; }
-    if (K.isIME(e)) return;
-    if (e.target === find && !isMod(e) && e.key !== "Escape") return;     // typing in the search box
-    const name = keyName(e);
-    if (!name || name === "Esc" || name === MOD + "/" || name === MOD + ",") return;
-    const combos = [...grid.querySelectorAll(".combo")].filter((c) => c.dataset.k === name);
-    if (!combos.length) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    clearTimeout(lit);
-    for (const r of grid.querySelectorAll(".keys-row.lit")) r.classList.remove("lit");
-    for (const c of grid.querySelectorAll("kbd.down")) c.classList.remove("down");
-    const caps = combos.flatMap((c) => [...c.children]);
-    caps.forEach((c) => c.classList.add("down"));
-    combos.forEach((c) => c.closest(".keys-row").classList.add("lit"));
-    const row = combos[0].closest(".keys-row");
-    // the bar on top shows the keys large, with what they do
-    stage.replaceChildren(el("div", { class: "keys-show" }, el("span", { class: "keys-big" }, ...capsOf(name)), el("span", { class: "keys-did" }, row._label)));
-    row.scrollIntoView({ block: "nearest", behavior: REDUCED.matches ? "auto" : "smooth" });
-    const up = () => { caps.forEach((c) => c.classList.remove("down")); removeEventListener("keyup", up, true); };
-    addEventListener("keyup", up, true);
-    lit = setTimeout(() => caps.forEach((c) => c.closest(".keys-row").classList.remove("lit")), 1400);
-  };
-  addEventListener("keydown", onKeysPage, true);
-  return page;
-}
-// ⌘/ opens Settings at Shortcuts, or closes it there
 function shortcutsSheet() {
-  if ($(".keys-page")) return closeLayer();
-  if (layerOpen()) closeLayer();
-  openSettings({ tab: "keys" });
+  const groups = [
+    ["mailbox", [["J  K", "next_mail"], ["C", "compose"], ["/", "search"], [MOD + "R", "sync_now"], [MOD + "Z", "undo"], [MOD + "A", "select_all"], [MOD + "Click", "add_select"], ["⇧Click", "range_select"], ["Esc", "close_clear"]]],
+    ["reading", [["R", "reply"], ["A", "replyall"], ["F", "forward"], ["E", "archive_it"], ["#", "trash_it"], ["V", "move_to"], ["U", "unread"], ["S", "flag"], [MOD + "P", "print"], [MOD + "+  " + MOD + "−", "text_size"], [MOD + "0", "actual_size"]]],
+    ["writing", [[MOD + "↩", "send"], [MOD + "S", "save_draft"], [MOD + "B", "bold"], [MOD + "I", "italic"], [MOD + "U", "underline"], [MOD + "K", "link"], ["Esc", "close"]]],
+  ];
+  const grid = el("div", { class: "keys-grid" });
+  for (const [g, rows] of groups) {
+    const col = el("div", { class: "keys-col" }, el("h3", {}, t(g)));
+    for (const [keys, label] of rows) {
+      col.append(el("div", { class: "keys-row" }, el("span", {}, t(label)),
+        el("span", { class: "keys" }, ...keys.split(/\s{2}/).map((k) => el("kbd", {}, k)))));
+    }
+    grid.append(col);
+  }
+  sheet(el("div", {}, el("h2", {}, t("shortcuts")), grid)).classList.add("keys-sheet");
 }
 
 function typing(e) {

@@ -32,6 +32,9 @@ ICONS = {
     "refresh-cw": '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
     "clock": '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
     "volume-2": '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
+    "plane": '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+    "zap": '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+    "arrow": '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
     "volume-x": '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>',
 }
 
@@ -81,7 +84,21 @@ EN = {
     "desc": "A free, open-source mail app for Mac and Windows with a command line built in. Claude Code, Codex and "
             "other agents can search your mail, draft replies and send them once you say yes. Local SQLite search, "
             "any IMAP mailbox.",
-    "pill": ["Free", "Open source", "Mac and Windows"],
+    "pill": ["Free", "Open source", "Mac and Windows", "Any IMAP mailbox"],
+    "news": ["New", "0.18: a paper plane, and smoother everywhere"],
+    "nav": [("#agent", "Agent"), ("#speed", "Search"), ("#features", "Features"), ("#compare", "Compare"), ("#questions", "FAQ")],
+    "get": "Download",
+    "works": "Works with any agent that runs commands",
+    "agents": ["Claude Code", "Codex", "Cursor", "Gemini CLI", "Your own scripts"],
+    "f_h2": ["Everything a mail app needs.", "Nothing it doesn’t."],
+    "bento": [
+        ("lock", "Your mail stays with you", "It talks only to your own mail server. No cloud in between, no account with us, nothing sent to us.", "wide"),
+        ("mail", "Any IMAP mailbox", "Gmail, iCloud, Fastmail, Tencent Exmail, QQ Mail, 163 Mail and the rest.", ""),
+        ("undo", "Undo Send", "A few seconds to take it back, also after you close the window.", ""),
+        ("calendar-clock", "Send later", "Pick a time; it goes out even while the app is closed.", ""),
+        ("keyboard", "Keyboard first", "J and K to move, E to archive, R to reply. ⌘/ shows them all.", ""),
+        ("check", "Free and open source", "No ads, no subscription. MIT license, so anyone can check what it does.", "wide"),
+    ],
     "h1": "The mail app your AI agent <em>can actually use</em>.",
     "lead": "A desktop mail app with a command line built in. Claude Code, Codex or any agent can search your mail "
             "and write the reply, then send it once you say yes. Or you press Send.",
@@ -162,7 +179,21 @@ ZH = dict(EN, **{
     "title": "Glintmail：AI 助手也能用的免费邮件软件（Mac / Windows）",
     "desc": "免费开源的 Mac 和 Windows 邮件软件，自带命令行。Claude Code、Codex 这类 AI 助手可以帮你搜邮件、写回复，"
             "你点头后它还能直接帮你发。本地 SQLite 搜索，支持任何 IMAP 邮箱。",
-    "pill": ["免费", "开源", "Mac 和 Windows"],
+    "pill": ["免费", "开源", "Mac 和 Windows", "任何 IMAP 邮箱"],
+    "news": ["新版", "0.18：纸飞机图标，处处更顺滑"],
+    "nav": [("#agent", "AI 助手"), ("#speed", "搜索"), ("#features", "功能"), ("#compare", "对比"), ("#questions", "问答")],
+    "get": "下载",
+    "works": "能执行命令的 AI 助手都能用",
+    "agents": ["Claude Code", "Codex", "Cursor", "Gemini CLI", "你自己的脚本"],
+    "f_h2": ["邮件软件该有的都有，", "多余的一样没有。"],
+    "bento": [
+        ("lock", "邮件只在你手里", "软件只和你自己的邮件服务器打交道，中间没有别家的云，不用注册，也不会把任何东西发给我们。", "wide"),
+        ("mail", "任何 IMAP 邮箱", "腾讯企业邮箱、QQ 邮箱、163 邮箱、Gmail、iCloud、Fastmail 都行。", ""),
+        ("undo", "撤回发送", "发出后几秒内还能撤回，关掉窗口也不怕。", ""),
+        ("calendar-clock", "定时发送", "选好时间，软件关着也会按时发出。", ""),
+        ("keyboard", "键盘优先", "J、K 上下切换，E 归档，R 回复。⌘/ 查看全部快捷键。", ""),
+        ("check", "免费，开源", "没有广告，不用订阅。代码按 MIT 许可开源，谁都可以查它做了什么。", "wide"),
+    ],
     "h1": "让 AI 助手<em>真正用得上</em>的邮件软件。",
     "lead": "一个自带命令行的桌面邮件软件。Claude Code、Codex 或任何 AI 助手，都能帮你搜邮件、写回复，你点头后还能直接帮你发。",
     "mac": ["下载 Mac 版", "M 系列芯片"], "win": ["下载 Windows 版", "Windows 10 / 11"],
@@ -271,6 +302,7 @@ def page(L):
                     '<span class="tx" data-t="%s">%s</span></span>' % (e(text), e(text)))
         return '<span class="ln say"><span class="y">agent</span> <span class="c">›</span> %s</span>' % e(text)
 
+    sp = '' if L['lang'].startswith('zh') else ' '
     d = L["draft"]
     draft = ('<div class="draft"><div class="draft-top"><span>%s%s</span><span><img src="%simg/icon.webp" alt="" width="18" '
              'height="18" loading="lazy">Glintmail</span></div>'
@@ -294,8 +326,8 @@ def page(L):
             '<div class="race-foot"><p>%s</p><button type="button" class="rerun">%s%s</button></div></div>'
             % (o_v, s_v, split, e(rc["unit"]), e(o_name), max(0.8, o_v / s_v * 100), e(o_val), e(o_val), e(o_note),
                e(s_name), slots, e(s_val), e(s_val), e(s_note), e(L["bars_note"]), icon("refresh-cw"), e(rc["rerun"])))
-    facts = "".join('<div class="fact reveal"><span class="ic">%s</span><h3>%s</h3><p>%s</p></div>' % (icon(i), e(h), e(t))
-                    for i, h, t in L["facts"])
+    bento = "".join('<div class="cell reveal %s" style="--k:%d"><span class="ic">%s</span><h3>%s</h3><p>%s</p></div>' % (w, k, icon(i), e(h), e(t))
+                    for k, (i, h, t, w) in enumerate(L["bento"]))
     dl = lambda os_, cls: ('<a class="btn %s" data-os="%s" href="%s">%s%s <small>%s</small></a>' % (  # noqa: E731
         cls, os_, DL + ("glintmail-mac.dmg" if os_ == "mac" else "glintmail-windows-x64-setup.exe"),
         icon("download"), e(L[os_][0]), e(L[os_][1])))
@@ -313,7 +345,7 @@ def page(L):
 <link rel="icon" href="{up}img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="{up}img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="{up}img/apple-touch-icon.png">
-<meta name="theme-color" content="#050a1a">
+<meta name="theme-color" content="#f4f8ff">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{e(L['title'])}">
 <meta property="og:description" content="{e(L['desc'])}">
@@ -330,79 +362,88 @@ def page(L):
 </head>
 <body class="home">
 <header class="top"><div class="wrap">
-  <a class="brand" href="{up or './'}"><img src="{up}img/icon.webp" alt="" width="30" height="30">Glintmail</a>
+  <a class="brand" href="{up or './'}"><img src="{up}img/icon.webp" alt="" width="28" height="28">Glintmail</a>
+  <nav class="links">{''.join(f'<a href="{h}">{e(t)}</a>' for h, t in L['nav'])}</nav>
   <nav>
     {top_right(L['lang'], L['other'], L['hreflang'])}
+    <a class="btn small get" href="#get">{e(L['get'])}</a>
   </nav>
 </div></header>
 
 <main>
-<section class="hero night">
-  {sky(HERO_GLINTS)}
+<section class="hero">
+  <div class="sky" aria-hidden="true"><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i></div>
+  <svg class="flight" viewBox="0 0 1200 520" preserveAspectRatio="none" aria-hidden="true">
+    <path class="trail" d="M-40 430 C 180 420, 260 250, 470 260 S 760 420, 900 250 S 1120 60, 1260 40"/>
+  </svg>
+  <span class="plane" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="wing" d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path class="fold" d="m21.854 2.147-10.94 10.939"/></svg></span>
   <div class="wrap">
-    <div class="pill">{'<b></b>'.join(e(x) for x in L['pill'])}</div>
-    <h1>{L['h1']}<span class="spark" aria-hidden="true"></span></h1>
+    <a class="news" href="{REPO}/releases/latest"><b>{e(L['news'][0])}</b><span>{e(L['news'][1])}</span>{icon('arrow')}</a>
+    <h1>{L['h1']}</h1>
     <p class="lead">{e(L['lead'])}</p>
-    <div class="cta">{dl('mac', 'primary')}{dl('win', 'primary')}</div>
+    <div class="cta">{dl('mac', 'primary')}{dl('win', 'ghost')}</div>
+    <ul class="ticks">{''.join(f'<li>{icon("check")}{e(x)}</li>' for x in L['pill'])}</ul>
   </div>
   <div class="shot"><div class="glow" aria-hidden="true"></div><div class="tilt">
     <video class="demo" data-src="{up}media/demo-{L['demo']}.mp4" poster="{up}media/demo-{L['demo']}.webp" width="1920" height="1200"
       muted loop playsinline preload="none" aria-label="{e(L['shot_alt'])}"></video>
     <button class="sound" type="button" aria-pressed="false" data-on="{e(L['sound'][0])}" data-off="{e(L['sound'][1])}" aria-label="{e(L['sound'][0])}">{icon('volume-x')}{icon('volume-2')}</button>
   </div></div>
+  <div class="works wrap"><span>{e(L['works'])}</span><ul>{''.join(f'<li>{icon("terminal")}{e(a)}</li>' for a in L['agents'])}</ul></div>
 </section>
 
-<div class="stage">
-  <section id="agent"><div class="wrap">
-    <h2 class="big reveal">{e(L['a_h2'][0])}<br><em>{e(L['a_h2'][1])}</em></h2>
-    <p class="sub reveal">{L['a_sub']} <a class="more" href="{REPO}/blob/main/docs/command-line.md">{e(L['a_guide'])} →</a></p>
-    <div class="duo reveal">
-      <div class="term-win"><div class="term-bar"><b></b><b></b><b></b></div><div class="term">{''.join(tline(w, t) for w, t in L['term'])}</div></div>
-      <div class="link" aria-hidden="true"><i></i></div>
-      {draft}
-    </div>
-    <ul class="pts reveal">{pts}</ul>
-  </div></section>
+<section id="agent" class="band"><div class="wrap">
+  <div class="head reveal"><span class="eyebrow">{icon('terminal')}glintmail</span>
+    <h2>{e(L['a_h2'][0])}{sp}<em>{e(L['a_h2'][1])}</em></h2>
+    <p class="sub">{L['a_sub']} <a class="more" href="{REPO}/blob/main/docs/command-line.md">{e(L['a_guide'])} →</a></p></div>
+  <div class="duo reveal">
+    <div class="term-win"><div class="term-bar"><b></b><b></b><b></b><span>zsh</span></div><div class="term">{''.join(tline(w, t) for w, t in L['term'])}</div></div>
+    <div class="link" aria-hidden="true"><i></i></div>
+    {draft}
+  </div>
+  <ul class="pts reveal">{pts}</ul>
+</div></section>
 
-  <section id="speed"><div class="wrap">
-    <h2 class="big reveal">{e(L['s_h2'][0])}<br><em>{e(L['s_h2'][1])}</em></h2>
-    <p class="sub reveal">{e(L['s_sub'])}</p>
-    <div class="mega reveal"><b data-n="{times}">{times}×</b><span>{e(L['faster'])}</span></div>
+<section id="speed" class="band"><div class="wrap">
+  <div class="head reveal"><span class="eyebrow">{icon('zap')}SQLite FTS</span>
+    <h2>{e(L['s_h2'][0])}{sp}<em>{e(L['s_h2'][1])}</em></h2>
+    <p class="sub">{e(L['s_sub'])}</p></div>
+  <div class="speed reveal">
+    <div class="mega"><b data-n="{times}">{times}×</b><span>{e(L['faster'])}</span></div>
     {race}
-  </div></section>
-</div>
-
-<section class="facts-wrap"><div class="wrap">
-  <div class="facts">{facts}</div>
+  </div>
 </div></section>
 
-<section id="compare"><div class="wrap">
-  <h2 class="center reveal">{e(C['cmp_h'])}</h2>
-  <p class="sub center reveal">{e(C['lead'])}</p>
+<section id="features" class="band"><div class="wrap">
+  <div class="head reveal"><h2>{e(L['f_h2'][0])}{sp}<em>{e(L['f_h2'][1])}</em></h2></div>
+  <div class="bento">{bento}</div>
+</div></section>
+
+<section id="compare" class="band"><div class="wrap">
+  <div class="head reveal"><h2>{e(C['cmp_h'])}</h2><p class="sub">{e(C['lead'])}</p></div>
   <div class="table cmp reveal"><table><thead><tr>{cmp_head}</tr></thead><tbody>{cmp_rows}</tbody></table></div>
-  <p class="note center">{e(C['cmp_note'])}</p>
-  <p class="sub center gaps reveal">{e(C['gaps'])}</p>
+  <p class="note">{e(C['cmp_note'])}</p>
+  <p class="gaps reveal">{e(C['gaps'])}</p>
 </div></section>
 
-<section id="questions"><div class="wrap">
-  <h2 class="center reveal">{e(L['q_h2'])}</h2>
+<section id="questions" class="band"><div class="wrap qa">
+  <div class="head reveal"><h2>{e(L['q_h2'])}</h2></div>
   <div class="faq">
     {''.join(f'<details><summary>{e(q)}{icon("chevron")}</summary><p>{e(a)}</p></details>' for q, a in L['q'])}
   </div>
 </div></section>
 
-<section class="finale night">
-  {sky(END_GLINTS)}
-  <div class="wrap reveal">
-  <img src="{up}img/icon.webp" alt="" width="76" height="76" loading="lazy">
+<section id="get" class="finale"><div class="wrap"><div class="panel reveal">
+  <svg class="flight" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true"><path class="trail" d="M-20 300 C 200 300, 260 120, 500 150 S 820 60, 1020 30"/></svg>
+  <img src="{up}img/icon.webp" alt="" width="84" height="84" loading="lazy">
   <h2>{L['e_h2']}</h2>
   <p class="sub">{e(L['e_sub'])}</p>
-  <div class="cta">{dl('mac', 'primary')}{dl('win', 'primary')}</div>
-</div></section>
+  <div class="cta">{dl('mac', 'light')}{dl('win', 'glass')}</div>
+</div></div></section>
 </main>
 
 <footer><div class="wrap">
-  <span class="grow">Glintmail · MIT</span>
+  <span class="grow"><img src="{up}img/icon.webp" alt="" width="20" height="20">Glintmail · MIT</span>
   <a href="{REPO}">{e(L['foot'][0])}</a>
   <a href="{REPO}/blob/main/docs/command-line.md">{e(L['foot'][1])}</a>
   <a href="{REPO}/issues">{e(L['foot'][2])}</a>
@@ -633,7 +674,7 @@ def guide(G):
 <link rel="icon" href="{up}img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="{up}img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="{up}img/apple-touch-icon.png">
-<meta name="theme-color" content="#050a1a">
+<meta name="theme-color" content="#f4f8ff">
 <meta property="og:type" content="article">
 <meta property="og:title" content="{e(G['title'])}">
 <meta property="og:description" content="{e(G['desc'])}">
