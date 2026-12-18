@@ -313,7 +313,7 @@ function leave(node, ms = 150) {
 // animation) shows that same time: it stops when the clock stops and shows what is left when it runs again.
 const CLOCKS = new Set();
 const looking = () => document.hasFocus() && !document.hidden;
-function clock(node, ms, done, follow = null) {
+function clock(node, ms, done, follow = null, seen = looking) {
   let left = ms, at = 0, id = 0;
   const holds = new Set();
   const span = follow ? follow.effect.getTiming().duration : 0;
@@ -335,16 +335,20 @@ function clock(node, ms, done, follow = null) {
     },
     again(n = ms) { left = n; CLOCKS.add(c); if (!holds.size) run(); else show(); },
     stop() { clearTimeout(id); CLOCKS.delete(c); },
+    seen,
   };
   node.addEventListener("pointerenter", () => c.hold("hover"));
   node.addEventListener("pointerleave", () => c.free("hover"));
   node.addEventListener("focusin", () => c.hold("focus"));
   node.addEventListener("focusout", (e) => { if (!node.contains(e.relatedTarget)) c.free("focus"); });
   CLOCKS.add(c);
-  if (looking()) run(); else { holds.add("away"); follow?.pause(); show(); }
+  if (seen()) run(); else { holds.add("away"); follow?.pause(); show(); }
   return c;
 }
-const awayAll = () => { for (const c of CLOCKS) if (looking()) c.free("away"); else c.hold("away"); };
+// a pill that only says something (a draft is ready) counts down while the window is on screen, even when another
+// app has the focus: a draft made in a terminal beside the app would otherwise wait there, its ring stopped (#216)
+const onScreen = () => !document.hidden;
+const awayAll = () => { for (const c of CLOCKS) if (c.seen()) c.free("away"); else c.hold("away"); };
 addEventListener("blur", awayAll);
 addEventListener("focus", awayAll);
 document.addEventListener("visibilitychange", awayAll);
@@ -416,16 +420,18 @@ function toast(text, opts = {}) {
   if (old.length) {
     const w = old[0].offsetWidth;
     node.classList.add("swap");
+    old.forEach((n) => PILLS.get(n)?.stop());
     old[0].replaceWith(node);
     old.slice(1).forEach((n) => n.remove());
     if (!REDUCED.matches) node.animate([{ width: w + "px" }, { width: node.offsetWidth + "px" }], { duration: 260, easing: EASE });
   } else glide(box, () => box.append(node));
   const ms = opts.ms ?? (opts.error ? 7000 : 3200);
-  if (ms) c = clock(node, ms, close, first?.ring);
+  if (ms) c = clock(node, ms, close, first?.ring, opts.seen === "screen" ? onScreen : looking);
   const swapLead = (n) => { const was = node.querySelector(".toast-lead"); if (was) was.replaceWith(n); else node.prepend(n); node.classList.add("has-lead"); };
   const dropAct = () => { act?.remove(); act = null; node.classList.remove("has-act"); };
   const h = {
     close, node,
+    stop: () => c?.stop(),
     // shown again: its time starts over; the pill stays still
     again: () => { if (ms) c?.again(ms); },
     set: (s) => morph(node, () => { node.querySelector(".toast-main").textContent = s; }),
@@ -1603,7 +1609,7 @@ function showMulti() {
   const anyUnread = rows.some((r) => r.unread), allFlagged = rows.length && rows.every((r) => r.flagged);
   const inTrash = rows.length && rows.every((r) => r.folder === "trash");
   const inJunk = rows.length && rows.every((r) => r.folder === "junk");
-  // moves first, as equal buttons on one line; the marks below them, quieter; the key shows on hover
+  // moves first, as equal buttons on one line; the marks on their own line below, in the same button box (#214)
   const b = (ic, label, run, key, cls = "btn") => el("button", { class: cls, onclick: run, "data-tip": key ? "" : null, "data-key": key,
     html: icon(ic, "small") + `<span>${esc(label)}</span>` });
   const acts = el("div", { class: "multi-acts" },
@@ -1612,8 +1618,8 @@ function showMulti() {
       inTrash ? null : b("trash-2", t("trash_it"), () => moveMail(ids, "trash"), "#"),
       b("folder-input", t("move_to"), (e) => moveMenu(e.currentTarget, ids), "V")),
     el("div", { class: "multi-marks" },
-      b(anyUnread ? "mail-open" : "mail", anyUnread ? t("read") : t("unread"), () => markMail(ids, "seen", anyUnread), "U", "btn quiet"),
-      b(allFlagged ? "star-off" : "star", allFlagged ? t("unflag") : t("flag"), () => markMail(ids, "flagged", !allFlagged), "S", "btn quiet")));
+      b(anyUnread ? "mail-open" : "mail", anyUnread ? t("read") : t("unread"), () => markMail(ids, "seen", anyUnread), "U"),
+      b(allFlagged ? "star-off" : "star", allFlagged ? t("unflag") : t("flag"), () => markMail(ids, "flagged", !allFlagged), "S")));
   const title = t("n_selected", ids.length), cards = Math.min(3, ids.length);
   const was = $("#pane > .multi:not(.pane-ghost)");
   if (was) {
@@ -4922,7 +4928,7 @@ async function showAsks(asks) {
   S.asksN = Math.max(...fresh.map((x) => x.n));
   for (const x of fresh.filter((x) => now - x.at < 600)) {
     if (x.kind === "open") await openMail(x.id);
-    else toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), bar: 12000, id: "ask", ms: 12000, action: { label: t("open"), run: () => openMail(x.id) } });
+    else toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), bar: 6000, id: "ask", ms: 6000, seen: "screen", action: { label: t("open"), run: () => openMail(x.id) } });
   }
 }
 window.glintmailPoll = () => refreshCounts();

@@ -36,7 +36,15 @@ class Pill(unittest.TestCase):
 
     def test_draft_from_the_command_line(self):
         s = fn("async function showAsks(")
-        self.assertIn('toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), bar: 12000', s)
+        self.assertIn('toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), bar: 6000, id: "ask", ms: 6000, seen: "screen"', s)
+
+    def test_draft_ready_counts_down_beside_a_terminal(self):
+        # #216: another app in front (the terminal that made the draft) does not stop the ring; a hidden window does
+        self.assertIn("const onScreen = () => !document.hidden;", JS)
+        self.assertIn('opts.seen === "screen" ? onScreen : looking', fn("function toast("))
+        self.assertIn("c.seen()", JS)
+        # the pill it takes the place of stops its own clock
+        self.assertIn("PILLS.get(n)?.stop()", fn("function toast("))
         self.assertIn('/[\\s:：]+$/u', fn("function headOf("))
         # every language's words come before the subject, so the head is never empty
         for m in re.finditer(r'draft_ready: "([^"]*)"', read("app", "i18n.js")):

@@ -991,7 +991,8 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 
 .multi-moves .btn { min-width: 0; padding: 0 14px; }
 .multi-moves.stack { display: grid; grid-auto-flow: row; width: min(100%, 300px); }
 .multi-moves .btn span, .multi-marks .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.multi-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+.multi-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.multi-marks .btn { padding: 0 14px; }
 .btn.quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--text-2); font-weight: 500; }
 .btn.quiet:hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .btn.quiet:hover:not(:disabled) .i { color: var(--text); }
