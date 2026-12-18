@@ -3802,7 +3802,9 @@ def cmd_draft(a):
                       "preview_html": preview}, ensure_ascii=False, indent=1))
     with contextlib.suppress(OSError):
         if app_running():               # the app shows a short note with a button to open it
-            tell_app("draft", "%s:%d" % (CFG.short(CFG.folders["drafts"]), new_uid), subject)
+            # with --replace the app learns which draft this one takes the place of, to show the new one (#215)
+            tell_app("draft", "%s:%d" % (CFG.short(CFG.folders["drafts"]), new_uid), subject,
+                     **({"replaces": a.replace} if a.replace else {}))
 
 
 def cmd_drafts(a):

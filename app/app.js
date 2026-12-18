@@ -4075,8 +4075,12 @@ async function sendCompose(force = false, at = null) {
     return problemsSheet(r.problems, at);
   }
   c.busy = false;
+  const was = c.replace;
   c.replace = r.id; c.dirty = false; c.lastState = { ...st, replace: r.id };
-  const reopen = async () => { if (S.compose && !(await leaveCompose())) return; S.compose = c; renderCompose(); };
+  // the draft leaves Drafts the moment it is sent, its row folding away, and comes back if the send is undone or
+  // fails (#209)
+  const back = leaveDrafts([was, r.id]);
+  const reopen = async () => { back(); if (S.compose && !(await leaveCompose())) return; S.compose = c; renderCompose(); };
   // out of the way while it waits
   S.compose = null;
   if (S.sel && S.folder !== "drafts" && S.folder !== "scheduled") openThread(S.sel); else showEmpty();
@@ -4091,6 +4095,28 @@ async function sendCompose(force = false, at = null) {
     return;
   }
   await sendWithUndo(r.id, reopen);
+}
+
+// a sent draft's row goes from the list at once (hidden, so a refresh in the send's pause does not bring it back);
+// the function given back shows it again
+function leaveDrafts(ids) {
+  ids = [...new Set(ids.filter(Boolean))];
+  ids.forEach((i) => hidden.add(i));
+  if (S.multi.size) { ids.forEach((i) => S.multi.delete(i)); syncSel(); }
+  if (ids.includes(S.sel)) { S.sel = null; syncSel(); }
+  const gone = ids.map((i) => $(`.row[data-id="${CSS.escape(i)}"]`)).filter(Boolean);
+  if (gone.length) {
+    S.rows = S.rows.filter((x) => !ids.includes(x.id));
+    shownIds = new Set(S.rows.map((x) => x.id));
+    foldRows(gone).then(() => { gone.forEach((n) => n.remove()); if (!S.rows.length) renderRows(); });
+  }
+  let undone = false;
+  return () => {
+    if (undone) return;
+    undone = true;
+    ids.forEach((i) => hidden.delete(i));
+    if (S.folder === "drafts") loadList({ quiet: true });
+  };
 }
 
 // the pause after Send: Undo stops the mail before it leaves; after that it can't be called back
@@ -4928,8 +4954,26 @@ async function showAsks(asks) {
   S.asksN = Math.max(...fresh.map((x) => x.n));
   for (const x of fresh.filter((x) => now - x.at < 600)) {
     if (x.kind === "open") await openMail(x.id);
-    else toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), bar: 6000, id: "ask", ms: 6000, seen: "screen", action: { label: t("open"), run: () => openMail(x.id) } });
+    else draftAsk(x);
   }
+}
+// a draft from the command line. With --replace it takes the place of one (#215): Drafts shows the new one; the
+// same draft open here loads again, or, with changes not yet saved, a pill asks before it is replaced
+async function draftAsk(x) {
+  const sub = x.subject || t("no_subject"), c = S.compose;
+  const swap = x.replaces && c && c.replace === x.replaces;
+  if (x.replaces && S.sel === x.replaces) S.sel = x.id;
+  if (S.folder === "drafts") loadList({ quiet: true });
+  const load = async () => {
+    if (S.compose !== c) return;
+    clearTimeout(c.autosave); S.compose = null;
+    await openCompose({ mode: "draft", id: x.id });
+  };
+  if (!swap) return toast(headOf("draft_ready"), { sub, bar: 6000, id: "ask", ms: 6000, seen: "screen", action: { label: t("open"), run: () => openMail(x.id) } });
+  if (!c.dirty && !c.busy) { await load(); return toast(headOf("draft_updated"), { sub, icon: "check", id: "ask" }); }
+  // kept as it is, a save here takes the place of the new one
+  c.replace = x.id;
+  toast(headOf("draft_changed"), { sub, id: "ask", ms: 0, action: { label: t("load_new"), run: load } });
 }
 window.glintmailPoll = () => refreshCounts();
 function applyStatus(st) {

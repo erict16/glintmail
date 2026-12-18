@@ -35,8 +35,32 @@ class Pill(unittest.TestCase):
         self.assertIn("has-lead", fn("function toast("))
 
     def test_draft_from_the_command_line(self):
-        s = fn("async function showAsks(")
-        self.assertIn('toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), bar: 6000, id: "ask", ms: 6000, seen: "screen"', s)
+        self.assertIn("else draftAsk(x);", fn("async function showAsks("))
+        s = fn("async function draftAsk(")
+        self.assertIn('toast(headOf("draft_ready"), { sub, bar: 6000, id: "ask", ms: 6000, seen: "screen"', s)
+
+    def test_a_draft_replaced_from_the_command_line(self):
+        # #215: the open draft loads again; with unsaved changes a pill asks first
+        s = fn("async function draftAsk(")
+        self.assertIn("c.replace === x.replaces", s)
+        self.assertIn("if (!c.dirty && !c.busy) { await load();", s)
+        self.assertIn('action: { label: t("load_new"), run: load }', s)
+        self.assertIn('if (S.folder === "drafts") loadList({ quiet: true });', s)
+        cli = read("glintmail.py")
+        self.assertIn('**({"replaces": a.replace} if a.replace else {})', cli)
+        self.assertIn('ask["replaces"] = x["replaces"]', read("glintmail_app.py"))
+        for k in ("draft_updated", "draft_changed", "load_new"):
+            self.assertEqual(read("app", "i18n.js").count(k + ":"), 8, k)
+
+    def test_a_sent_draft_leaves_drafts_at_once(self):
+        # #209: the row folds away on Send; Undo or a failed send brings it back
+        s = fn("async function sendCompose(")
+        self.assertIn("const back = leaveDrafts([was, r.id]);", s)
+        self.assertIn("const reopen = async () => { back();", s)
+        d = fn("function leaveDrafts(")
+        self.assertIn("hidden.add(i)", d)
+        self.assertIn("foldRows(gone)", d)
+        self.assertIn("hidden.delete(i)", d)
 
     def test_draft_ready_counts_down_beside_a_terminal(self):
         # #216: another app in front (the terminal that made the draft) does not stop the ring; a hidden window does
