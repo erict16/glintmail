@@ -2384,7 +2384,47 @@ function msgNode(r, expanded) {
   const whoBox = el("div", { class: "msg-who" },
     el("div", { class: "msg-from", html: `<b>${esc(nameOf(r.from))}</b>` + (r.from.name ? `<span class="addr">&lt;${esc(r.from.addr)}&gt;</span>` : "") }));
   const to = [...r.to, ...r.cc];
-  const toLine = el("div", { class: "msg-to" }, (t("to") + " ") + to.map(who).join(", "));
+  // closed: the first few names, then a count that never gets cut off, and a chevron that says it opens
+  const toClosed = () => {
+    const names = el("span", { class: "tn" }, t("to") + " " + to.slice(0, 3).map(who).join(", "));
+    const more = to.length > 3 ? el("span", { class: "tm" }, t("recipients_more", to.length - 3)) : null;
+    toLine.replaceChildren(...[names, more, toArrow()].filter(Boolean));
+  };
+  const toArrow = () => el("span", { class: "tc", html: icon("chevron-down", "small") });
+  // open: one person per chip, so a name and its address never break apart; the arrow turns up to close it
+  const toOpen = () => {
+    const line = (lab, list) => list.length ? `<span class="pl">${esc(lab)}</span><span class="pv">` +
+      list.map((p) => `<span class="pp">${esc(p.name || p.addr)}${p.name ? ` <span class="addr">${esc(p.addr)}</span>` : ""}</span>`).join("") + "</span>" : "";
+    toLine.innerHTML = line(t("to"), r.to) + line(t("cc"), r.cc);
+    toLine.append(toArrow());
+  };
+  // the line grows or shrinks to its new height, the names fade in, the arrow turns
+  let toAnim = [];
+  const toggleTo = () => {
+    const open = !toLine.classList.contains("open");
+    toAnim.forEach((a) => a.cancel()); toAnim = [];
+    const from = toLine.offsetHeight;
+    toLine.classList.toggle("open", open);
+    toLine.setAttribute("aria-expanded", String(open));
+    open ? toOpen() : toClosed();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = toLine.offsetHeight, ease = "cubic-bezier(.2, .8, .2, 1)";
+    toLine.style.overflow = "hidden";
+    const h = toLine.animate([{ height: from + "px" }, { height: to + "px" }], { duration: open ? 260 : 200, easing: ease });
+    h.onfinish = h.oncancel = () => { toLine.style.overflow = ""; };
+    toAnim.push(h);
+    [...toLine.children].filter((n) => !n.classList.contains("tc")).forEach((n, k) => toAnim.push(
+      n.animate([{ opacity: 0, transform: open ? "translateY(-4px)" : "none" }, { opacity: 1, transform: "none" }],
+        { duration: open ? 220 : 160, delay: open ? Math.min(k, 6) * 18 : 0, easing: ease, fill: "backwards" })));
+    const arrow = toLine.querySelector(".tc");
+    if (arrow) toAnim.push(arrow.animate([{ transform: `rotate(${open ? 0 : 180}deg)` }, { transform: `rotate(${open ? 180 : 0}deg)` }],
+      { duration: 220, easing: ease }));
+    const date = head.querySelector(".msg-date");
+    if (!open && date) toAnim.push(date.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" }));
+  };
+  const toLine = el("div", { class: "msg-to", role: "button", tabindex: "0", "aria-expanded": "false", title: to.map((p) => p.addr).join(", ") });
+  toLine.addEventListener("keydown", (e) => { if (K.isIME(e)) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); toggleTo(); } });
+  toClosed();
   const snip = el("div", { class: "msg-snip" }, r.snippet);
   whoBox.append(expanded ? toLine : snip);
   // reply / reply all / forward sit on each open message's own header (the top right of the window stays free for
@@ -2406,12 +2446,7 @@ function msgNode(r, expanded) {
       loadBody(node, r);
       S.focus = r.id; renderToolbar();
     } else if (e.target.closest(".msg-to")) {
-      if (toLine.classList.toggle("open")) {
-        // one person per chip, so a name and its address never break apart
-        const line = (lab, list) => list.length ? `<span class="pl">${esc(lab)}</span><span>` +
-          list.map((p) => `<span class="pp">${esc(p.name || p.addr)}${p.name ? ` <span class="addr">${esc(p.addr)}</span>` : ""}</span>`).join("") + "</span>" : "";
-        toLine.innerHTML = line(t("to"), r.to) + line(t("cc"), r.cc);
-      } else toLine.textContent = t("to") + " " + to.map(who).join(", ");
+      toggleTo();
     } else { S.focus = r.id; renderToolbar(); }
   });
   if (expanded) loadBody(node, r);
