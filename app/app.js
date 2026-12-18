@@ -4505,11 +4505,8 @@ const mailSound = () => (PREFS.sound === "off" || SOUNDS.includes(PREFS.sound) ?
 // the app icon the person picked (Settings, Appearance): the Dock or taskbar, the page's logos and its tab icon follow it
 const APP_ICONS = [
   ["default", "logo.png", "icon_default"],
-  ["plane", "logo-plane.png", "icon_plane"],
-  ["ribbon", "logo-ribbon.png", "icon_ribbon"],
+  ["classic", "logo-classic.png", "icon_classic"],
   ["ragdoll", "logo-ragdoll.png", "icon_ragdoll"],
-  ["painted", "logo-painted.png", "icon_painted"],
-  ["ginger", "logo-ginger.png", "icon_ginger"],
 ];
 function appIcon() { return APP_ICONS.find(([k]) => k === PREFS.icon) || APP_ICONS[0]; }
 function logoSrc() { return appIcon()[1]; }
