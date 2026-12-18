@@ -590,10 +590,11 @@ function renderNav() {
     winAcct.replaceChildren(el("span", { class: "acct-av" }, av), el("span", { class: "acct-name" }, label), el("span", { html: icon("chevron-down") }).firstChild);
     winAcct.dataset.tip = who_; winAcct.setAttribute("aria-label", who_);
   }
-  const footAcct = $("#foot-account");
-  if (footAcct) { footAcct.innerHTML = icon("circle-user-round") + `<span class="label">${esc(t("account"))}</span>`; footAcct.title = who_; }
-  const footSet = $("#foot-settings");
+  const macAcct = $("#mac-account");
+  if (macAcct) { macAcct.innerHTML = icon("circle-user-round"); macAcct.dataset.tip = who_; macAcct.setAttribute("aria-label", who_); }
+  const footSet = $("#foot-settings"), footKey = $("#foot-shortcuts");
   if (footSet) footSet.innerHTML = icon("settings") + `<span class="label">${esc(t("settings"))}</span>`;
+  if (footKey) footKey.innerHTML = icon("keyboard") + `<span class="label">${esc(t("shortcuts"))}</span>`;
 }
 // the sidebar's update button: Update to v…, then the download's progress, then Restart (#76)
 function drawUpdate() {
@@ -1039,14 +1040,15 @@ MSGS.push([/^Can't download the update\./, "err_upd_dl"], [/^The download is dam
 MSGS.push([/^A folder can't go inside itself\./, "err_folder_self"], [/^A folder can't go inside (.*)\.$/, "err_folder_into"]);
 
 const syncNow = () => api("sync").then(() => toast(t("syncing"), { id: "sync" })).catch(fail);
-// the account switcher at the top of the sidebar; Settings and Shortcuts are in the sidebar's footer
+// the account menu at the top of the sidebar (a pill on Windows, an icon beside Compose on the Mac);
+// Settings and Shortcuts are in the sidebar's footer
 function accountMenu(anchor) {
-  const at = anchor instanceof Element ? anchor : $("#win-account") || $("#foot-account");
+  const at = anchor instanceof Element ? anchor : $("#win-account") || $("#mac-account");
   menu(at, [
     { note: S.boot.demo ? t("demo") : S.boot.user },
     { icon: "refresh-cw", label: t("sync_now"), key: MOD + "R", run: syncNow },
     { icon: "folder-plus", label: t("new_folder"), run: () => newFolder() },
-  ], { above: at.id === "foot-account" });
+  ]);
 }
 
 // ---- C1 pure: start (no page, no app state: tests/test_group_c1.py runs this part in node)
@@ -5093,7 +5095,7 @@ function drawProblem() {
   const kind = st.error ? problemKind(st) : null;
   const key = st.error ? kind + "|" + st.error : null;
   $("#win-account")?.classList.toggle("alert", !!key);
-  $("#foot-account")?.classList.toggle("alert", !!key);
+  $("#mac-account")?.classList.toggle("alert", !!key);
   $("#here-btn")?.classList.toggle("alert", !!key);       // the sidebar is a drawer: its button carries the dot
   clearTimeout(prob.timer);
   if (!key || prob.dismissed === key) {
@@ -5269,7 +5271,7 @@ async function checkUpdates() {
 document.documentElement.classList.add(MAC ? "mac" : WIN ? "win" : "other");
 // the account: on Windows a switcher in the top row; elsewhere an icon at the foot of the sidebar, so the Mac's
 // window buttons keep the top left to themselves (#212)
-if (WIN) $("#foot-account").remove(); else $("#win-account").remove();
+if (WIN) $("#mac-account").remove(); else $("#win-account").remove();
 // the sidebar's list fades out at an edge where there is more to scroll to
 {
   const nav = $("#nav");
@@ -5355,10 +5357,11 @@ function start(boot) {
   placeCompose();
   const winAcct = $("#win-account");
   if (winAcct) winAcct.onclick = () => accountMenu(winAcct);
-  const footAcct = $("#foot-account");
-  if (footAcct) footAcct.onclick = () => accountMenu(footAcct);
-  const footSet = $("#foot-settings");
+  const macAcct = $("#mac-account");
+  if (macAcct) macAcct.onclick = () => accountMenu(macAcct);
+  const footSet = $("#foot-settings"), footKey = $("#foot-shortcuts");
   if (footSet) footSet.onclick = () => { sideOpen(false); openSettings(); };
+  if (footKey) footKey.onclick = () => { sideOpen(false); shortcutsSheet(); };
   $("#search").placeholder = t("search");
   Object.assign($("#search-btn").dataset, { tip: t("search"), key: MAC ? "⌘K" : "Ctrl K" });
   $("#search-btn").setAttribute("aria-label", t("search"));

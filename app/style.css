@@ -155,8 +155,8 @@ input, textarea, select { font: inherit; color: inherit; }
 .nav.more-up { --fade-up: 18px; }
 .nav.more-down { --fade-down: 24px; }
 /* not on Windows: the account is the first row of the sidebar's footer, above Settings */
-.foot-acct { position: relative; }
-.foot-acct.alert::after { content: ""; position: absolute; top: 8px; left: 22px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--side); }
+.acct-btn { position: relative; }
+.acct-btn.alert::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--side); }
 .nav-item { flex: none; }
 .nav-item.other { padding-left: calc(10px + var(--depth, 0) * 16px); }
 #filter-btn { flex: none; margin-left: 4px; position: relative; }
