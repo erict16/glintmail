@@ -62,6 +62,15 @@ class Pill(unittest.TestCase):
         self.assertIn("foldRows(gone)", d)
         self.assertIn("hidden.delete(i)", d)
 
+    def test_leaving_a_draft_does_not_wait_for_its_save(self):
+        # #210: the next draft opens at once; the old one saves on its own, and opens again under its new id
+        s = fn("async function leaveCompose(")
+        self.assertNotIn("await saveDraft", s)
+        self.assertIn("if (dirty) c.lastState = composeState();", s)
+        self.assertIn("LEAVING.set(was, { c, job })", s)
+        self.assertIn("opts = { ...opts, id: left.c.replace }", fn("async function openCompose("))
+        self.assertIn("replace: c.replace }", fn("function saveDraft("))
+
     def test_draft_ready_counts_down_beside_a_terminal(self):
         # #216: another app in front (the terminal that made the draft) does not stop the ring; a hidden window does
         self.assertIn("const onScreen = () => !document.hidden;", JS)
@@ -103,11 +112,14 @@ class Pill(unittest.TestCase):
     def test_motion_glides_and_respects_less_motion(self):
         for f in ("function glide(", "function morph(", "function ring("):
             self.assertIn("REDUCED.matches", fn(f))
-        self.assertIn("toast-in .2s ease-out", rule(".toast"))
+        self.assertIn("toast-in .34s cubic-bezier(.2, .8, .2, 1)", rule(".toast"))
 
     def test_quiet_motion(self):
-        """Eric, 10th Dec 2026: the motion was "noisy". A short fade with a small slide; no bounce, no nod, no shake."""
-        self.assertIn("@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }", CSS)
+        """Eric, 10th Dec 2026: the motion was "noisy". A short fade with a small slide; no bounce, no nod, no shake.
+        18th Dec: coming and going should look better: a little growth with the slide, eased out, still no bounce."""
+        self.assertIn("@keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }", CSS)
+        self.assertIn("@keyframes toast-out { to { opacity: 0; transform: translateY(6px) scale(.97); } }", CSS)
+        self.assertNotIn("cubic-bezier(.2, 1.", CSS)
         self.assertNotIn("tick-in", CSS)
         self.assertNotIn("cubic-bezier(.3, 1.35", CSS)
         self.assertNotIn("translateX(-5px)", fn("function toast("))

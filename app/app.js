@@ -412,7 +412,7 @@ function toast(text, opts = {}) {
     if (!node.isConnected || node.classList.contains("out")) return;
     if (REDUCED.matches) { node.remove(); return; }
     node.classList.add("out");
-    setTimeout(() => { if (node.parentNode) glide(node.parentNode, () => node.remove()); }, 180);
+    setTimeout(() => { if (node.parentNode) glide(node.parentNode, () => node.remove()); }, 220);
   };
   let act = opts.action ? el("button", { class: "toast-act", onclick: () => { close(); opts.action.run(); } }, opts.action.label) : null;
   if (act) { node.append(act); node.classList.add("has-act"); }
@@ -556,7 +556,8 @@ function renderNav() {
   for (const [i, f] of folders.entries()) {
     if (f.other && !seenOther) nav.append(navSection());
     const kids = f.other && folders[i + 1]?.other && folders[i + 1].depth > (f.depth || 0);
-    const n = f.key === "inbox" || f.other ? f.unread : ["drafts", "scheduled", "flagged"].includes(f.key) ? f.total : 0;
+    // Starred keeps no count: it is mail kept, not mail to deal with (as in Gmail and Outlook)
+    const n = f.key === "inbox" || f.other ? f.unread : ["drafts", "scheduled"].includes(f.key) ? f.total : 0;
     const name = f.other ? f.label : t(f.key);
     const b = el("button", { class: "nav-item" + (f.other ? " other" : "") + (f.key === S.folder && !S.query ? " on" : "") + (was && !was.has(f.key) && f.other ? " new" : ""),
       style: f.other && f.depth ? `--depth:${f.depth}` : null, "data-folder": f.key, "data-tip": f.other ? f.key : name, "data-rail": "", onclick: () => { sideOpen(false); openFolder(f.key); },
@@ -581,8 +582,7 @@ function renderNav() {
     nav.append(b);
   }
   applyFold();
-  const who_ = S.boot.demo ? t("demo") : S.boot.user, acct = $("#account");
-  acct.dataset.tip = who_; acct.setAttribute("aria-label", who_);
+  const who_ = S.boot.demo ? t("demo") : S.boot.user;
   const winAcct = $("#win-account");
   if (winAcct) {
     const label = S.boot.demo ? t("demo") : (S.boot.name || (S.boot.user || "").split("@")[0] || S.boot.user || "");
@@ -590,9 +590,10 @@ function renderNav() {
     winAcct.replaceChildren(el("span", { class: "acct-av" }, av), el("span", { class: "acct-name" }, label), el("span", { html: icon("chevron-down") }).firstChild);
     winAcct.dataset.tip = who_; winAcct.setAttribute("aria-label", who_);
   }
-  const footSet = $("#foot-settings"), footKey = $("#foot-shortcuts");
+  const footAcct = $("#foot-account");
+  if (footAcct) { footAcct.innerHTML = icon("circle-user-round") + `<span class="label">${esc(t("account"))}</span>`; footAcct.title = who_; }
+  const footSet = $("#foot-settings");
   if (footSet) footSet.innerHTML = icon("settings") + `<span class="label">${esc(t("settings"))}</span>`;
-  if (footKey) footKey.innerHTML = icon("keyboard") + `<span class="label">${esc(t("shortcuts"))}</span>`;
 }
 // the sidebar's update button: Update to v…, then the download's progress, then Restart (#76)
 function drawUpdate() {
@@ -642,7 +643,7 @@ function unfold(key) {
 function applyFold() {
   const folded = new Set(PREFS.folded || []), all = folded.has("@mine");
   const items = $$("#nav .nav-item.other"), sum = new Map(items.map((b) => [b, +b.dataset.n]));
-  const stack = [];
+  const stack = [], moving = [];
   let secSum = 0;
   for (const b of items) {
     const d = +b.dataset.depth;
@@ -650,10 +651,14 @@ function applyFold() {
     const up = stack.find((x) => folded.has(x.dataset.folder));
     if (up) sum.set(up, sum.get(up) + +b.dataset.n);
     if (all) secSum += +b.dataset.n;
-    b.classList.toggle("gone", (all || !!up) && !b.classList.contains("on"));
+    const gone = (all || !!up) && !b.classList.contains("on");
+    if (gone !== b.classList.contains("gone")) moving.push([b, gone]);
+    b.classList.toggle("gone", gone);
     b.classList.toggle("folded", folded.has(b.dataset.folder));
     stack.push(b);
   }
+  // the rows come in one after another from the top, and go from the bottom up (a short step, eight at most)
+  moving.forEach(([b, gone], k) => b.style.setProperty("--k", Math.min(gone ? moving.length - 1 - k : k, 8)));
   for (const [b, n] of sum) $(".count", b).textContent = n || "";
   const sec = $("#nav .nav-sec");
   if (sec) { sec.classList.toggle("folded", all); $(".count", sec).textContent = all && secSum ? secSum : ""; }
@@ -1034,21 +1039,14 @@ MSGS.push([/^Can't download the update\./, "err_upd_dl"], [/^The download is dam
 MSGS.push([/^A folder can't go inside itself\./, "err_folder_self"], [/^A folder can't go inside (.*)\.$/, "err_folder_into"]);
 
 const syncNow = () => api("sync").then(() => toast(t("syncing"), { id: "sync" })).catch(fail);
+// the account switcher at the top of the sidebar; Settings and Shortcuts are in the sidebar's footer
 function accountMenu(anchor) {
-  const el_ = anchor instanceof Element ? anchor : $("#account");
-  const bottom = el_ === $("#account");
-  menu(el_, [
+  const at = anchor instanceof Element ? anchor : $("#win-account") || $("#foot-account");
+  menu(at, [
     { note: S.boot.demo ? t("demo") : S.boot.user },
-    ...(bottom ? [{ icon: "settings", label: t("settings"), key: MOD + ",", run: openSettings }] : []),
     { icon: "refresh-cw", label: t("sync_now"), key: MOD + "R", run: syncNow },
     { icon: "folder-plus", label: t("new_folder"), run: () => newFolder() },
-    ...(bottom ? [
-      { icon: "keyboard", label: t("shortcuts"), key: MOD + "/", run: shortcutsSheet },
-      { icon: "download", label: t("upd_check"), run: checkUpdates },
-      "-",
-      { note: t("version", S.boot.version) },
-    ] : []),
-  ], { above: bottom });
+  ], { above: at.id === "foot-account" });
 }
 
 // ---- C1 pure: start (no page, no app state: tests/test_group_c1.py runs this part in node)
@@ -3497,6 +3495,9 @@ const { ADDR_RE, parseAddrs } = K;
 
 async function openCompose(opts) {
   if (S.compose && !(await leaveCompose())) return;
+  // the draft just closed is opened again while it saves: wait for that save, and open it under its new id
+  const left = opts.mode === "draft" && LEAVING.get(opts.id);
+  if (left) { await left.job.catch(() => {}); opts = { ...opts, id: left.c.replace }; }
   const seq = ++threadSeq;            // a mail still loading does not replace the compose view, nor this a later choice
   let c;
   try {
@@ -3999,7 +4000,8 @@ function saveDraft(c = S.compose, opts = {}) {
   const job = saving.then(async () => {
     if (!c || c.busy) return;         // Send has it: a second copy would stay in Drafts
     const edits = c.edits;
-    const st = S.compose === c ? composeState(opts) : c.lastState;
+    // closed meanwhile: what it showed when it closed, under the id the save before this one gave it
+    const st = S.compose === c ? composeState(opts) : c.lastState && { ...c.lastState, replace: c.replace };
     if (!st) return;
     if (S.compose === c) setStatus(t("saving"));
     try {
@@ -4018,7 +4020,10 @@ function saveDraft(c = S.compose, opts = {}) {
   return job;
 }
 
-// close the compose (saving it when it was changed). false when the save failed and it stays open.
+// close the compose, saving it when it was changed. The save runs on its own, so the next mail or draft opens at
+// once instead of after the server has the old one (#210); if it fails, a pill offers to open it again.
+// false when it can't close now (Send has it, or a file is still uploading).
+const LEAVING = new Map();     // a draft's id -> its save still running after it was closed: { c, job }
 async function leaveCompose() {
   const c = S.compose;
   if (!c) return true;
@@ -4026,13 +4031,21 @@ async function leaveCompose() {
   if (c.busy) return false;
   // a draft saved now would go without the file still uploading
   if (c.atts.some((a) => a.uploading)) { toast(t("att_wait"), { id: "att-wait" }); return false; }
-  if (c.dirty) {
-    try { await saveDraft(c); toast(t("draft_saved")); }
-    catch (e) { fail(e); return false; }
-  }
+  const dirty = c.dirty;
+  if (dirty) c.lastState = composeState();
   S.compose = null;
   renderToolbar();
-  if (S.folder === "drafts" || S.folder === "scheduled") loadList({ quiet: true });
+  if (dirty) {
+    const was = c.replace, job = saveDraft(c);
+    if (was) { LEAVING.set(was, { c, job }); job.finally(() => LEAVING.delete(was)).catch(() => {}); }
+    job.then(() => {
+      toast(t("draft_saved"));
+      if (S.folder === "drafts" || S.folder === "scheduled") loadList({ quiet: true });
+    }, (e) => toast(e?.message || String(e), { error: true, ms: 0, action: { label: t("open"), run: async () => {
+      if (S.compose && !(await leaveCompose())) return;
+      c.busy = false; c.dirty = true; S.compose = c; renderCompose();
+    } } }));
+  } else if (S.folder === "drafts" || S.folder === "scheduled") loadList({ quiet: true });
   return true;
 }
 
@@ -4288,7 +4301,7 @@ async function openSettings(opts) {
   const foot = el("div", { class: "settings-foot" }, el("div", { class: "settings-meta" }, verEl, updBtn), msg, cancelBtn, saveBtn);
   const tabs = [["account", "circle-user-round", "account"], ["signature", "square-pen", "signature"], ["sending", "type", "composing"],
     ["notify", "bell", "notifications"], ["appearance", "sun", "appearance"], ["privacy", "shield", "privacy"], ["region", "languages", "region"],
-    ...(s.demo ? [] : [["cli", "terminal", "cli"]])];
+    ["keys", "keyboard", "shortcuts"], ...(s.demo ? [] : [["cli", "terminal", "cli"]])];
   const drawNav = () => {
     nav.replaceChildren(el("h3", {}, t("settings")));
     for (const [k, ic, lab] of tabs) nav.append(el("button", { class: "nav-item" + (k === tab ? " on" : ""), onclick: () => { grab(); tab = k; drawNav(); draw(); }, html: icon(ic) + `<span class="label">${esc(t(lab))}</span>` }));
@@ -4478,6 +4491,8 @@ async function openSettings(opts) {
         cmd.replaceChildren(cmd.firstChild, card, res);
       };
       drawCli();
+    } else if (tab === "keys") {
+      body.append(keysPage());
     } else if (tab === "region") {
       const lang = selectBox([["system", t("system_x", LANG_NAMES.find(([k]) => k === systemLang())[1])], ...LANG_NAMES], PREFS.lang || "system", (val) => {
         setPref({ lang: val }); setLocale(PREFS); relabel(); relabelSheet();
@@ -4737,22 +4752,84 @@ function stepTextSize(d) {
   if (n !== textSize()) { setTextSize(n); toast(t("text_size") + " " + n, { id: "zoom", ms: 1400 }); }
 }
 
-function shortcutsSheet() {
-  const groups = [
-    ["mailbox", [["J  K", "next_mail"], ["C", "compose"], ["/", "search"], [MOD + "R", "sync_now"], [MOD + "Z", "undo"], [MOD + "A", "select_all"], [MOD + "Click", "add_select"], ["⇧Click", "range_select"], ["Esc", "close_clear"]]],
-    ["reading", [["R", "reply"], ["A", "replyall"], ["F", "forward"], ["E", "archive_it"], ["#", "trash_it"], ["V", "move_to"], ["U", "unread"], ["S", "flag"], [MOD + "P", "print"], [MOD + "+  " + MOD + "−", "text_size"], [MOD + "0", "actual_size"]]],
-    ["writing", [[MOD + "↩", "send"], [MOD + "S", "save_draft"], [MOD + "B", "bold"], [MOD + "I", "italic"], [MOD + "U", "underline"], [MOD + "K", "link"], ["Esc", "close"]]],
-  ];
-  const grid = el("div", { class: "keys-grid" });
-  for (const [g, rows] of groups) {
-    const col = el("div", { class: "keys-col" }, el("h3", {}, t(g)));
-    for (const [keys, label] of rows) {
-      col.append(el("div", { class: "keys-row" }, el("span", {}, t(label)),
-        el("span", { class: "keys" }, ...keys.split(/\s{2}/).map((k) => el("kbd", {}, k)))));
+// Settings > Shortcuts. Each group is a card; the keys look like keys. Whatever shortcut is pressed while the page is
+// open is found here: its keys press down and its row lights up, and nothing else happens (Esc still closes)
+const KEY_GROUPS = () => [
+  ["mailbox", "inbox", [["J  K", "next_mail"], ["C", "compose"], ["/", "search"], [MOD + "R", "sync_now"], [MOD + "Z", "undo"], [MOD + "A", "select_all"], [MOD + "Click", "add_select"], ["⇧Click", "range_select"], ["Esc", "close_clear"]]],
+  ["reading", "mail-open", [["R", "reply"], ["A", "replyall"], ["F", "forward"], ["E", "archive_it"], ["#", "trash_it"], ["V", "move_to"], ["U", "unread"], ["S", "flag"], [MOD + "P", "print"], [MOD + "+  " + MOD + "−", "text_size"], [MOD + "0", "actual_size"]]],
+  ["writing", "square-pen", [[MOD + "↩", "send"], [MOD + "S", "save_draft"], [MOD + "B", "bold"], [MOD + "I", "italic"], [MOD + "U", "underline"], [MOD + "K", "link"], ["Esc", "close"]]],
+];
+// one keycap for each key of a shortcut: ⌘R is ⌘ and R, Ctrl+R is Ctrl and R
+function capsOf(combo) {
+  const parts = combo.startsWith(MOD) ? [MOD.replace(/\+$/, ""), combo.slice(MOD.length)] : combo.startsWith("⇧") ? ["⇧", combo.slice(1)] : [combo];
+  return parts.map((x) => el("kbd", { class: "cap" + (x.length > 1 ? " wide" : "") }, x));
+}
+// a key as the page writes it: ⌘R, Ctrl+R, ⇧Click, Esc, ↩
+function keyName(e) {
+  const k = e.key;
+  if (["Meta", "Control", "Shift", "Alt"].includes(k)) return null;
+  const base = k === "Escape" ? "Esc" : k === "Enter" ? "↩" : k === "-" || k === "_" ? "−" : k === "=" ? "+" : k.length === 1 ? k.toUpperCase() : k;
+  return (isMod(e) ? MOD : "") + base;
+}
+function keysPage() {
+  const find = el("input", { type: "search", class: "keys-find", placeholder: t("keys_find"), spellcheck: "false", autocomplete: "off" });
+  const hint = el("div", { class: "keys-hint", html: icon("keyboard", "small") + `<span>${esc(t("keys_try"))}</span>` });
+  const stage = el("div", { class: "keys-stage", "aria-live": "polite" }, hint);
+  const none = el("div", { class: "keys-none", hidden: true }, t("keys_none"));
+  const grid = el("div", { class: "keys-cards" });
+  const rows = [];
+  let k = 0;
+  for (const [g, ic, list] of KEY_GROUPS()) {
+    const card = el("section", { class: "keys-card" }, el("h3", { html: icon(ic, "small") + `<span>${esc(t(g))}</span>` }));
+    for (const [keys, label] of list) {
+      const combos = keys.split(/\s{2}/).map((x) => el("span", { class: "combo", "data-k": x }, ...capsOf(x)));
+      const row = el("div", { class: "keys-row", style: `--k:${Math.min(k++, 24)}` }, el("span", { class: "keys-what" }, t(label)), el("span", { class: "keys" }, ...combos));
+      row._label = t(label);
+      row._words = (t(label) + " " + keys).toLowerCase();
+      rows.push(row); card.append(row);
     }
-    grid.append(col);
+    grid.append(card);
   }
-  sheet(el("div", {}, el("h2", {}, t("shortcuts")), grid)).classList.add("keys-sheet");
+  find.addEventListener("input", () => {
+    const q = find.value.trim().toLowerCase();
+    let shown = 0;
+    for (const r of rows) { r.hidden = !!q && !r._words.includes(q); if (!r.hidden) shown++; }
+    for (const c of grid.children) c.hidden = ![...c.querySelectorAll(".keys-row")].some((r) => !r.hidden);
+    none.hidden = !!shown;
+  });
+  const page = el("div", { class: "keys-page" }, el("div", { class: "keys-head" }, el("h2", {}, t("shortcuts")), find), stage, grid, none);
+  let lit = null;
+  const onKeysPage = (e) => {      // checks the input method first, like onKey
+    if (!page.isConnected) { removeEventListener("keydown", onKeysPage, true); return; }
+    if (K.isIME(e)) return;
+    if (e.target === find && !isMod(e) && e.key !== "Escape") return;     // typing in the search box
+    const name = keyName(e);
+    if (!name || name === "Esc" || name === MOD + "/" || name === MOD + ",") return;
+    const combos = [...grid.querySelectorAll(".combo")].filter((c) => c.dataset.k === name);
+    if (!combos.length) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    clearTimeout(lit);
+    for (const r of grid.querySelectorAll(".keys-row.lit")) r.classList.remove("lit");
+    for (const c of grid.querySelectorAll("kbd.down")) c.classList.remove("down");
+    const caps = combos.flatMap((c) => [...c.children]);
+    caps.forEach((c) => c.classList.add("down"));
+    combos.forEach((c) => c.closest(".keys-row").classList.add("lit"));
+    const row = combos[0].closest(".keys-row");
+    // the bar on top shows the keys large, with what they do
+    stage.replaceChildren(el("div", { class: "keys-show" }, el("span", { class: "keys-big" }, ...capsOf(name)), el("span", { class: "keys-did" }, row._label)));
+    row.scrollIntoView({ block: "nearest", behavior: REDUCED.matches ? "auto" : "smooth" });
+    const up = () => { caps.forEach((c) => c.classList.remove("down")); removeEventListener("keyup", up, true); };
+    addEventListener("keyup", up, true);
+    lit = setTimeout(() => caps.forEach((c) => c.closest(".keys-row").classList.remove("lit")), 1400);
+  };
+  addEventListener("keydown", onKeysPage, true);
+  return page;
+}
+// ⌘/ opens Settings at Shortcuts, or closes it there
+function shortcutsSheet() {
+  if ($(".keys-page")) return closeLayer();
+  if (layerOpen()) closeLayer();
+  openSettings({ tab: "keys" });
 }
 
 function typing(e) {
@@ -4766,7 +4843,7 @@ function onKey(e) {
   if ((mod && !e.altKey && e.key.toLowerCase() === "r") || e.key === "F5") { e.preventDefault(); syncNow(); return; }
   if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); return; }
   if (mod && e.key === ",") { e.preventDefault(); openSettings(); return; }
-  if (mod && e.key === "/") { e.preventDefault(); if ($(".keys-sheet")) closeLayer(); else shortcutsSheet(); return; }
+  if (mod && e.key === "/") { e.preventDefault(); shortcutsSheet(); return; }
   // the open mail alone, never the whole window
   if (mod && !e.altKey && e.key.toLowerCase() === "p") { e.preventDefault(); if (!layerOpen()) printMail(); return; }
   if (mod && !e.altKey && (e.key === "=" || e.key === "+" || e.key === "-" || e.key === "0")) {
@@ -5015,8 +5092,8 @@ function drawProblem() {
   const st = S.status || {}, b = $("#banner");
   const kind = st.error ? problemKind(st) : null;
   const key = st.error ? kind + "|" + st.error : null;
-  $("#account").classList.toggle("alert", !!key);
   $("#win-account")?.classList.toggle("alert", !!key);
+  $("#foot-account")?.classList.toggle("alert", !!key);
   $("#here-btn")?.classList.toggle("alert", !!key);       // the sidebar is a drawer: its button carries the dot
   clearTimeout(prob.timer);
   if (!key || prob.dismissed === key) {
@@ -5190,6 +5267,21 @@ async function checkUpdates() {
 // ---------------------------------------------------------------- start
 
 document.documentElement.classList.add(MAC ? "mac" : WIN ? "win" : "other");
+// the account: on Windows a switcher in the top row; elsewhere an icon at the foot of the sidebar, so the Mac's
+// window buttons keep the top left to themselves (#212)
+if (WIN) $("#foot-account").remove(); else $("#win-account").remove();
+// the sidebar's list fades out at an edge where there is more to scroll to
+{
+  const nav = $("#nav");
+  const edges = () => {
+    nav.classList.toggle("more-up", nav.scrollTop > 1);
+    nav.classList.toggle("more-down", nav.scrollTop + nav.clientHeight < nav.scrollHeight - 1);
+  };
+  nav.addEventListener("scroll", edges, { passive: true });
+  new ResizeObserver(edges).observe(nav);
+  new MutationObserver(() => requestAnimationFrame(edges)).observe(nav, { childList: true });
+  nav.addEventListener("transitionend", edges);
+}
 function fullScreenCheck() {
   document.documentElement.classList.toggle("fullscreen", innerHeight >= screen.height - 1 && innerWidth >= screen.width - 1);
 }
@@ -5261,12 +5353,12 @@ function start(boot) {
   $("#here-btn").onclick = () => sideOpen(true);
   $("#side-scrim").onclick = () => sideOpen(false);
   placeCompose();
-  $("#account").onclick = () => accountMenu($("#account"));
   const winAcct = $("#win-account");
   if (winAcct) winAcct.onclick = () => accountMenu(winAcct);
-  const footSet = $("#foot-settings"), footKey = $("#foot-shortcuts");
+  const footAcct = $("#foot-account");
+  if (footAcct) footAcct.onclick = () => accountMenu(footAcct);
+  const footSet = $("#foot-settings");
   if (footSet) footSet.onclick = () => { sideOpen(false); openSettings(); };
-  if (footKey) footKey.onclick = () => { sideOpen(false); shortcutsSheet(); };
   $("#search").placeholder = t("search");
   Object.assign($("#search-btn").dataset, { tip: t("search"), key: MAC ? "⌘K" : "Ctrl K" });
   $("#search-btn").setAttribute("aria-label", t("search"));
