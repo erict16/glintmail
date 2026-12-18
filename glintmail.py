@@ -77,7 +77,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, getaddresses, make_msgid, parsedate_to_datetime
 import encodings.aliases, unicodedata
 
-__version__ = "0.17.3"
+__version__ = "0.18.0"
 FROZEN = bool(getattr(sys, "frozen", False))      # inside the built Glintmail app
 
 # Chinese mail clients label text GB2312 but use GBK characters (e.g. 喆 in 陈喆). Strict GB2312
@@ -3802,7 +3802,9 @@ def cmd_draft(a):
                       "preview_html": preview}, ensure_ascii=False, indent=1))
     with contextlib.suppress(OSError):
         if app_running():               # the app shows a short note with a button to open it
-            tell_app("draft", "%s:%d" % (CFG.short(CFG.folders["drafts"]), new_uid), subject)
+            # with --replace the app learns which draft this one takes the place of, to show the new one (#215)
+            tell_app("draft", "%s:%d" % (CFG.short(CFG.folders["drafts"]), new_uid), subject,
+                     **({"replaces": a.replace} if a.replace else {}))
 
 
 def cmd_drafts(a):

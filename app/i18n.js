@@ -596,18 +596,18 @@ for (const [k, v] of Object.entries(MORE5)) Object.assign(LANGS[k], v);
 const MORE7 = {
   "en": { cli: "Command line", cli_command: "The glintmail command", cli_install: "Install", cli_reinstall: "Install again",
     cli_done: "Installed: %s.", cli_kept: "%s is your own; it was left as it is.", cli_new_terminal: "Open a new terminal window to use it.",
-    draft_ready: "Draft ready: %s" },
+    draft_ready: "Draft ready: %s", draft_updated: "Draft updated: %s", draft_changed: "Changed from the command line: %s", load_new: "Load it" },
   "zh-Hans": { cli: "命令行", cli_command: "glintmail 命令", cli_install: "安装", cli_reinstall: "重新安装",
     cli_done: "已安装：%s。", cli_kept: "%s 是你自己建的，没有改动。", cli_new_terminal: "新开一个终端窗口就能用。",
-    draft_ready: "草稿写好了：%s" },
+    draft_ready: "草稿写好了：%s", draft_updated: "草稿已更新：%s", draft_changed: "命令行改了这封草稿：%s", load_new: "载入新版" },
   "zh-Hant": { cli: "命令列", cli_command: "glintmail 命令", cli_install: "安裝", cli_reinstall: "重新安裝",
     cli_done: "已安裝：%s。", cli_kept: "%s 是你自己建的，沒有改動。", cli_new_terminal: "新開一個終端機視窗就能用。",
-    draft_ready: "草稿寫好了：%s" },
-  "ja": { cli: "コマンドライン", cli_install: "インストール", cli_reinstall: "再インストール", draft_ready: "下書きができました：%s" },
-  "ko": { cli: "명령줄", cli_install: "설치", cli_reinstall: "다시 설치", draft_ready: "초안 준비됨: %s" },
-  "es": { cli: "Línea de comandos", cli_install: "Instalar", cli_reinstall: "Instalar de nuevo", draft_ready: "Borrador listo: %s" },
-  "fr": { cli: "Ligne de commande", cli_install: "Installer", cli_reinstall: "Réinstaller", draft_ready: "Brouillon prêt : %s" },
-  "de": { cli: "Befehlszeile", cli_install: "Installieren", cli_reinstall: "Erneut installieren", draft_ready: "Entwurf fertig: %s" },
+    draft_ready: "草稿寫好了：%s", draft_updated: "草稿已更新：%s", draft_changed: "命令列改了這封草稿：%s", load_new: "載入新版" },
+  "ja": { cli: "コマンドライン", cli_install: "インストール", cli_reinstall: "再インストール", draft_ready: "下書きができました：%s", draft_updated: "下書きを更新しました：%s", draft_changed: "コマンドラインで変更されました：%s", load_new: "読み込む" },
+  "ko": { cli: "명령줄", cli_install: "설치", cli_reinstall: "다시 설치", draft_ready: "초안 준비됨: %s", draft_updated: "초안 업데이트됨: %s", draft_changed: "명령줄에서 변경됨: %s", load_new: "불러오기" },
+  "es": { cli: "Línea de comandos", cli_install: "Instalar", cli_reinstall: "Instalar de nuevo", draft_ready: "Borrador listo: %s", draft_updated: "Borrador actualizado: %s", draft_changed: "Cambiado desde la línea de comandos: %s", load_new: "Cargar" },
+  "fr": { cli: "Ligne de commande", cli_install: "Installer", cli_reinstall: "Réinstaller", draft_ready: "Brouillon prêt : %s", draft_updated: "Brouillon mis à jour : %s", draft_changed: "Modifié en ligne de commande : %s", load_new: "Charger" },
+  "de": { cli: "Befehlszeile", cli_install: "Installieren", cli_reinstall: "Erneut installieren", draft_ready: "Entwurf fertig: %s", draft_updated: "Entwurf aktualisiert: %s", draft_changed: "In der Befehlszeile geändert: %s", load_new: "Laden" },
 };
 for (const [k, v] of Object.entries(MORE7)) Object.assign(LANGS[k], v);
 

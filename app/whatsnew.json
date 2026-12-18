@@ -1,47 +1,57 @@
 {
-  "version": "0.17.3",
+  "version": "0.18.0",
   "sections": [
     {
       "items": [
         {
-          "en": "A calmer denim blue is the new default accent colour, and every accent colour has been retuned to sit evenly in light and dark mode.",
-          "zh-Hans": "默认强调色换成更沉稳的牛仔蓝，所有强调色也重新调过，在浅色和深色模式下都更协调。",
-          "zh-Hant": "預設強調色換成更沉穩的丹寧藍，所有強調色也重新調整過，在淺色和深色模式下都更協調。",
-          "ja": "既定のアクセントカラーを落ち着いたデニムブルーにし、すべてのアクセントカラーをライト・ダークの両モードでなじむよう調整しました。",
-          "ko": "기본 강조 색상이 차분한 데님 블루로 바뀌었고, 모든 강조 색상을 라이트·다크 모드에서 고르게 보이도록 다시 다듬었습니다.",
-          "es": "El color de acento predeterminado es ahora un azul vaquero más sereno, y todos los colores de acento se han reajustado para verse equilibrados en modo claro y oscuro.",
-          "fr": "La couleur d’accent par défaut devient un bleu denim plus calme, et toutes les couleurs d’accent ont été retouchées pour bien s’accorder en mode clair et sombre.",
-          "de": "Die Standard-Akzentfarbe ist jetzt ein ruhigeres Denimblau, und alle Akzentfarben wurden für den hellen und dunklen Modus neu abgestimmt."
+          "en": "Paper plane is the new app icon. The original envelope stays as Classic in Settings.",
+          "zh-Hans": "新的应用图标是纸飞机。原来的信封图标保留为“经典”，可在设置里换回。",
+          "zh-Hant": "新的 App 圖示是紙飛機。原來的信封圖示保留為「經典」，可在設定裡換回。",
+          "ja": "アプリアイコンが紙飛行機になりました。これまでの封筒は「クラシック」として設定から選べます。",
+          "ko": "앱 아이콘이 종이비행기로 바뀌었습니다. 기존 봉투 아이콘은 설정에서 '클래식'으로 고를 수 있습니다.",
+          "es": "El avión de papel es el nuevo icono. El sobre original sigue disponible como Clásico en Ajustes.",
+          "fr": "L’avion en papier est la nouvelle icône. L’enveloppe d’origine reste disponible sous Classique dans Réglages.",
+          "de": "Der Papierflieger ist das neue App-Symbol. Der bisherige Umschlag bleibt als „Klassisch“ in den Einstellungen."
         },
         {
-          "en": "Settings › Appearance: the cat app icons now have short names.",
-          "zh-Hans": "设置 › 外观：猫咪应用图标的名字改短了。",
-          "zh-Hant": "設定 › 外觀：貓咪應用程式圖示的名稱改短了。",
-          "ja": "設定 › 外観：猫のアプリアイコンの名前を短くしました。",
-          "ko": "설정 › 모양: 고양이 앱 아이콘 이름이 짧아졌습니다.",
-          "es": "Ajustes › Apariencia: los iconos de gato de la app tienen ahora nombres cortos.",
-          "fr": "Réglages › Apparence : les icônes de chat de l’app ont désormais des noms courts.",
-          "de": "Einstellungen › Darstellung: Die Katzen-App-Symbole haben jetzt kurze Namen."
+          "en": "The Mac gets the new sidebar: Account and Settings at the bottom, and folders fold in and out more smoothly.",
+          "zh-Hans": "Mac 换上新的侧边栏：账户和设置放在底部，文件夹展开和收起更顺滑。",
+          "zh-Hant": "Mac 換上新的側邊欄：帳戶和設定放在底部，檔案夾展開和收合更順暢。",
+          "ja": "Mac にも新しいサイドバー。アカウントと設定は下に並び、フォルダの開閉がより滑らかになりました。",
+          "ko": "Mac에도 새 사이드바가 적용됩니다. 계정과 설정은 아래쪽에 있고, 폴더를 더 부드럽게 펼치고 접습니다.",
+          "es": "El Mac estrena la nueva barra lateral: Cuenta y Ajustes abajo, y las carpetas se pliegan con más suavidad.",
+          "fr": "Le Mac reçoit la nouvelle barre latérale : Compte et Réglages en bas, et les dossiers se replient plus en douceur.",
+          "de": "Der Mac bekommt die neue Seitenleiste: Konto und Einstellungen unten, Ordner klappen weicher auf und zu."
         },
         {
-          "en": "When the command line makes a draft, its notice counts down 12 seconds with a ring. The ring stops while the pointer is on it or Glintmail is behind another window.",
-          "zh-Hans": "命令行写好草稿后，提示会用一个圆环倒数 12 秒。鼠标停在上面或 Glintmail 在别的窗口后面时，圆环会停住。",
-          "zh-Hant": "命令列寫好草稿後，提示會用一個圓環倒數 12 秒。滑鼠停在上面或 Glintmail 在其他視窗後面時，圓環會停住。",
-          "ja": "コマンドラインで下書きができると、お知らせが 12 秒をリングでカウントダウンします。ポインタを重ねている間や Glintmail がほかのウインドウの後ろにある間は、リングも止まります。",
-          "ko": "명령줄에서 임시 보관 메일을 만들면 알림이 링으로 12초를 셉니다. 포인터를 올려 두거나 Glintmail이 다른 창 뒤에 있으면 링도 멈춥니다.",
-          "es": "Cuando la línea de comandos crea un borrador, su aviso cuenta 12 segundos con un anillo. El anillo se detiene mientras el puntero está encima o Glintmail queda detrás de otra ventana.",
-          "fr": "Quand la ligne de commande crée un brouillon, sa notification décompte 12 secondes avec un anneau. L’anneau s’arrête tant que le pointeur est dessus ou que Glintmail est derrière une autre fenêtre.",
-          "de": "Wenn die Befehlszeile einen Entwurf erstellt, zählt der Hinweis 12 Sekunden mit einem Ring herunter. Der Ring hält an, solange der Zeiger darauf liegt oder Glintmail hinter einem anderen Fenster ist."
+          "en": "Drafts: a sent draft leaves Drafts at once, switching between drafts no longer waits for a save, and a draft changed from the command line shows its new content.",
+          "zh-Hans": "草稿：发出的草稿立刻离开草稿箱；切换草稿不再等保存；命令行改过的草稿会显示新内容。",
+          "zh-Hant": "草稿：寄出的草稿立刻離開草稿匣；切換草稿不再等儲存；命令列改過的草稿會顯示新內容。",
+          "ja": "下書き：送信した下書きはすぐに下書きから消え、切り替えも保存を待たなくなりました。コマンドラインで変えた下書きは新しい内容で表示されます。",
+          "ko": "초안: 보낸 초안은 바로 초안함에서 사라지고, 초안을 바꿀 때 저장을 기다리지 않습니다. 명령줄에서 바꾼 초안은 새 내용으로 보입니다.",
+          "es": "Borradores: un borrador enviado sale de Borradores al instante, cambiar de borrador ya no espera a guardar y un borrador cambiado desde la línea de comandos muestra su nuevo contenido.",
+          "fr": "Brouillons : un brouillon envoyé quitte aussitôt Brouillons, passer d’un brouillon à l’autre n’attend plus l’enregistrement, et un brouillon modifié en ligne de commande affiche son nouveau contenu.",
+          "de": "Entwürfe: Ein gesendeter Entwurf verlässt sofort die Entwürfe, der Wechsel wartet nicht mehr aufs Speichern, und ein in der Befehlszeile geänderter Entwurf zeigt seinen neuen Inhalt."
         },
         {
-          "en": "Small touches: “You’re up to date” shows the version number in grey beside it, the dot on the unread button lines up with its words, and the Windows installer uses the new blue.",
-          "zh-Hans": "小改进：“已是最新版本”旁边用灰字显示版本号；未读按钮上的圆点和文字对齐了；Windows 安装程序也换成了新的蓝色。",
-          "zh-Hant": "小改進：「已是最新版本」旁邊以灰字顯示版本號；未讀按鈕上的圓點和文字對齊了；Windows 安裝程式也換成了新的藍色。",
-          "ja": "細かな改善：「最新バージョンです」の横にバージョン番号をグレーで表示し、未読ボタンの点を文字にそろえ、Windows のインストーラも新しいブルーになりました。",
-          "ko": "작은 개선: ‘최신 버전입니다’ 옆에 버전 번호가 회색으로 표시되고, 읽지 않음 버튼의 점이 글자와 맞춰졌으며, Windows 설치 프로그램도 새 파란색을 씁니다.",
-          "es": "Pequeños detalles: «Tienes la última versión» muestra el número de versión en gris a su lado, el punto del botón de no leídos se alinea con el texto y el instalador de Windows usa el nuevo azul.",
-          "fr": "Petites retouches : « Vous avez la dernière version » affiche le numéro de version en gris à côté, le point du bouton des non lus s’aligne sur le texte, et l’installateur Windows adopte le nouveau bleu.",
-          "de": "Kleinigkeiten: „Sie haben die neueste Version“ zeigt die Versionsnummer grau daneben, der Punkt auf der Schaltfläche für Ungelesenes steht mittig zum Text, und das Windows-Installationsprogramm nutzt das neue Blau."
+          "en": "The “Draft ready” note stays 6 seconds and no longer stops while another app is in front.",
+          "zh-Hans": "“草稿写好了”提示改为显示 6 秒，别的应用在前面时也不会卡住。",
+          "zh-Hant": "「草稿寫好了」提示改為顯示 6 秒，其他 App 在前面時也不會卡住。",
+          "ja": "「下書きができました」は 6 秒表示になり、ほかのアプリが前面にあっても止まらなくなりました。",
+          "ko": "'초안 준비됨' 알림은 6초 동안 보이며, 다른 앱이 앞에 있어도 멈추지 않습니다.",
+          "es": "El aviso «Borrador listo» dura 6 segundos y ya no se queda parado si hay otra app delante.",
+          "fr": "La notice « Brouillon prêt » reste 6 secondes et ne se bloque plus quand une autre app est au premier plan.",
+          "de": "Der Hinweis „Entwurf fertig“ bleibt 6 Sekunden und hängt nicht mehr, wenn eine andere App vorne ist."
+        },
+        {
+          "en": "Smoother everywhere: the recipient list opens and closes, notes come and go more gently, and mail that leaves on a refresh folds away.",
+          "zh-Hans": "处处更顺滑：收件人名单可以展开也能收起，提示条出现和消失更柔和，刷新时离开列表的邮件会平滑收起。",
+          "zh-Hant": "處處更順暢：收件人名單可以展開也能收合，提示條出現和消失更柔和，重新整理時離開列表的郵件會平滑收起。",
+          "ja": "全体に滑らかに：宛先リストは開閉でき、通知の出入りが穏やかになり、更新で消えるメールはたたまれるように消えます。",
+          "ko": "전체적으로 더 부드럽게: 받는 사람 목록을 펼치고 접을 수 있고, 알림이 부드럽게 나타나고 사라지며, 새로 고침으로 빠지는 메일은 접히듯 사라집니다.",
+          "es": "Todo más fluido: la lista de destinatarios se abre y se cierra, los avisos entran y salen con suavidad y el correo que sale al actualizar se pliega.",
+          "fr": "Plus fluide partout : la liste des destinataires s’ouvre et se ferme, les notices vont et viennent en douceur, et le courrier qui part lors d’une actualisation se replie.",
+          "de": "Überall flüssiger: Die Empfängerliste lässt sich auf- und zuklappen, Hinweise kommen und gehen sanfter, und Mail, die beim Aktualisieren verschwindet, klappt weg."
         }
       ]
     }

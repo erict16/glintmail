@@ -5476,6 +5476,8 @@ class Backend:
             self.asks_n += 1
             ask = {"n": self.asks_n, "kind": x.get("kind") or "open", "id": x["id"],
                    "subject": x.get("subject") or "", "at": x.get("at") or int(time.time())}
+            if x.get("replaces"):
+                ask["replaces"] = x["replaces"]
             self.asks.append(ask)
         self.asks = self.asks[-20:]
         self.look()

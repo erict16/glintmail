@@ -35,8 +35,49 @@ class Pill(unittest.TestCase):
         self.assertIn("has-lead", fn("function toast("))
 
     def test_draft_from_the_command_line(self):
-        s = fn("async function showAsks(")
-        self.assertIn('toast(headOf("draft_ready"), { sub: x.subject || t("no_subject"), bar: 12000', s)
+        self.assertIn("else draftAsk(x);", fn("async function showAsks("))
+        s = fn("async function draftAsk(")
+        self.assertIn('toast(headOf("draft_ready"), { sub, bar: 6000, id: "ask", ms: 6000, seen: "screen"', s)
+
+    def test_a_draft_replaced_from_the_command_line(self):
+        # #215: the open draft loads again; with unsaved changes a pill asks first
+        s = fn("async function draftAsk(")
+        self.assertIn("c.replace === x.replaces", s)
+        self.assertIn("if (!c.dirty && !c.busy) { await load();", s)
+        self.assertIn('action: { label: t("load_new"), run: load }', s)
+        self.assertIn('if (S.folder === "drafts") loadList({ quiet: true });', s)
+        cli = read("glintmail.py")
+        self.assertIn('**({"replaces": a.replace} if a.replace else {})', cli)
+        self.assertIn('ask["replaces"] = x["replaces"]', read("glintmail_app.py"))
+        for k in ("draft_updated", "draft_changed", "load_new"):
+            self.assertEqual(read("app", "i18n.js").count(k + ":"), 8, k)
+
+    def test_a_sent_draft_leaves_drafts_at_once(self):
+        # #209: the row folds away on Send; Undo or a failed send brings it back
+        s = fn("async function sendCompose(")
+        self.assertIn("const back = leaveDrafts([was, r.id]);", s)
+        self.assertIn("const reopen = async () => { back();", s)
+        d = fn("function leaveDrafts(")
+        self.assertIn("hidden.add(i)", d)
+        self.assertIn("foldRows(gone)", d)
+        self.assertIn("hidden.delete(i)", d)
+
+    def test_leaving_a_draft_does_not_wait_for_its_save(self):
+        # #210: the next draft opens at once; the old one saves on its own, and opens again under its new id
+        s = fn("async function leaveCompose(")
+        self.assertNotIn("await saveDraft", s)
+        self.assertIn("if (dirty) c.lastState = composeState();", s)
+        self.assertIn("LEAVING.set(was, { c, job })", s)
+        self.assertIn("opts = { ...opts, id: left.c.replace }", fn("async function openCompose("))
+        self.assertIn("replace: c.replace }", fn("function saveDraft("))
+
+    def test_draft_ready_counts_down_beside_a_terminal(self):
+        # #216: another app in front (the terminal that made the draft) does not stop the ring; a hidden window does
+        self.assertIn("const onScreen = () => !document.hidden;", JS)
+        self.assertIn('opts.seen === "screen" ? onScreen : looking', fn("function toast("))
+        self.assertIn("c.seen()", JS)
+        # the pill it takes the place of stops its own clock
+        self.assertIn("PILLS.get(n)?.stop()", fn("function toast("))
         self.assertIn('/[\\s:：]+$/u', fn("function headOf("))
         # every language's words come before the subject, so the head is never empty
         for m in re.finditer(r'draft_ready: "([^"]*)"', read("app", "i18n.js")):
@@ -71,11 +112,14 @@ class Pill(unittest.TestCase):
     def test_motion_glides_and_respects_less_motion(self):
         for f in ("function glide(", "function morph(", "function ring("):
             self.assertIn("REDUCED.matches", fn(f))
-        self.assertIn("toast-in .2s ease-out", rule(".toast"))
+        self.assertIn("toast-in .34s cubic-bezier(.2, .8, .2, 1)", rule(".toast"))
 
     def test_quiet_motion(self):
-        """Eric, 10th Dec 2026: the motion was "noisy". A short fade with a small slide; no bounce, no nod, no shake."""
-        self.assertIn("@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }", CSS)
+        """Eric, 10th Dec 2026: the motion was "noisy". A short fade with a small slide; no bounce, no nod, no shake.
+        18th Dec: coming and going should look better: a little growth with the slide, eased out, still no bounce."""
+        self.assertIn("@keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }", CSS)
+        self.assertIn("@keyframes toast-out { to { opacity: 0; transform: translateY(6px) scale(.97); } }", CSS)
+        self.assertNotIn("cubic-bezier(.2, 1.", CSS)
         self.assertNotIn("tick-in", CSS)
         self.assertNotIn("cubic-bezier(.3, 1.35", CSS)
         self.assertNotIn("translateX(-5px)", fn("function toast("))
@@ -166,6 +210,18 @@ class GreyStar(unittest.TestCase):
             self.assertIn("REDUCED.matches", b)
             self.assertNotIn("rotate", b)
             self.assertNotIn("cubic-bezier", b)
+
+
+
+class ReviewFixes(unittest.TestCase):
+    def test_closing_snapshot_survives_an_older_save(self):
+        b = fn("function saveDraft(")
+        self.assertIn("c.edits === edits || !c.lastState ? { ...st, replace: r.id } : { ...c.lastState, replace: r.id }", b)
+
+    def test_scheduled_draft_is_listed_again(self):
+        b = fn("async function sendCompose(")
+        i = b.index('api("schedule"')
+        self.assertIn("back();", b[i:b.index("return;", i)])
 
 
 if __name__ == "__main__":
