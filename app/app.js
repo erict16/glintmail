@@ -201,7 +201,7 @@ function applyTheme(theme) {
   swap();
 }
 // the accent colour (Settings, Appearance): blue is the stylesheet's own, the others a data-accent on the root
-const ACCENTS = ["blue", "sky", "teal", "green", "orange", "pink", "purple", "graphite"];
+const ACCENTS = ["blue", "teal", "green", "olive", "orange", "pink", "purple", "graphite"];
 function applyAccent(k) {
   const root = document.documentElement;
   if (ACCENTS.includes(k) && k !== "blue") root.dataset.accent = k; else delete root.dataset.accent;
@@ -270,7 +270,18 @@ function laterTime(ts) {
   return fmt(ts, { month: "short", day: "numeric", ...HM });
 }
 // an open message shows the full date, or the short one when its header is narrow (see .d-short in style.css)
-const openDate = (ts) => `<span class="d-long">${esc(longTime(ts))}</span><span class="d-short">${esc(shortTime(ts))}</span>`;
+const openDate = (ts) => `<span class="d-long">${esc(openTime(ts))}</span><span class="d-short">${esc(shortTime(ts))}</span>`;
+// an open message's date, as short as it can be and still say the time: "15:18", "Yesterday 15:18", "Thu 15:18",
+// "19 Nov, 15:18", "19 Nov 2025, 15:18"; the whole date shows when the mouse rests on it
+function openTime(ts) {
+  if (!ts) return "";
+  const ms = ts * 1000, now = Date.now(), k = dayKey(ms), hm = fmt(ts, HM);
+  if (k === dayKey(now)) return hm;
+  if (k === dayKey(now - 86400e3)) return t("yesterday") + " " + hm;
+  if (now - ms < 6 * 86400e3 && ms < now) return fmt(ts, { weekday: "short" }) + " " + hm;
+  const day = zparts(ms).y === zparts(now).y ? { month: "short", day: "numeric" } : { year: "numeric", month: "short", day: "numeric" };
+  return fmt(ts, day) + ", " + hm;
+}
 function longTime(ts) {
   if (!ts) return "";
   return fmt(ts, { weekday: "short", year: "numeric", month: "short", day: "numeric", ...HM });
@@ -507,7 +518,7 @@ function menu(anchor, items, { above = false } = {}) {
   for (const it of items) {
     if (it === "-") m.append(el("hr"));
     else if (it.note) m.append(el("div", { class: "menu-note" }, it.note));
-    else m.append(el("button", { role: "menuitem", "data-k": it.key && it.key.length === 1 ? it.key : null, onclick: () => { closeLayer(); it.run(); }, html: icon(it.icon) + `<span class="label">${esc(it.label)}</span>` +
+    else m.append(el("button", { role: "menuitem", "data-c": it.color || null, "data-k": it.key && it.key.length === 1 ? it.key : null, onclick: () => { closeLayer(); it.run(); }, html: icon(it.icon) + `<span class="label">${esc(it.label)}</span>` +
       (it.on ? icon("check", "small on-mark") : it.key ? `<span class="grow"></span><kbd>${esc(it.key)}</kbd>` : it.hint ? `<span class="grow"></span><span class="hint">${esc(it.hint)}</span>` : "") }));
   }
   const catcher = el("div", { style: "position:fixed;inset:0", onmousedown: closeLayer });
@@ -540,7 +551,7 @@ function renderNav() {
     if (S.folder === key && !folders.some((f) => f.key === key)) folders.splice(Math.min(at, folders.length), 0, { key, total: 0, unread: 0 });
   }
   // most calls come from the 5 second check and change nothing: leave the page alone then
-  const sig = JSON.stringify([folders, S.folder, !!S.query, t("inbox"), S.boot.user, S.boot.name, S.update?.version]);
+  const sig = JSON.stringify([folders, S.folder, S.query.startsWith("label:") ? S.query : !!S.query, t("inbox"), S.boot.user, S.boot.name, S.update?.version, labelList()]);
   if (sig === navSig) return;
   navSig = sig;
   const was = navKeys;
@@ -581,6 +592,7 @@ function renderNav() {
     }
     nav.append(b);
   }
+  navLabels(nav);
   applyFold();
   const who_ = S.boot.demo ? t("demo") : S.boot.user;
   const winAcct = $("#win-account");
@@ -838,25 +850,32 @@ function folderDrag(b, f, list) {
 // done), arrows walk it, Enter takes the first one found. entries: "-" or {key, label, depth, icon, run, on (a
 // tick), off (shown, can't be picked), where (the folders it is in), find: false (left out of a search)}.
 // make(name): the "New folder" that ends a search, with the words typed.
-function pickMenu(anchor, entries, { make } = {}) {
+function pickMenu(anchor, entries, { make, makeLabel, makeIcon, empty } = {}) {
   closeLayer();
   const input = el("input", { type: "text", spellcheck: "false", autocomplete: "off", dir: "auto", placeholder: t("search"), "aria-label": t("search") });
   const list = el("div", { class: "pick-list" });
   const m = el("div", { class: "menu pick", role: "menu" }, el("label", { class: "pick-find", html: icon("search", "small") }, input), list);
   const item = (x, hint) => el("button", { role: "menuitem", disabled: !!x.off, style: x.depth ? `--depth:${x.depth}` : null,
     onclick: () => { closeLayer(); x.run(); },
+    "data-c": x.color || null,
     html: icon(x.icon || "folder-open") + `<span class="label" dir="auto">${esc(x.label)}</span>` +
       (x.on ? icon("check", "small on-mark") : hint ? `<span class="grow"></span><span class="hint" dir="auto">${esc(hint)}</span>` : "") });
   const draw = () => {
     const q = input.value.trim().toLocaleLowerCase();
     list.replaceChildren();
-    if (!q) { for (const x of entries) list.append(x === "-" ? el("hr") : item(x)); return; }
+    if (!q) {
+      for (const x of entries) list.append(x === "-" ? el("hr") : item(x));
+      if (!entries.length && empty) list.append(el("div", { class: "menu-note" }, empty));
+      return;
+    }
     const seen = new Set();
     const hits = entries.filter((x) => x !== "-" && x.find !== false && !x.off && !seen.has(x.key) && seen.add(x.key) &&
       x.label.toLocaleLowerCase().includes(q));
     for (const x of hits) list.append(item({ ...x, depth: 0 }, x.where));
-    if (!hits.length) list.append(el("div", { class: "menu-note" }, t("no_results")));
-    if (make) list.append(el("hr"), item({ icon: "folder-plus", label: t("new_folder"), run: () => make(input.value.trim()) }));
+    const exact = entries.some((x) => x !== "-" && x.label.toLocaleLowerCase() === q);
+    if (!hits.length && !makeLabel) list.append(el("div", { class: "menu-note" }, t("no_results")));
+    if (make && !(makeLabel && exact)) list.append(...(hits.length || !makeLabel ? [el("hr")] : []), item({ icon: makeIcon || "folder-plus",
+      label: makeLabel ? makeLabel(input.value.trim()) : t("new_folder"), run: () => make(input.value.trim()) }));
   };
   input.addEventListener("input", draw);
   // the keys stay in the menu: the page's own shortcuts don't see them (Escape still closes it)
@@ -911,6 +930,112 @@ function confirmSheet({ title, text, ok, run, safe = false }) {
 }
 
 // the owner's own folders: make one (inside another too), rename, move, delete one with its mail going to Trash
+// ---------------------------------------------------------------- labels
+// Kept in the mail index by Message-ID (glintmail.py, labels_all), so the command line sees the same ones.
+const labelList = () => S.boot?.labels || [];
+const labelOf = (n) => labelList().find((x) => x.name.toLocaleLowerCase() === String(n).toLocaleLowerCase());
+const LABEL_COLORS = ["blue", "teal", "green", "olive", "orange", "pink", "purple", "graphite"];
+const sameLabel = (a, b) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
+// a list row's labels: up to two chips, then "+N"
+function chips(names, max = 2) {
+  const ns = (names || []).map(labelOf).filter(Boolean);
+  if (!ns.length) return "";
+  return `<span class="lchips">` + ns.slice(0, max).map((l) => `<span class="lchip" data-c="${esc(l.color)}" dir="auto">${esc(l.name)}</span>`).join("") +
+    (ns.length > max ? `<span class="lchip more">+${ns.length - max}</span>` : "") + `</span>`;
+}
+const labelQuery = (name) => "label:" + (/[\s"]/.test(name) ? `"${name.replace(/"/g, "")}"` : name);
+function openLabel(name) {
+  sideOpen(false);
+  $("#search").value = labelQuery(name);
+  syncSearchUI();
+  runSearch();
+}
+async function setLabels(ids, add = [], remove = []) {
+  let r;
+  try { r = await api("label", { ids, add, remove }); } catch (e) { return fail(e); }
+  S.boot.labels = r.labels;
+  for (const [id, names] of Object.entries(r.mails)) {
+    const row = rowOf(id); if (row) row.labels = names;
+    const tr = S.thread?.rows.find((x) => x.id === id); if (tr) tr.labels = names;
+  }
+  labelsChanged();
+  if (S.query.startsWith("label:")) loadList({ quiet: true });
+}
+function labelsChanged() {
+  renderRows(); renderNav(); drawDocLabels();
+  if (S.thread) renderToolbar();
+}
+// L: every label, ticked where all the picked mails have it; typing a new name makes it
+function labelMenu(anchor, ids) {
+  ids = ids.filter(Boolean);
+  if (!ids.length) return;
+  const mail = (id) => rowOf(id) || S.thread?.rows.find((x) => x.id === id);
+  const has = (n) => ids.every((id) => (mail(id)?.labels || []).some((x) => sameLabel(x, n)));
+  const entries = labelList().map((l) => ({ key: l.name, label: l.name, icon: "tag", color: l.color, on: has(l.name),
+    run: () => has(l.name) ? setLabels(ids, [], [l.name]) : setLabels(ids, [l.name]) }));
+  pickMenu(anchor || $("#tools"), entries, { make: (name) => name && setLabels(ids, [name]), makeIcon: "plus",
+    makeLabel: (name) => name ? t("new_label") + ": " + name : t("new_label"), empty: t("no_labels") });
+}
+const labelKey = (ids) => labelMenu($('#tools .icon-btn[data-key="L"]:not(:disabled)'), ids);
+// a label in the sidebar: rename, colour, delete
+function labelItemMenu(anchor, l) {
+  const after = (r) => { S.boot.labels = r.labels; labelsChanged(); };
+  menu(anchor, [
+    { icon: "pencil", label: t("rename_label"), run: () => nameSheet(t("rename_label"), l.name, async (name) => {
+      const r = await api("labels", { rename: l.name, to: name });
+      const fix = (x) => { if (x.labels) x.labels = x.labels.map((n) => sameLabel(n, l.name) ? name : n); };
+      S.rows.forEach(fix); S.thread?.rows.forEach(fix);
+      if (S.query === labelQuery(l.name)) { $("#search").value = labelQuery(name); runSearch(); }
+      after(r);
+    }) },
+    "-",
+    ...LABEL_COLORS.map((c) => ({ icon: "tag", label: t("accent_" + c), color: c, on: l.color === c, run: async () => {
+      try { after(await api("labels", { recolor: l.name, color: c })); } catch (e) { fail(e); }
+    } })),
+    "-",
+    { icon: "trash-2", label: t("delete_label"), run: async () => {
+      let r;
+      try { r = await api("labels", { delete: l.name }); } catch (e) { return fail(e); }
+      const drop = (x) => { if (x.labels) x.labels = x.labels.filter((n) => !sameLabel(n, l.name)); };
+      S.rows.forEach(drop); S.thread?.rows.forEach(drop);
+      if (S.query === labelQuery(l.name)) { $("#search").value = ""; runSearch(); }
+      after(r);
+    } },
+  ]);
+}
+// the open mail's labels, under its subject, each with a cross that takes it off
+function drawDocLabels(doc = $("#pane > .doc:not(.pane-ghost)")) {
+  if (!doc || !S.thread) return;
+  const id = moveId(), r = S.thread.rows.find((x) => x.id === id);
+  const ls = (r?.labels || []).map(labelOf).filter(Boolean);
+  let box = $(".doc-labels", doc);
+  if (!ls.length) { box?.remove(); return; }
+  if (!box) { box = el("div", { class: "doc-labels" }); $(".doc-subject", doc)?.after(box); }
+  box.replaceChildren(...ls.map((l) => el("span", { class: "lchip big", "data-c": l.color, dir: "auto" },
+    el("button", { class: "lchip-name", onclick: () => openLabel(l.name) }, l.name),
+    el("button", { class: "lchip-x", "aria-label": t("delete") + " " + l.name, html: icon("x", "small"),
+      onclick: (e) => { e.stopPropagation(); setLabels([id], [], [l.name]); } }))));
+}
+// the sidebar's Labels: a heading with +, then each label with its colour and how many mails have it
+function navLabels(nav) {
+  const ls = labelList();
+  const add = () => nameSheet(t("new_label"), "", async (name) => { S.boot.labels = (await api("labels", { new: name })).labels; renderNav(); });
+  nav.append(el("div", { class: "nav-sec lab-sec" },
+    el("span", { class: "nav-sec-btn", html: `<span class="label">${esc(t("labels"))}</span>` }),
+    el("button", { class: "icon-btn tiny nav-sec-add", "data-tip": t("new_label"), "aria-label": t("new_label"), onclick: add, html: icon("plus", "small") })));
+  for (const l of ls) {
+    const on = S.query === labelQuery(l.name);
+    const b = el("button", { class: "nav-item lab" + (on ? " on" : ""), "data-c": l.color, "data-tip": l.name, "data-rail": "",
+      onclick: () => openLabel(l.name),
+      html: icon("tag") + `<span class="label" dir="auto">${esc(l.name)}</span><span class="count">${l.count || ""}</span>` });
+    b.addEventListener("contextmenu", (e) => { e.preventDefault(); labelItemMenu(b, l); });
+    b.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("x-glintmail/ids")) { e.preventDefault(); b.classList.add("drop"); } });
+    b.addEventListener("dragleave", () => b.classList.remove("drop"));
+    b.addEventListener("drop", (e) => { b.classList.remove("drop"); const ids = JSON.parse(e.dataTransfer.getData("x-glintmail/ids") || "[]"); if (ids.length) setLabels(ids, [l.name]); });
+    nav.append(b);
+  }
+}
+
 function nameSheet(title, value, run) {
   const input = el("input", { type: "text", value, maxlength: "60", dir: "auto", spellcheck: "false", autocomplete: "off", "aria-label": title });
   let busy = false;
@@ -1170,7 +1295,7 @@ function rowTemplate(r) {
   return `<div class="row${r.unread ? " unread" : ""}${r.answered ? " has-a" : ""}" data-id="${esc(r.id)}" draggable="true">` +
     `<span class="dot"></span>${done}<span class="who" dir="auto">${hl(name)}</span>` +
     `<span class="meta">${tag}${flag}${clip}${when}</span>` +
-    `<span class="subj" dir="auto">${hl(r.subject || t("no_subject"))}</span>` +
+    `<span class="subj" dir="auto">${chips(r.labels)}${hl(r.subject || t("no_subject"))}</span>` +
     `<span class="snip" dir="auto">${hl(r.snippet) || "&nbsp;"}</span>` +
     `<span class="hover-acts">${acts}</span></div>`;
 }
@@ -1616,7 +1741,8 @@ function showMulti() {
     el("div", { class: "multi-moves" },
       inTrash || inJunk ? b("inbox", backLabel(inJunk ? "junk" : "trash"), () => moveMail(ids, "inbox")) : b("archive", t("archive_it"), () => moveMail(ids, "archive"), "E"),
       inTrash ? null : b("trash-2", t("trash_it"), () => moveMail(ids, "trash"), "#"),
-      b("folder-input", t("move_to"), (e) => moveMenu(e.currentTarget, ids), "V")),
+      b("folder-input", t("move_to"), (e) => moveMenu(e.currentTarget, ids), "V"),
+      b("tag", t("label_it"), (e) => labelMenu(e.currentTarget, ids), "L")),
     el("div", { class: "multi-marks" },
       b(anyUnread ? "mail-open" : "mail", anyUnread ? t("read") : t("unread"), () => markMail(ids, "seen", anyUnread), "U"),
       b(allFlagged ? "star-off" : "star", allFlagged ? t("unflag") : t("flag"), () => markMail(ids, "flagged", !allFlagged), "S")));
@@ -1750,7 +1876,8 @@ $("#rows").addEventListener("contextmenu", (e) => {
     back ? { icon: "inbox", label: backLabel(back), run: () => moveMail(ids, "inbox") }
       : { icon: "archive", label: t("archive_it"), key: "E", run: () => moveMail(ids, "archive") });
   if (back !== "trash") items.push({ icon: "trash-2", label: t("trash_it"), key: "#", run: () => moveMail(ids, "trash") });
-  items.push({ icon: "folder-input", label: t("move_to"), key: "V", run: () => moveMenu(at, ids) });
+  items.push({ icon: "folder-input", label: t("move_to"), key: "V", run: () => moveMenu(at, ids) },
+    { icon: "tag", label: t("label_it"), key: "L", run: () => labelMenu(at, ids) });
   menu(at, items);
   mark();
 });
@@ -2263,6 +2390,7 @@ function renderToolbar() {
         : iconBtn("archive", t("archive_it"), () => moveMail(ids, "archive"), { key: "E" }),
       iconBtn("trash-2", t("trash_it"), () => moveMail(ids, "trash"), { key: "#", disabled: inTrash }),
       iconBtn("folder-input", t("move_to"), (e) => moveMenu(e.currentTarget, ids), { key: "V" }),
+      iconBtn("tag", t("label_it"), (e) => labelMenu(e.currentTarget, ids), { key: "L" }),
       iconBtn(anyUnread ? "mail-open" : "mail", anyUnread ? t("read") : t("unread"), toggleUnread, { key: "U", cls: anyUnread ? "" : "unread-mark" }),
       iconBtn("star", allFlagged ? t("unflag") : t("flag"), toggleFlag, { key: "S", cls: allFlagged ? "on fill" : "" }),
     );
@@ -2280,6 +2408,7 @@ function renderToolbar() {
       : iconBtn("archive", t("archive_it"), () => moveMail([mv], "archive"), { key: "E", disabled: !has || rm?.folder === "archive" }),
     iconBtn("trash-2", t("trash_it"), () => moveMail([mv], "trash"), { key: "#", disabled: !has || inTrash }),
     iconBtn("folder-input", t("move_to"), (e) => moveMenu(e.currentTarget, [mv]), { key: "V", disabled: !has || !rm }),
+    iconBtn("tag", t("label_it"), (e) => labelMenu(e.currentTarget, [mv]), { key: "L", disabled: !has || !rm }),
     iconBtn(r && r.unread ? "mail-open" : "mail", r && r.unread ? t("read") : t("unread"), toggleUnread, { key: "U", disabled: !has, cls: r && r.unread ? "" : "unread-mark" }),
     iconBtn("printer", t("print"), printMail, { key: MOD + "P", disabled: !has }),
     iconBtn("star", r?.flagged ? t("unflag") : t("flag"), toggleFlag, { key: "S", disabled: !has, cls: r?.flagged ? "on fill" : "" }),
@@ -2322,6 +2451,7 @@ async function openThread(id) {
     doc.append(msgNode(r, r.id === openId));
     if (r.id === openId) doc.append(el("div", { class: "doc-acts" }, act("reply", t("reply"), "reply"), act("reply-all", t("replyall"), "replyall"), act("forward", t("forward"), "forward")));
   }
+  drawDocLabels(doc);
   swapPane(doc);
   $("#pane").scrollTop = 0;
   renderToolbar();
@@ -2389,7 +2519,8 @@ function msgNode(r, expanded) {
   const head = el("div", { class: "msg-head" });
   const whoBox = el("div", { class: "msg-who" },
     el("div", { class: "msg-from", html: `<b>${esc(nameOf(r.from))}</b>` + (r.from.name ? `<span class="addr">&lt;${esc(r.from.addr)}&gt;</span>` : "") }));
-  const to = [...r.to, ...r.cc];
+  // you first ("to me, Gerrick Ong"), then everyone else in the order the mail gives
+  const to = [...r.to, ...r.cc].sort((a, b) => (b.addr === S.boot?.user) - (a.addr === S.boot?.user));
   // closed: the first few names, then a count that never gets cut off, and a chevron that says it opens
   const toClosed = () => {
     const names = el("span", { class: "tn" }, t("to") + " " + to.slice(0, 3).map(who).join(", "));
@@ -4604,6 +4735,52 @@ function showAppIcon() {
   for (const img of document.querySelectorAll("img.logo, img.upd-logo")) img.src = src;
 }
 
+// Whole pixels. A box as wide as its text comes out a fraction wide (System = 74.516px), and every box after it
+// then starts on a fraction too: WebKit draws those edges between screen pixels, soft or a pixel off, and the thumb
+// of a segmented control no longer sits evenly in its track. Fixing one control at a time (#159, #161, #180, #201)
+// only moved the fraction somewhere else. Instead, every box of these kinds is rounded up to whole pixels as soon as
+// the browser has laid it out, for every one the app ever adds; tests/test_engines_layout.py fails if any box in
+// Settings or the main window still lands on a fraction, in WebKit or Chromium, so a new kind gets added here.
+const WHOLE_PX = ".seg > button, .btn, .quote-toggle, .settings-upd, .sheet:not(.wide), .wz-btn, .wz-btn > span, .wz-btn kbd, .wz-badge";
+function keepWholePixels() {
+  if (!window.ResizeObserver) return;
+  // sizes are read when the browser reports them and written just after (a timer, which also runs in a window
+  // that is not drawn, as in the tests), so one write never starts another round of reports in the same frame
+  const ro = new ResizeObserver((list) => {
+    const todo = [];
+    for (const { target: b, borderBoxSize: s } of list) {
+      const box = s?.[0] ? { w: s[0].inlineSize, h: s[0].blockSize } : b.getBoundingClientRect();
+      if (!box.w) continue;                                            // not shown yet: measured when it is
+      if (box.w !== Math.round(box.w)) todo.push([b, "minWidth", Math.ceil(box.w)]);
+      // a dialog is centred in the window: an even height keeps its top on a whole pixel too
+      if (b.classList.contains("sheet") && box.h % 2) todo.push([b, "minHeight", Math.ceil(box.h / 2) * 2]);
+    }
+    if (todo.length) setTimeout(() => { for (const [b, k, v] of todo) b.style[k] = v + "px"; });
+  });
+  const add = (n) => {
+    if (n.nodeType !== 1) return;
+    if (n.matches(WHOLE_PX)) ro.observe(n);
+    for (const x of n.querySelectorAll(WHOLE_PX)) ro.observe(x);
+  };
+  const drop = (n) => {
+    if (n.nodeType !== 1) return;
+    if (n.matches(WHOLE_PX)) ro.unobserve(n);
+    for (const x of n.querySelectorAll(WHOLE_PX)) ro.unobserve(x);
+  };
+  new MutationObserver((ms) => {
+    for (const m of ms) {
+      // new words in a box (the language changed): let it find its own width again, then round that
+      // (the segmented thumb moving from button to button is not new words)
+      const thumb = [...m.addedNodes, ...m.removedNodes].every((n) => n.classList?.contains("seg-thumb"));
+      const own = (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest(WHOLE_PX);
+      if (own && !(m.type === "childList" && thumb) && !m.addedNodes[0]?.matches?.(WHOLE_PX)) { own.style.minWidth = ""; own.style.minHeight = ""; }
+      m.addedNodes.forEach(add);
+      m.removedNodes.forEach(drop);
+    }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  add(document.body);
+}
+
 // a segmented control: [value, label, icon?] items; the picked one sits on a thumb that slides to the next pick
 // (the control is changed in place, never drawn again, so the slide can be seen).
 // The thumb lives inside the picked button and fills it (inset: 0), so the browser lays it out on exactly the
@@ -4683,65 +4860,243 @@ function relabel() {
 
 // ---------------------------------------------------------------- setup (no account yet)
 
+// the first run: welcome, the account, connecting step by step, then what was set up (the design follows Incipit's
+// first run: one measure with room around it, the words left and the form right, two counted steps, keys on the
+// buttons, a closing summary). Every field and check of the old one stays: name, address, password, the servers
+// (guessed from the address, or typed), the settings-file warning, test then save.
+const PROVIDER_NAMES = [[/exmail\.qq\.com$/, "Tencent Exmail"], [/(^|\.)qq\.com$/, "QQ Mail"], [/gmail\.com$/, "Gmail"],
+  [/(^|\.)163\.com$/, "NetEase 163"], [/(^|\.)126\.com$/, "NetEase 126"], [/yeah\.net$/, "NetEase Yeah"], [/mail\.me\.com$/, "iCloud Mail"],
+  [/yahoo\.com$/, "Yahoo Mail"], [/fastmail\.com$/, "Fastmail"], [/zoho\.com$/, "Zoho Mail"], [/aliyun\.com$/, "Alibaba Mail"],
+  [/qiye\.aliyun\.com$/, "Alibaba Mail"], [/office365\.com$|outlook\.com$/, "Microsoft 365"], [/gmx\./, "GMX"], [/yandex\./, "Yandex"], [/sina\.com$/, "Sina Mail"]];
+const providerOf = (host) => (PROVIDER_NAMES.find(([re]) => re.test(host || "")) || [])[1] || "";
+// where the provider wants an app password (or an authorization code) instead of the sign-in password
+const APP_PASSWORD = { "Gmail": "https://myaccount.google.com/apppasswords", "iCloud Mail": "https://support.apple.com/102654",
+  "Yahoo Mail": "https://help.yahoo.com/kb/SLN15241.html", "QQ Mail": "", "NetEase 163": "", "NetEase 126": "", "NetEase Yeah": "" };
+const OUTLOOK_HOME = /@(outlook|hotmail|live|msn)\.[a-z.]+$/i;
+
 function showSetup(boot = {}) {
   $("#app").hidden = true;
   const box = $("#setup");
   box.hidden = false;
+  box.classList.add("wz");
   const v = { name: "", user: "", password: "", imap_host: "", imap_port: 993, smtp_host: "", smtp_port: 465 };
-  let open = false, busy = false, err = "", guessed = "";
-  const draw = () => {
-    const f = el("div", { class: "form" });
-    const inp = (k, type = "text", attrs = {}) => {
-      const i = el("input", { type, value: v[k] ?? "", spellcheck: "false", autocomplete: "off", ...attrs });
-      i.addEventListener("input", () => { v[k] = i.value; });
-      return i;
-    };
-    const lab = (text, ...kids) => el("label", {}, el("span", { class: "lab" }, text), ...kids);
-    const email = inp("user", "email", { autofocus: true });
-    email.addEventListener("change", async () => {
-      if (!v.user.includes("@") || guessed === v.user) return;
-      guessed = v.user;
-      try { Object.assign(v, await api("guess_servers", { user: v.user })); $$("#setup input[data-host]").forEach((x) => { x.value = v[x.dataset.host] ?? ""; }); } catch { /* typed by hand */ }
-    });
-    f.append(lab(t("name"), inp("name")), lab(t("email"), email), lab(t("password"), inp("password", "password")));
-    const dis = el("button", { class: "disclose" + (open ? " open" : ""), onclick: () => { open = !open; draw(); }, html: icon("chevron-right", "small") + esc(t("servers")) });
-    f.append(dis);
-    if (open) {
-      f.append(lab(t("incoming"), el("div", { class: "two" }, inp("imap_host", "text", { "data-host": "imap_host" }), inp("imap_port", "number"))),
-        lab(t("outgoing"), el("div", { class: "two" }, inp("smtp_host", "text", { "data-host": "smtp_host" }), inp("smtp_port", "number", { "data-host": "smtp_port" }))));
-    }
-    if (err) f.append(el("div", { class: "msg-err", html: icon("triangle-alert") + esc(err) }));
-    const bad = boot.config_error;     // the settings file has a typo: say so, and where it is (#49)
-    if (bad && !err) {
-      f.append(el("div", { class: "msg-err cfg-broken" }, el("span", { html: icon("triangle-alert") }),
-        el("span", {}, t("cfg_broken", bad.path), " ",
-          el("button", { class: "link", onclick: () => api("reveal", { path: bad.path }).catch(fail) }, t("cfg_show")))));
-    }
-    const go = el("button", { class: "btn primary", disabled: busy, onclick: signIn }, busy ? t("signing_in") : t("sign_in"));
-    f.append(go);
-    f.addEventListener("keydown", (e) => { if (e.key === "Enter" && !K.isIME(e) && e.target.tagName === "INPUT") signIn(); });
-    const lang = selectBox([["system", t("system_x", LANG_NAMES.find(([k]) => k === systemLang())[1])], ...LANG_NAMES], PREFS.lang || "system", (val) => {
-      PREFS.lang = val; api("prefs", { lang: val }).catch(() => {}); setLocale(PREFS); draw();
-    });
-    lang.classList.add("setup-lang");
-    lang.prepend(el("span", { class: "select-lead", html: icon("languages", "small") }));
-    box.replaceChildren(el("div", { class: "setup-drag pywebview-drag-region" }), lang,
-      el("div", { class: "setup-card" }, el("img", { class: "logo", src: logoSrc(), alt: "" }), el("h1", {}, t("setup_title")), f));
+  let step = "welcome", dir = 1, open = false, guessed = "", looking = false, fieldErr = {}, problem = "", saved = null, folders = {};
+  const checks = [["imap", t("wz_c_imap")], ["folders", t("wz_c_folders")], ["smtp", t("wz_c_smtp")], ["index", t("wz_c_index")]];
+  let state = {};
+  const ENTER = MAC ? "↩" : "Enter", ESC = MAC ? "esc" : "Esc";
+
+  const stage = el("main", { class: "wz-stage" });
+  const back = el("button", { class: "wz-btn quiet", onclick: () => goBack(), html: `<span>${esc(t("wz_back"))}</span><kbd>${ESC}</kbd>` });
+  const next = el("button", { class: "wz-btn primary", onclick: () => goNext() });
+  const track = el("div", { class: "wz-track", "aria-hidden": "true" }, el("i", { class: "wz-pip" }), el("i", { class: "wz-pip" }), el("i", { class: "wz-ring" }));
+  const count = el("div", { class: "wz-count" });
+  const foot = el("footer", { class: "wz-foot away" }, track, count, el("div", { class: "grow" }), back, next);
+  const lang = selectBox([["system", t("system_x", LANG_NAMES.find(([k]) => k === systemLang())[1])], ...LANG_NAMES], PREFS.lang || "system", (val) => {
+    PREFS.lang = val; api("prefs", { lang: val }).catch(() => {}); setLocale(PREFS); showSetup(boot);
+  });
+  lang.classList.add("setup-lang");
+  lang.prepend(el("span", { class: "select-lead", html: icon("languages", "small") }));
+  box.replaceChildren(el("div", { class: "setup-drag pywebview-drag-region" }), lang, stage, foot);
+
+  // each part of a page comes in a little after the one before, from the side the page turned from
+  const enter = (nodes) => nodes.forEach((n, k) => { n.classList.add("wz-in"); n.style.setProperty("--o", k); n.style.setProperty("--dx", 16 * dir + "px"); });
+  const setFoot = () => {
+    const counted = { account: 1, connecting: 2, finish: 2 }[step];
+    foot.classList.toggle("away", !counted);
+    if (!counted) return;
+    count.textContent = t("wz_step", counted, 2);
+    track.children[0].classList.toggle("on", counted >= 1);
+    track.children[1].classList.toggle("on", counted >= 2);
+    track.lastChild.style.transform = `translateX(${(counted - 1) * 16}px)`;
+    back.hidden = step === "finish" || (step === "connecting" && !problem);
+    const label = { account: t("sign_in"), connecting: problem ? t("wz_retry") : t("signing_in"), finish: t("wz_open") }[step];
+    next.innerHTML = `<span>${esc(label)}</span><kbd>${ENTER}</kbd>`;
+    next.disabled = step === "connecting" && !problem;
   };
-  async function signIn() {
-    if (busy) return;
-    if (!v.imap_host && v.user.includes("@")) {
-      try { Object.assign(v, await api("guess_servers", { user: v.user })); } catch { /* below */ }
-    }
-    busy = true; err = ""; draw();
+  const show = (name, d = 1) => {
+    step = name; dir = d;
+    stage.replaceChildren(PAGES[name]());
+    setFoot();
+    stage.scrollTop = 0;
+  };
+
+  const PAGES = {
+    welcome() {
+      const mark = el("div", { class: "wz-mark" }, el("img", { src: logoSrc(), alt: "" }));
+      const promise = (ic, k) => el("li", {}, el("span", { class: "wz-tile", html: icon(ic) }),
+        el("div", {}, el("b", {}, t("wz_p" + k + "_t")), el("span", {}, t("wz_p" + k + "_d" + (k === 4 ? (WIN ? "_win" : "_mac") : "")))));
+      const list = el("ul", { class: "wz-promise" }, promise("search", 1), promise("globe", 2), promise("terminal", 3), promise("shield", 4));
+      const go = el("button", { class: "wz-btn primary", onclick: () => show("account"), html: `<span>${esc(t("wz_start"))}</span><kbd>${ENTER}</kbd>` });
+      const page = el("div", { class: "wz-page wz-cover" }, mark, el("h1", { class: "wz-wordmark" }, "Glintmail"),
+        el("p", { class: "wz-tagline" }, t("wz_tagline")), list, go);
+      enter([...page.children]);
+      requestAnimationFrame(() => go.focus({ preventScroll: true }));
+      return page;
+    },
+    account() {
+      const inp = (k, type = "text", attrs = {}) => {
+        const i = el("input", { type, value: v[k] ?? "", spellcheck: "false", autocomplete: "off", "data-k": k, ...attrs });
+        i.addEventListener("input", () => { v[k] = i.value; if (fieldErr[k]) { delete fieldErr[k]; i.classList.remove("bad"); $(`[data-err="${k}"]`, page)?.classList.remove("on"); } });
+        if (fieldErr[k]) i.classList.add("bad");
+        return i;
+      };
+      const reveal = (on, kid, attrs = {}) => el("div", { class: "wz-reveal" + (on ? " on" : ""), ...attrs }, el("div", {}, kid || el("span")));
+      const err = (k) => reveal(!!fieldErr[k], el("div", { class: "wz-err", html: icon("triangle-alert", "small") + `<span>${esc(fieldErr[k] || "")}</span>` }), { "data-err": k });
+      const email = inp("user", "email", { placeholder: "name@company.com" });
+      const pw = inp("password", "password");
+      const host = (k) => inp(k, k.endsWith("port") ? "number" : "text", { class: k.endsWith("host") ? "host" : "" });
+      const badge = el("div", { class: "wz-reveal" }, el("div", {}));
+      const hint = el("div", { class: "wz-reveal" }, el("div", {}));
+      const drawFound = () => {
+        const p = providerOf(v.imap_host);
+        const b = looking ? el("span", { class: "wz-badge look" }, el("i", { class: "d" }), t("wz_looking"))
+          : p ? el("span", { class: "wz-badge" }, el("i", { class: "d" }), t("wz_detected", p))
+          : v.imap_host ? el("span", { class: "wz-badge plain" }, el("i", { class: "d" }), t("wz_using", ""), el("span", { class: "h" }, v.imap_host)) : null;
+        badge.firstChild.replaceChildren(...(b ? [b] : []));
+        badge.classList.toggle("on", !!b);
+        let h = null;
+        if (OUTLOOK_HOME.test(v.user)) h = el("div", { class: "wz-callout warn", html: icon("triangle-alert", "small") + `<span>${esc(t("wz_outlook"))}</span>` });
+        else if (p in APP_PASSWORD) {
+          h = el("div", { class: "wz-callout", html: icon("key-round", "small") });
+          const line = el("span", {}, t("wz_apppw", p) + " ");
+          if (APP_PASSWORD[p]) line.append(el("button", { class: "link", onclick: () => api("open_url", { url: APP_PASSWORD[p] }).catch(fail), html: esc(t("wz_apppw_link")) + icon("external-link", "small") }));
+          h.append(line);
+        }
+        hint.firstChild.replaceChildren(...(h ? [h] : []));
+        hint.classList.toggle("on", !!h);
+        for (const x of $$("input[data-k$='host'], input[data-k$='port']", page)) x.value = v[x.dataset.k] ?? "";
+      };
+      const guess = async () => {
+        if (!v.user.includes("@") || guessed === v.user) return;
+        guessed = v.user;
+        const slow = setTimeout(() => { looking = true; drawFound(); }, 200);    // only a slow answer shows "Looking up"
+        try { Object.assign(v, await api("guess_servers", { user: v.user })); } catch { /* typed by hand */ }
+        clearTimeout(slow); looking = false; drawFound();
+      };
+      email.addEventListener("change", guess);
+      email.addEventListener("blur", guess);
+      const field = (label, input, ...after) => el("div", { class: "wz-field" }, el("label", { class: "lab" }, label), input, ...after);
+      const dis = el("button", { class: "disclose" + (open ? " open" : ""), html: icon("chevron-right", "small") + esc(t("servers")) });
+      const servers = el("div", { class: "wz-fold" + (open ? " open" : "") }, el("div", {}, el("div", { class: "wz-form" },
+        field(t("incoming"), el("div", { class: "two" }, host("imap_host"), host("imap_port"))),
+        field(t("outgoing"), el("div", { class: "two" }, host("smtp_host"), host("smtp_port"))), err("server"))));
+      dis.addEventListener("click", () => { open = !open; dis.classList.toggle("open", open); servers.classList.toggle("open", open); });
+      const form = el("div", { class: "wz-form" },
+        field(t("email"), email, badge, err("user")),
+        field(t("password"), pw, hint, err("password")),
+        field(t("name"), inp("name")),
+        el("div", {}, dis, servers));
+      const bad = boot.config_error;     // the settings file has a typo: say so, and where it is (#49)
+      if (bad) form.append(el("div", { class: "wz-cfg" }, el("span", { html: icon("triangle-alert", "small") }),
+        el("span", {}, t("cfg_broken", bad.path), " ", el("button", { onclick: () => api("reveal", { path: bad.path }).catch(fail) }, t("cfg_show")))));
+      // Enter goes to the next empty field, then signs in (an input method's Enter is its own)
+      form.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" || K.isIME(e) || e.target.tagName !== "INPUT") return;
+        e.preventDefault(); e.stopPropagation();
+        const empty = $$("input", form).filter((x) => x.offsetParent && !x.value.trim());
+        const after = empty.find((x) => x.compareDocumentPosition(e.target) & Node.DOCUMENT_POSITION_PRECEDING);
+        if (!e.target.value.trim() || !after || after.dataset.k === "name") goNext(); else after.focus();
+      });
+      const words = el("div", { class: "wz-words" }, el("h1", {}, t("setup_title")), el("p", {}, t("wz_acct_d")));
+      const page = el("div", { class: "wz-page wz-spread" }, words, form);
+      enter([words, ...form.children]);
+      drawFound();
+      requestAnimationFrame(() => ($$("input.bad", form)[0] || (v.user ? pw : email)).focus({ preventScroll: true }));
+      return page;
+    },
+    connecting() {
+      const row = ([k, label]) => {
+        const s = state[k] || "wait";
+        const mark = s === "run" ? `<svg class="wz-state" viewBox="0 0 20 20"><circle class="ring" cx="10" cy="10" r="8"/><circle class="arc" cx="10" cy="10" r="8"/></svg>`
+          : s === "ok" ? `<svg class="wz-state" viewBox="0 0 20 20"><circle class="disc" cx="10" cy="10" r="9"/><path class="tick" d="M6.5 10.2l2.4 2.4 4.6-5"/></svg>`
+          : s === "bad" ? `<svg class="wz-state" viewBox="0 0 20 20"><circle class="disc bad" cx="10" cy="10" r="9"/><path class="bang" d="M10 6v5M10 14h0"/></svg>`
+          : `<svg class="wz-state" viewBox="0 0 20 20"><circle class="ring" cx="10" cy="10" r="8"/></svg>`;
+        const sub = { imap: `${v.imap_host}:${v.imap_port}`, smtp: `${v.smtp_host}:${v.smtp_port}`,
+          folders: Object.keys(folders).length ? Object.keys(folders).map((x) => t(x)).join(", ") : "", index: "" }[k];
+        return el("div", { class: "wz-check " + s, "data-k": k }, el("span", { html: mark }),
+          el("div", {}, el("div", { class: "t" }, label), el("div", { class: "s" + (k === "imap" || k === "smtp" ? " mono" : "") }, sub)));
+      };
+      const list = el("div", { class: "wz-checks" + (problem ? " stopped" : "") }, ...checks.map(row));
+      const words = el("div", { class: "wz-words" }, el("h1", {}, t("wz_conn_t")), el("p", {}, v.user));
+      const right = el("div", {}, list);
+      if (problem) right.append(el("div", { class: "wz-problem", html: icon("triangle-alert", "small") + `<span>${esc(problem)}</span>` }));
+      const page = el("div", { class: "wz-page wz-spread" }, words, right);
+      if (!Object.keys(state).length || problem) enter([words, right]);
+      return page;
+    },
+    finish() {
+      const p = providerOf(v.imap_host);
+      const who = v.name || v.user.split("@")[0];
+      const line = (k, val, mono) => el("div", { class: "wz-row" }, el("span", { class: "k" }, k), el("span", { class: "v" + (mono ? " mono" : "") }, val));
+      const card = el("div", { class: "wz-summary" },
+        el("div", { class: "wz-who" }, el("span", { class: "wz-av" }, (Array.from(who)[0] || "?").toUpperCase()), el("div", {}, el("b", {}, who), el("span", {}, v.user))),
+        ...(p ? [line(t("wz_provider"), p)] : []),
+        line(t("wz_c_imap"), `${v.imap_host}:${v.imap_port}`, true), line(t("wz_c_smtp"), `${v.smtp_host}:${v.smtp_port}`, true),
+        ...(Object.keys(folders).length ? [line(t("wz_c_folders"), Object.keys(folders).map((x) => t(x)).join(", "))] : []));
+      const words = el("div", { class: "wz-words" }, el("h1", {}, t("wz_done_t")), el("p", {}, t("test_ok")));
+      const page = el("div", { class: "wz-page wz-spread" }, words, card);
+      enter([words, card]);
+      requestAnimationFrame(() => next.focus({ preventScroll: true }));
+      return page;
+    },
+  };
+
+  const redraw = () => { const s = $(".wz-checks", stage); if (s) { const keep = dir; dir = 0; stage.replaceChildren(PAGES.connecting()); dir = keep; } setFoot(); };
+  async function connect() {
+    problem = ""; state = { imap: "run" }; folders = {};
+    show("connecting");
+    // where a failure belongs: a sign-in failure under the password, a server's under its settings
+    const failed = (k, e) => {
+      state[k] = "bad"; problem = e.message;
+      if (/sign-in failed|登录失败|password|密码/i.test(e.message)) fieldErr.password = e.message;
+      else if (/^(Incoming|Outgoing) server|server|服务器|port|端口/i.test(e.message)) { fieldErr.server = e.message; open = true; }
+      redraw();
+    };
     try {
-      const r = await api("test", v);
-      const b = await api("save_settings", { ...v, account: true, folders: r.folders });
-      box.hidden = true;
-      start(b);
-    } catch (e) { err = e.message; busy = false; open = open || /server|服务器|port|端口/i.test(e.message); draw(); }
+      if (!v.imap_host && v.user.includes("@")) {
+        try { Object.assign(v, await api("guess_servers", { user: v.user })); } catch { /* below */ }
+      }
+      const r = await api("test", { ...v, only: "imap" });
+      folders = r.folders || {};
+      state = { imap: "ok", folders: "ok", smtp: "run" }; redraw();
+    } catch (e) { return failed("imap", e); }
+    try {
+      await api("test", { ...v, only: "smtp" });
+      state.smtp = "ok"; state.index = "run"; redraw();
+    } catch (e) { return failed("smtp", e); }
+    try {
+      saved = await api("save_settings", { ...v, account: true, folders });
+      state.index = "ok"; redraw();
+    } catch (e) { return failed("index", e); }
+    setTimeout(() => show("finish"), 360);
   }
-  draw();
+  function goNext() {
+    if (step === "welcome") return show("account");
+    if (step === "account") {
+      fieldErr = {};
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.user.trim())) fieldErr.user = t("wz_need_email");
+      if (!v.password) fieldErr.password = t("wz_need_password");
+      if (Object.keys(fieldErr).length) return show("account", 0);
+      return connect();
+    }
+    if (step === "connecting" && problem) return connect();
+    if (step === "finish" && saved) { box.hidden = true; box.classList.remove("wz"); document.removeEventListener("keydown", onKeySetup, true); start(saved); }
+  }
+  function goBack() {
+    if (step === "account") return show("welcome", -1);
+    if (step === "connecting" && problem) return show("account", -1);
+  }
+  const onKeySetup = (e) => {
+    if (box.hidden || K.isIME(e)) return;
+    if (e.key === "Escape") { e.preventDefault(); goBack(); }
+    else if (e.key === "Enter" && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT" && !(e.target.tagName === "BUTTON" && e.target !== next)) {
+      e.preventDefault(); goNext();
+    }
+  };
+  if (showSetup.onKey) document.removeEventListener("keydown", showSetup.onKey, true);   // a language change draws it again
+  showSetup.onKey = onKeySetup;
+  document.addEventListener("keydown", onKeySetup, true);
+  show("welcome");
 }
 
 // ---------------------------------------------------------------- keys
@@ -4761,7 +5116,7 @@ function stepTextSize(d) {
 function shortcutsSheet() {
   const groups = [
     ["mailbox", [["J  K", "next_mail"], ["C", "compose"], ["/", "search"], [MOD + "R", "sync_now"], [MOD + "Z", "undo"], [MOD + "A", "select_all"], [MOD + "Click", "add_select"], ["⇧Click", "range_select"], ["Esc", "close_clear"]]],
-    ["reading", [["R", "reply"], ["A", "replyall"], ["F", "forward"], ["E", "archive_it"], ["#", "trash_it"], ["V", "move_to"], ["U", "unread"], ["S", "flag"], [MOD + "P", "print"], [MOD + "+  " + MOD + "−", "text_size"], [MOD + "0", "actual_size"]]],
+    ["reading", [["R", "reply"], ["A", "replyall"], ["F", "forward"], ["E", "archive_it"], ["#", "trash_it"], ["V", "move_to"], ["L", "label_it"], ["U", "unread"], ["S", "flag"], [MOD + "P", "print"], [MOD + "+  " + MOD + "−", "text_size"], [MOD + "0", "actual_size"]]],
     ["writing", [[MOD + "↩", "send"], [MOD + "S", "save_draft"], [MOD + "B", "bold"], [MOD + "I", "italic"], [MOD + "U", "underline"], [MOD + "K", "link"], ["Esc", "close"]]],
   ];
   const grid = el("div", { class: "keys-grid" });
@@ -4815,6 +5170,7 @@ function onKey(e) {
     else if (k === "e") { e.preventDefault(); moveMail(ids, "archive"); }
     else if (k === "#" || k === "Delete" || k === "Backspace") { e.preventDefault(); if (!ids.map(rowOf).every((r) => r?.folder === "trash")) moveMail(ids, "trash"); }
     else if (k === "v") { e.preventDefault(); moveKey(ids); }
+    else if (k === "l") { e.preventDefault(); labelKey(ids); }
     else if (k === "u") { e.preventDefault(); toggleUnread(); }
     else if (k === "s") { e.preventDefault(); toggleFlag(); }
     else if (k === "j" || k === "ArrowDown" || k === "k" || k === "ArrowUp") { e.preventDefault(); S.multi.clear(); step(k === "j" || k === "ArrowDown" ? 1 : -1); }
@@ -4834,6 +5190,7 @@ function onKey(e) {
   else if (k === "e") { e.preventDefault(); const mv = moveId(); if (S.thread.rows.find((x) => x.id === mv)?.folder !== "archive") moveMail([mv], "archive"); }
   else if (k === "#" || k === "Delete" || k === "Backspace") { e.preventDefault(); const mv = moveId(); if (S.thread.rows.find((x) => x.id === mv)?.folder !== "trash") moveMail([mv], "trash"); }
   else if (k === "v") { e.preventDefault(); moveKey([moveId()]); }
+  else if (k === "l") { e.preventDefault(); labelKey([moveId()]); }
   else if (k === "u") { e.preventDefault(); toggleUnread(); }
   else if (k === "s") { e.preventDefault(); toggleFlag(); }
   else if (k === "Escape" && S.query) { $("#search").value = ""; onSearch(true); }
@@ -4999,6 +5356,9 @@ async function draftAsk(x) {
 window.glintmailPoll = () => refreshCounts();
 function applyStatus(st) {
   S.boot.folders = st.folders;
+  // labels the command line made, renamed or deleted while the app was open
+  const labelsMoved = st.labels && JSON.stringify(st.labels) !== JSON.stringify(S.boot.labels || []);
+  if (labelsMoved) S.boot.labels = st.labels;
   S.update = st.update;
   updateNote(st.update_note);
   const wasSyncing = S.syncing;
@@ -5010,6 +5370,7 @@ function applyStatus(st) {
   // a sync that ends asks again whether a folder not yet opened has been now, even with no new mail (#187)
   if (st.rev !== S.rev || (wasSyncing && !S.syncing && S.unfetched)) { S.rev = st.rev; loadList({ quiet: true }); }
   else if (wasSyncing !== S.syncing && !S.rows.length) renderRows();
+  if (labelsMoved && st.rev === S.rev) { renderRows(); drawDocLabels(); }
   showNews(st.news);
   showAsks(st.asks);
 }
@@ -5338,6 +5699,7 @@ function warmTyping() {
 }
 
 (async function boot() {
+  keepWholePixels();
   let b;
   for (let k = 0; ; k++) {
     try { b = await api("boot"); break; }

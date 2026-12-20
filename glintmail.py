@@ -77,7 +77,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, getaddresses, make_msgid, parsedate_to_datetime
 import encodings.aliases, unicodedata
 
-__version__ = "0.18.0"
+__version__ = "0.19.0"
 FROZEN = bool(getattr(sys, "frozen", False))      # inside the built Glintmail app
 
 # Chinese mail clients label text GB2312 but use GBK characters (e.g. 喆 in 陈喆). Strict GB2312
@@ -1683,11 +1683,25 @@ create table if not exists pmsg(addr text, msg_id integer, role text, primary ke
 create index if not exists pmsg_msg on pmsg(msg_id);
 create trigger if not exists msgs_unfile after delete on msgs begin
   delete from atts where msg_id=old.id; delete from pmsg where msg_id=old.id; end;
+create table if not exists labels(name text primary key collate nocase, color text, pos int);
+create table if not exists ltags(key text, name text collate nocase, primary key(key, name)) without rowid;
+create index if not exists ltags_name on ltags(name);
 """
+
+
+def keep_private(d):
+    """Only you may open the mail folder (index, cached mail, drafts): 0700 on the Mac and Linux, where a home
+    folder others can enter would otherwise let them read it. Windows' per-user AppData already does this."""
+    if os.name == "nt":
+        return
+    with contextlib.suppress(OSError):
+        if os.stat(d).st_mode & 0o077:
+            os.chmod(d, 0o700)
 
 
 def db():
     os.makedirs(CFG.home, exist_ok=True)
+    keep_private(CFG.home)
     c = sqlite3.connect(os.path.join(CFG.home, "index.db"), timeout=600, check_same_thread=False)
     c.row_factory = sqlite3.Row
     c.execute("pragma journal_mode=wal")
@@ -2509,12 +2523,14 @@ def cmd_bodies(a):
 
 # ------------------------------------------------------------------ output
 
-def row_out(r, snippet=True):
+def row_out(r, snippet=True, labels=None):
     d = {"id": make_id(r["folder"], r["uid"]), "date": local_time(r["ts"]), "from": r["frm"],
          "to": r["to_"], "cc": r["cc"], "subject": r["subject"],
          "attachments": [x for x in (r["atts"] or "").split(" | ") if x],
          "unread": not r["seen"], "starred": bool(r["flagged"]), "answered": bool(r["answered"]),
          "forwarded": bool(r["forwarded"]), "body_indexed": bool(r["has_body"])}
+    if labels is not None:
+        d["labels"] = labels.get(label_key(r), [])
     if snippet:
         d["snippet"] = re.sub(r"\s+", " ", new_text(r["body"] or ""))[:200]
     return d
@@ -2525,12 +2541,12 @@ def marks(r):
     return ("↩" if r["answered"] else " ") + ("→" if r["forwarded"] else " ")
 
 
-def print_rows(rows, as_json, empty="(nothing found)", total=None):
+def print_rows(rows, as_json, empty="(nothing found)", total=None, labels=None):
     """total: how many mails matched before --limit cut the list (said only when some are left out)."""
     cut = total is not None and total > len(rows)
     note = "(showing the newest %d of %d; --limit %d shows all)" % (len(rows), total or 0, total or 0)
     if as_json:
-        print(json.dumps([row_out(r) for r in rows], ensure_ascii=False, indent=1))
+        print(json.dumps([row_out(r, labels=labels) for r in rows], ensure_ascii=False, indent=1))
         if cut:
             print(note, file=sys.stderr)       # the JSON stays a plain list
         return
@@ -2540,7 +2556,8 @@ def print_rows(rows, as_json, empty="(nothing found)", total=None):
         print("%-14s %s %s%s%s %-20s %s%s" % (make_id(r["folder"], r["uid"]), local_time(r["ts"]),
                                             "*" if not r["seen"] else " ", "★" if r["flagged"] else " ",
                                             marks(r), who[:20], r["subject"],
-                                          "  [%s]" % r["atts"] if r["atts"] else ""))
+                                          "  [%s]" % r["atts"] if r["atts"] else "")
+              + "".join("  #" + n for n in (labels or {}).get(label_key(r), [])))
     if not rows and not cut:
         print(empty)
     if cut:
@@ -2556,7 +2573,94 @@ def like_arg(t, cap=MAX_TERM):
     return "%" + re.sub(r"([\\%_])", r"\\\1", t[:cap]) + "%"
 
 
+# ---------------------------------------------------------------- labels
+# Labels are kept in this index, keyed by the mail's Message-ID, so a label stays on a mail that moves to another
+# folder, comes back after the index is rebuilt from the server, and is the same for the app and the command line.
+# They are not written to the server: many servers refuse new IMAP keywords (Outlook, 163) and Exmail's keyword
+# search answers with every mail, so a label kept here is the one that works the same everywhere.
+LABEL_COLORS = ("blue", "teal", "green", "olive", "orange", "pink", "purple", "graphite")
+
+
+def label_key(r):
+    """What a label hangs on: the Message-ID, or the mail's place for one that has none."""
+    keys = r.keys() if hasattr(r, "keys") else r
+    mid = ((r["msgid"] if "msgid" in keys else "") or "").strip()
+    return mid or "uid:%s:%s:%s" % (r["folder"], r["uidv"] if "uidv" in keys else "", r["uid"])
+
+
+def clean_label(name):
+    name = re.sub(r"\s+", " ", nfc(str(name or ""))).strip()[:40]
+    if not name or name.lower().startswith("uid:"):
+        raise ValueError("a label needs a name")
+    return name
+
+
+def labels_all(c):
+    """[{name, color, count}] in the order they were made."""
+    n = dict(c.execute("select name, count(*) from ltags group by name collate nocase").fetchall())
+    low = {k.lower(): v for k, v in n.items()}
+    return [{"name": r["name"], "color": r["color"], "count": low.get(r["name"].lower(), 0)}
+            for r in c.execute("select name, color from labels order by pos, rowid")]
+
+
+def label_make(c, name, color=None):
+    """The label of this name (made when new; any case finds it). Returns its name as it is kept."""
+    name = clean_label(name)
+    r = c.execute("select name from labels where name=?", (name,)).fetchone()
+    if r:
+        if color in LABEL_COLORS:
+            c.execute("update labels set color=? where name=?", (color, name))
+        return r["name"]
+    n = c.execute("select count(*) from labels").fetchone()[0]
+    c.execute("insert into labels(name, color, pos) values(?,?,?)",
+              (name, color if color in LABEL_COLORS else LABEL_COLORS[n % len(LABEL_COLORS)], n))
+    return name
+
+
+def label_rename(c, old, new):
+    new = clean_label(new)
+    if not c.execute("select 1 from labels where name=?", (old,)).fetchone():
+        raise ValueError("no label %r" % old)
+    if new.lower() != str(old).lower() and c.execute("select 1 from labels where name=?", (new,)).fetchone():
+        raise ValueError("there is a label %r already" % new)
+    c.execute("update labels set name=? where name=?", (new, old))
+    c.execute("update ltags set name=? where name=?", (new, old))
+    return new
+
+
+def label_delete(c, name):
+    """The label goes; the mails keep everything else."""
+    c.execute("delete from labels where name=?", (name,))
+    c.execute("delete from ltags where name=?", (name,))
+
+
+def label_mails(c, rows, add=(), remove=()):
+    """Puts the labels in add on these index rows and takes those in remove off. New names are made."""
+    add = [label_make(c, n) for n in add]
+    keys = [label_key(r) for r in rows]
+    for n in add:
+        c.executemany("insert or ignore into ltags(key, name) values(?,?)", [(k, n) for k in keys])
+    for n in remove:
+        c.executemany("delete from ltags where key=? and name=?", [(k, n) for k in keys])
+
+
+def labels_of(c, rows):
+    """{label key: [names]} for these index rows, in label order."""
+    keys = list({label_key(r) for r in rows})
+    out = {}
+    for i in range(0, len(keys), 500):
+        part = keys[i:i + 500]
+        for r in c.execute("select t.key, l.name from ltags t join labels l on l.name=t.name where t.key in (%s) "
+                           "order by l.pos, l.rowid" % ",".join("?" * len(part)), part):
+            out.setdefault(r[0], []).append(r[1])
+    return out
+
+
 def add_filters(a, where, params):
+    for v in getattr(a, "label", None) or []:           # label:x — mail with that label
+        where.append("(m.msgid in (select key from ltags where name=?) or "
+                     "('uid:'||m.folder||':'||m.uidv||':'||m.uid) in (select key from ltags where name=?))")
+        params += [v, v]
     if getattr(a, "folder", None):
         where.append("m.folder=?")
         params.append(CFG.folder(a.folder))
@@ -2703,7 +2807,8 @@ def search_day(v, end=False):
 def parse_query(text):
     """(words, filters) of what was typed in the search box."""
     ns = argparse.Namespace(limit=200, offset=0, folder=None, from_=None, to=None, since=None, until=None,
-                            before=None, unread=False, att=False, not_words=[], type=[], filename=[], who=None)
+                            before=None, unread=False, att=False, not_words=[], type=[], filename=[], who=None,
+                            label=[])
     words = []
     for w in re.findall(r'(-"[^"]*"|\w+:"[^"]*"|"[^"]*"|\S+)', (text or "")[:500]):
         k, _, v = w.partition(":")
@@ -2718,6 +2823,8 @@ def parse_query(text):
             ns.type.append(v.strip().lower().lstrip("."))
         elif v.strip() and k == "filename":
             ns.filename.append(v)
+        elif v.strip() and k in ("label", "tag"):
+            ns.label.append(v.strip())
         elif w.lower() in ("is:unread", "has:attachment", "has:file"):
             ns.unread = ns.unread or w.lower() == "is:unread"
             ns.att = ns.att or w.lower() != "is:unread"
@@ -2735,7 +2842,8 @@ def parse_query(text):
 def query_given(words, a):
     """Whether there is anything to search for."""
     return bool(words) or any(getattr(a, k, None) for k in (
-        "folder", "from_", "to", "since", "until", "before", "unread", "att", "not_words", "type", "filename", "who"))
+        "folder", "from_", "to", "since", "until", "before", "unread", "att", "not_words", "type", "filename", "who",
+        "label"))
 
 
 def word_match(t, cols):
@@ -2892,11 +3000,15 @@ def cmd_sync(a):
 
 def cmd_search(a):
     words = [w for w in a.words if w.replace("\x00", "").strip()]
-    if not words and not any((a.folder, a.from_, a.to, a.since, a.until, a.unread, a.starred, a.att)):
-        die("give a word or a filter (--from, --to, --since, --until, --folder, --unread, --starred, --att)")
+    # label:x in the words, as in the app's search box, or --label x
+    a.label = list(getattr(a, "label", None) or []) + [w.split(":", 1)[1] for w in words
+                                                         if re.match(r"(?i)(label|tag):.+", w)]
+    words = [w for w in words if not re.match(r"(?i)(label|tag):.+", w)]
+    if not words and not any((a.folder, a.from_, a.to, a.since, a.until, a.unread, a.starred, a.att, a.label)):
+        die("give a word or a filter (--from, --to, --since, --until, --folder, --unread, --starred, --att, --label)")
     c = db() if a.no_sync else quick_sync(CFG.folder(a.folder) if a.folder else None)
     rows = search_rows(c, words, a)
-    print_rows(rows, a.json, total=search_total(c, words, a) if len(rows) >= a.limit else None)
+    print_rows(rows, a.json, total=search_total(c, words, a) if len(rows) >= a.limit else None, labels=labels_of(c, rows))
     if not a.json:
         missing = c.execute("select count(*) from msgs where has_body=0").fetchone()[0]
         if missing:
@@ -3003,7 +3115,7 @@ def cmd_list(a):
     a.folder = a.folder or "inbox"
     c = db() if a.no_sync else quick_sync(CFG.folder(a.folder))
     rows = search_rows(c, [], a)
-    print_rows(rows, a.json, total=search_total(c, [], a) if len(rows) >= a.limit else None)
+    print_rows(rows, a.json, total=search_total(c, [], a) if len(rows) >= a.limit else None, labels=labels_of(c, rows))
 
 
 def cmd_folders(a):
@@ -4369,6 +4481,53 @@ def cmd_mark(a):
     print("marked %d mail%s %s" % (n, "" if n == 1 else "s", " and ".join(words[(col, on)] for col, _, on in todo)))
 
 
+def cmd_label(a):
+    """Put labels on mails or take them off (kept in the index; see labels_all)."""
+    if not a.add and not a.remove:
+        die("say what to do: --add NAME or --remove NAME")
+    ids, by_folder = ids_by_folder(a)
+    c = db()
+    rows, missing = [], []
+    for f, uids in by_folder.items():
+        for u in uids:
+            r = c.execute("select * from msgs where folder=? and uid=?", (f, u)).fetchone()
+            (rows.append(r) if r else missing.append(make_id(f, u)))
+    if missing:
+        die("no such mail in the index: %s (moved or deleted? run search again)" % ", ".join(missing[:10]))
+    try:
+        label_mails(c, rows, a.add or [], a.remove or [])
+    except ValueError as e:
+        die(str(e))
+    c.commit()
+    said = (["labelled %s" % ", ".join(a.add)] if a.add else []) + (["took off %s" % ", ".join(a.remove)] if a.remove else [])
+    print("%s: %d mail%s" % ("; ".join(said), len(rows), "" if len(rows) == 1 else "s"))
+
+
+def cmd_labels(a):
+    """The labels: list them, or make, recolour, rename or delete one."""
+    c = db()
+    try:
+        if a.new:
+            label_make(c, a.new, a.color)
+        elif a.color:
+            die("--color goes with --new NAME (an existing label's name changes its colour)")
+        if a.rename:
+            label_rename(c, *a.rename)
+        if a.delete:
+            label_delete(c, a.delete)
+    except ValueError as e:
+        die(str(e))
+    c.commit()
+    ls = labels_all(c)
+    if a.json:
+        print(json.dumps(ls, ensure_ascii=False, indent=1))
+        return
+    for x in ls:
+        print("%-24s %-9s %d mail%s" % (x["name"], x["color"], x["count"], "" if x["count"] == 1 else "s"))
+    if not ls:
+        print("(no labels yet: glintmail label ID --add NAME makes one)")
+
+
 def move_dest(m, name):
     """The server folder for a short name or a folder name. Only the archive folder is made when missing."""
     key = (name or "").strip()
@@ -5025,7 +5184,9 @@ def access_needed(a):
         return "send"
     if a.cmd == "schedule":
         return "read" if a.list or not a.id else "write" if a.cancel else "send"
-    if a.cmd in ("draft", "mark", "archive", "move", "trash", "delete-draft"):
+    if a.cmd in ("draft", "mark", "archive", "move", "trash", "delete-draft", "label"):
+        return "write"
+    if a.cmd == "labels" and (a.new or a.rename or a.delete or a.color):
         return "write"
     return "read"
 
@@ -5345,6 +5506,7 @@ def parser():
         p.add_argument("--until", help="up to and including this day")
         p.add_argument("--att", action="store_true", help="only mail with attachments")
         p.add_argument("--starred", action="store_true")
+        p.add_argument("--label", action="append", metavar="NAME", help="only mail with this label")
         p.add_argument("--folder", help="a short name (inbox, sent, drafts, ...) or a folder name from `folders`")
         p.add_argument("--since")
         p.add_argument("--unread", action="store_true")
@@ -5442,6 +5604,19 @@ def parser():
     g.add_argument("--star", action="store_true")
     g.add_argument("--unstar", action="store_true")
     p.set_defaults(fn=cmd_mark)
+    p = sp.add_parser("label", help="put a label on mails or take it off (search with label:NAME)")
+    p.add_argument("ids", nargs="*")
+    p.add_argument("--from-file", help="one id per line")
+    p.add_argument("--add", action="append", metavar="NAME", help="put this label on (made when new)")
+    p.add_argument("--remove", action="append", metavar="NAME", help="take this label off")
+    p.set_defaults(fn=cmd_label)
+    p = sp.add_parser("labels", help="list the labels; make, rename or delete one")
+    p.add_argument("--new", metavar="NAME")
+    p.add_argument("--color", choices=LABEL_COLORS)
+    p.add_argument("--rename", nargs=2, metavar=("OLD", "NEW"))
+    p.add_argument("--delete", metavar="NAME", help="the label goes; the mails stay")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_labels)
     p = sp.add_parser("archive", help="move mails to the archive folder")
     p.add_argument("ids", nargs="*")
     p.add_argument("--from-file", help="one id per line")

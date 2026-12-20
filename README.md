@@ -15,6 +15,7 @@
   <a href="https://github.com/erict16/glintmail/releases/latest/download/glintmail-mac.dmg"><b>Download for Mac</b></a> ·
   <a href="https://github.com/erict16/glintmail/releases/latest/download/glintmail-windows-x64-setup.exe"><b>Download for Windows</b></a> ·
   <a href="#cli-only-no-app"><b>CLI only</b></a> ·
+  <a href="#privacy">Privacy</a> ·
   <a href="https://erict16.github.io/glintmail/">Website</a> ·
   <a href="README.zh-CN.md">简体中文</a>
 </p>
@@ -128,6 +129,7 @@ Glintmail is Ragdoll Mail with a new name. Nothing to move:
 
 - **Read cleanly.** Full threads on one page, newest on top, quoted history folded away. Inline image zoom, one-click Save All attachments, calendar invite cards, and one-click Unsubscribe.
 - **Find anything.** Press `⌘K` / `Ctrl+K` for instant search across subjects, senders, bodies, and attachment names. Filter with `from:jane`, `in:sent`, `is:unread`, `has:attachment`, `since:2026-11-01`, or exclude with `-newsletter`. Full CJK support.
+- **Sort with labels.** Press `L` to put colour labels on any mail, drag mail onto a label, and find it with `label:Quotes`. Labels live in your local index, so they work on every server (Outlook, 163 and Exmail included) and the CLI sees them too: `glintmail label ID --add Quotes`.
 - **Write with confidence.** Rich formatting, automatic signatures, intact reply quotes and inline images, pre-send checks, 30-second undo send, and scheduled send.
 - **Stay fast.** Full folder management, drag-and-drop, bulk actions, light & dark modes, 8 interface languages, and keyboard shortcuts for every action (press `?`).
 
@@ -158,13 +160,15 @@ Glintmail focuses on what matters most for power users and AI workflows: instant
 
 <sub>Compared from public product pages (Nov 2026). Spot something outdated? <a href="https://github.com/erict16/glintmail/issues">Open an issue</a>.</sub>
 
+## Privacy
+
+- **No Glintmail server.** The app and the CLI talk straight to your IMAP and SMTP servers over TLS, with certificates checked. No account, no telemetry, no analytics.
+- **Your password stays in the system vault:** macOS Keychain, Windows Credential Manager or the Linux keyring. Never in a settings file or a log.
+- **Your mail stays on your computer,** in one folder only you can open (`~/.local/share/glintmail`; set to owner-only on Mac and Linux, inside your own user profile on Windows): the search index, cached mail and drafts. Turn on FileVault or BitLocker to encrypt it at rest; the folder is a copy of your server, so deleting it loses nothing that isn't there.
+- **Locked-down email.** HTML mail opens with scripts off, behind a strict content security policy, and images from the web wait until you load them, so tracking pixels don't report that you read it.
+- **Agents can draft, only you send.** The CLI saves drafts and checks them; a send needs your confirmation in the app or an explicit `--yes` you type.
+
 ## FAQ
-
-**Is my mail private?**
-Yes. Messages live only on your machine and your own mail server. Glintmail has no backend server and never phones home.
-
-**Where is my password stored?**
-In your OS credential vault: macOS Keychain, Windows Credential Manager, or Linux keyring — never in plain text.
 
 **Does it work offline?**
 Reading and searching indexed mail works completely offline. Syncing and sending require an internet connection.
