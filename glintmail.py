@@ -5184,7 +5184,9 @@ def access_needed(a):
         return "send"
     if a.cmd == "schedule":
         return "read" if a.list or not a.id else "write" if a.cancel else "send"
-    if a.cmd in ("draft", "mark", "archive", "move", "trash", "delete-draft"):
+    if a.cmd in ("draft", "mark", "archive", "move", "trash", "delete-draft", "label"):
+        return "write"
+    if a.cmd == "labels" and (a.new or a.rename or a.delete or a.color):
         return "write"
     return "read"
 

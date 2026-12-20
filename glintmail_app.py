@@ -3303,7 +3303,8 @@ class Backend:
             self.web_notice_at = time.time()
         return {"rev": self.rev, "syncing": self.sync["running"], "error": self.sync["error"],
                 "last": self.sync["last"], "folders": self.folder_counts(), "update": self.update,
-                "update_note": self.update_note(), "news": self.news, "asks": self.asks, "bodies": self.bodies, **self.status_fields()}
+                "update_note": self.update_note(), "news": self.news, "asks": self.asks, "bodies": self.bodies,
+                "labels": self.labels_now(), **self.status_fields()}
 
     def api_sync(self, a):
         if not self.demo:
@@ -5729,6 +5730,8 @@ class Backend:
             c.execute("delete from fts")
             c.execute("delete from state")
             c.execute("delete from links")
+            c.execute("delete from ltags")      # labels belong to the account whose mail they were on
+            c.execute("delete from labels")
             c.execute("delete from meta where k in ('folders', 'last_sync') or k like 'modseq:%' or k like 'sweep:%'")
             c.commit()
         shutil.rmtree(os.path.join(R.CFG.home, "cache"), ignore_errors=True)

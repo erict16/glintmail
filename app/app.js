@@ -5356,6 +5356,9 @@ async function draftAsk(x) {
 window.glintmailPoll = () => refreshCounts();
 function applyStatus(st) {
   S.boot.folders = st.folders;
+  // labels the command line made, renamed or deleted while the app was open
+  const labelsMoved = st.labels && JSON.stringify(st.labels) !== JSON.stringify(S.boot.labels || []);
+  if (labelsMoved) S.boot.labels = st.labels;
   S.update = st.update;
   updateNote(st.update_note);
   const wasSyncing = S.syncing;
@@ -5367,6 +5370,7 @@ function applyStatus(st) {
   // a sync that ends asks again whether a folder not yet opened has been now, even with no new mail (#187)
   if (st.rev !== S.rev || (wasSyncing && !S.syncing && S.unfetched)) { S.rev = st.rev; loadList({ quiet: true }); }
   else if (wasSyncing !== S.syncing && !S.rows.length) renderRows();
+  if (labelsMoved && st.rev === S.rev) { renderRows(); drawDocLabels(); }
   showNews(st.news);
   showAsks(st.asks);
 }

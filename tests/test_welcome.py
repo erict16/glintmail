@@ -75,7 +75,7 @@ class Words(unittest.TestCase):
             subprocess.run([node, "--version"], capture_output=True, check=True)
         except (OSError, subprocess.CalledProcessError):
             self.skipTest("no node")
-        js = ("import(%s).then((m) => { const L = m.LANGS, out = {}; for (const k in L) out[k] = Object.keys(L.en)"
+        js = ("import(require('url').pathToFileURL(%s).href).then((m) => { const L = m.LANGS, out = {}; for (const k in L) out[k] = Object.keys(L.en)"
               ".filter((x) => x.startsWith('wz_') && !(x in L[k])); console.log(JSON.stringify(out)); })"
               % json.dumps(os.path.join(APP, "i18n.js")))
         missing = json.loads(subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout)

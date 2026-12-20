@@ -70,3 +70,33 @@ class Labels(ListMarkMove):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LabelAccess(unittest.TestCase):
+    """Labelling changes mail, so a read-only command line can list labels but not make, change or put them on."""
+    def need(self, *argv):
+        return glintmail.access_needed(glintmail.parser().parse_args(list(argv)))
+
+    def test_listing_is_read(self):
+        self.assertEqual(self.need("labels"), "read")
+        self.assertEqual(self.need("labels", "--json"), "read")
+
+    def test_changes_are_write(self):
+        self.assertEqual(self.need("label", "INBOX:1", "--add", "Q"), "write")
+        self.assertEqual(self.need("labels", "--new", "Q"), "write")
+        self.assertEqual(self.need("labels", "--rename", "Q", "R"), "write")
+        self.assertEqual(self.need("labels", "--delete", "Q"), "write")
+
+
+class LabelsInTheApp(unittest.TestCase):
+    """The app hears of labels the command line changed, and an account switch takes the old account's away."""
+    def test_status_carries_labels_and_a_switch_clears_them(self):
+        import glintmail_app as A
+        src = open(A.__file__, encoding="utf-8").read()
+        status = src[src.index("    def api_status(self"):][:900]
+        self.assertIn('"labels": self.labels_now()', status)
+        clear = src[src.index("    def restart_sync(self"):][:1600]
+        self.assertIn('delete from ltags', clear)
+        self.assertIn('delete from labels', clear)
+        js = open(os.path.join(os.path.dirname(A.__file__), "app", "app.js"), encoding="utf-8").read()
+        self.assertIn("S.boot.labels = st.labels", js[js.index("function applyStatus("):][:600])

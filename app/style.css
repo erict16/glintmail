@@ -673,7 +673,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 /* ---------- forms (settings, setup) */
 .form { display: grid; gap: 14px; }
 .form label, .form .stack { display: grid; gap: 6px; }
-.form .lab { font-weight: 500; font-size: 12.5px; color: var(--text-2); }
+.form .lab { font-weight: 500; font-size: 12.5px; line-height: 18px; color: var(--text-2); }   /* whole px: Chromium keeps 12.5 x 1.45 = 18.125 and every row below lands off the pixel */
 .form input[type=text], .form input[type=email], .form input[type=password], .form input[type=number], .form textarea {
   height: 36px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--bg); outline: 0; user-select: text; width: 100%; }
 .form input, .sig-edit { transition: border-color .15s, box-shadow .2s; }
@@ -836,7 +836,7 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 
 .editor ul, .editor ol { margin: 4px 0; padding-left: 24px; }
 .editor li { margin: 2px 0; }
 .editor a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
-.font-sample { border: 1px solid var(--line); border-radius: 9px; background: var(--sunk); padding: 12px 14px; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }
+.font-sample { border: 1px solid var(--line); border-radius: 9px; background: var(--sunk); padding: 12px 14px; line-height: round(nearest, 1.6em, 1px); color: var(--text); overflow-wrap: anywhere; }
 
 /* ---------------------------------------------------------------- flags */
 .flag-ic { display: inline-flex; justify-content: center; color: var(--star); }
