@@ -381,7 +381,7 @@ def fail(msg, detail=None):
 
 LANGS = ("system", "en", "zh-Hans", "zh-Hant", "ja", "ko", "es", "fr", "de")
 UNDO_SECONDS = (0, 5, 10, 20, 30)
-ACCENTS = ("blue", "sky", "teal", "green", "orange", "pink", "purple", "graphite")   # Settings, Appearance
+ACCENTS = ("blue", "teal", "green", "olive", "orange", "pink", "purple", "graphite")   # Settings, Appearance
 FONTS = ("system", "arial", "helvetica", "georgia", "times", "verdana", "courier", "yahei", "pingfang", "simsun")
 # what each font is in CSS, as the page writes it (app.js FONTS, SAFE_FONT for "system")
 FONT_CSS = {
@@ -3237,7 +3237,14 @@ class Backend:
                 "name": R.CFG.name, "version": __version__, "platform": sys.platform,
                 "folders": self.folder_counts(), "theme": self.prefs().get("theme", "system"),
                 "prefs": self.prefs(), "news": self.news, "asks": self.asks, "whatsnew": self.whatsnew(),
-                "window": WINDOW.w is not None, "frameless": WINDOW.frameless}
+                "window": WINDOW.w is not None, "frameless": WINDOW.frameless, "labels": self.labels_now()}
+
+    def labels_now(self):
+        try:
+            with self.dblock:
+                return R.labels_all(self.c)
+        except Exception:       # noqa: BLE001 - no index yet (first start): no labels
+            return []
 
     def flag_folders(self):
         """Folders whose flagged mail shows in the Flagged list (not Trash or Junk)."""
@@ -3439,7 +3446,7 @@ class Backend:
                           % (self.LIST, ",".join("?" * len(fs)), more), (*fs, *params, limit, offset)) if fs else []
             if not offset:
                 self.prefetch(rows[:20])
-            return {"rows": [self.row_json(r) for r in rows], "more": len(rows) == limit}
+            return {"rows": self.rows_json(rows), "more": len(rows) == limit}
         folder = R.CFG.folders.get(key, key)
         if not self.demo and folder in self.extra_folders() and time.time() - self.extra_at > 60 and not self.extra_now:
             self.extra_now = True               # an opened Junk or other folder is brought up to date at once
@@ -3452,7 +3459,7 @@ class Backend:
                 self.prefetch(rows[:50], whole=True)
             else:
                 self.prefetch(rows[:20])
-        out = [self.row_json(r) for r in rows]
+        out = self.rows_json(rows)
         if key == "drafts":
             sched = {x["id"]: x for x in self.sched_list()}
             for r in out:
@@ -3545,7 +3552,7 @@ class Backend:
             rows = [r for r in rows if r["folder"] not in skip]
         if not ns.offset:
             self.prefetch(rows[:10])
-        return {"rows": [self.row_json(r) for r in rows], "more": more}
+        return {"rows": self.rows_json(rows), "more": more}
 
     def api_search_people(self, a):
         """The people the search box's words find (R.search_people): [{name, addr, mails, sent, last}]."""
@@ -3569,6 +3576,52 @@ class Backend:
             rows = R.search_files(self.c, words, ns, limit=limit + 1, offset=offset)
         return {"rows": [R.file_out(r) for r in rows[:limit]], "more": len(rows) > limit}
 
+    def rows_json(self, rows):
+        """row_json of each, with its labels (one look in the index for all of them)."""
+        with self.dblock:
+            have = R.labels_of(self.c, rows)
+        out = []
+        for r in rows:
+            j = self.row_json(r)
+            j["labels"] = have.get(R.label_key(r), [])
+            out.append(j)
+        return out
+
+    # ---- labels (kept in the index; glintmail.py labels_all says why)
+
+    def api_labels(self, a):
+        """The labels, after one change when asked: {"new": name, "color": c} / {"rename": old, "to": new} /
+        {"recolor": name, "color": c} / {"delete": name}."""
+        try:
+            with self.dblock:
+                if a.get("new"):
+                    R.label_make(self.c, text_in(a, "new"), a.get("color"))
+                elif a.get("rename"):
+                    R.label_rename(self.c, text_in(a, "rename"), text_in(a, "to"))
+                elif a.get("recolor") and a.get("color") in R.LABEL_COLORS:
+                    self.c.execute("update labels set color=? where name=?", (a["color"], text_in(a, "recolor")))
+                elif a.get("delete"):
+                    R.label_delete(self.c, text_in(a, "delete"))
+                self.c.commit()
+                return {"labels": R.labels_all(self.c), "colors": list(R.LABEL_COLORS)}
+        except ValueError as e:
+            fail(str(e))
+
+    def api_label(self, a):
+        """{"ids": [...], "add": [names], "remove": [names]} -> the labels now, and each mail's."""
+        ids = ids_in(a)
+        add = [str(x) for x in (a.get("add") or []) if str(x).strip()][:20]
+        remove = [str(x) for x in (a.get("remove") or [])][:20]
+        rows = [self.row(i) for i in ids]
+        try:
+            with self.dblock:
+                R.label_mails(self.c, rows, add, remove)
+                self.c.commit()
+                have = R.labels_of(self.c, rows)
+                return {"labels": R.labels_all(self.c), "mails": {i: have.get(R.label_key(r), []) for i, r in zip(ids, rows)}}
+        except ValueError as e:
+            fail(str(e))
+
     def api_thread(self, a):
         r = self.row(a["id"])
         with self.dblock:
@@ -3579,7 +3632,7 @@ class Backend:
             self.prefetch(rows[-6:][::-1])
             self.prefetch(self.q("select folder, uidv, uid, size from msgs where folder=? and ts<=? "
                                  "order by ts desc, uid desc limit 8", (r["folder"], r["ts"])))
-        return {"subject": r["subject"] or "", "rows": [self.row_json(x) for x in rows], "id": a["id"]}
+        return {"subject": r["subject"] or "", "rows": self.name_people(self.rows_json(rows)), "id": a["id"]}
 
     def api_message(self, a):
         i = text_in(a, "id")
@@ -4661,8 +4714,8 @@ class Backend:
         window_theme(bool(a.get("dark")), a.get("bg"), a.get("text"), system=a.get("system") is True)
         return {}
 
-    def api_contacts(self, a):
-        q = text_in(a, "q").strip().lower()
+    def known_people(self):
+        """{address: [weight, name]} from the latest 6,000 mails, kept five minutes."""
         if time.time() - self.contacts[0] > 300:
             seen = {}
             sent = R.CFG.folders.get("sent")
@@ -4676,7 +4729,21 @@ class Backend:
                     if n and "�" not in n and not e[1]:
                         e[1] = n
             self.contacts = (time.time(), seen)
-        hits = [(v[0], ad, v[1]) for ad, v in self.contacts[1].items()
+        return self.contacts[1]
+
+    def name_people(self, rows):
+        """An address with no name in this mail gets the name it carries in other mails, so a To line reads
+        "Gerrick Ong, 李倩" and not "gerrick.ong@huaming.com, liqian@huaming.com"."""
+        known = self.known_people()
+        for r in rows:
+            for p in [r["from"], *r["to"], *r["cc"]]:
+                if not p["name"] and known.get(p["addr"].lower(), [0, ""])[1]:
+                    p["name"] = known[p["addr"].lower()][1]
+        return rows
+
+    def api_contacts(self, a):
+        q = text_in(a, "q").strip().lower()
+        hits = [(v[0], ad, v[1]) for ad, v in self.known_people().items()
                 if not q or q in ad or q in v[1].lower()]
         hits.sort(key=lambda x: (-x[0], x[1]))
         return [person(n, ad) for _, ad, n in hits[:8]]
@@ -5532,24 +5599,30 @@ class Backend:
         pw = a.get("password") or (R.find_password() if user == R.CFG.user else None) or R.keychain_get(user)
         if not pw:
             fail("Enter the password.")
+        # "only": "imap" or "smtp" tests one server, so the first-run screen can show each step as it passes
+        only = a.get("only")
         if self.demo:
             return {"folders": dict(R.CFG.folders)}
         ihost, iport = text_in(a, "imap_host").strip(), int_in(a, "imap_port", 993)
         shost, sport = text_in(a, "smtp_host").strip(), int_in(a, "smtp_port", 465)
-        try:
-            m = imaplib.IMAP4_SSL(ihost, iport, ssl_context=R.tls_context(), timeout=20)
-        except Exception as e:
-            fail("Incoming server: " + friendly(e), str(e))
-        try:
+        found = {}
+        if only != "smtp":
             try:
-                m.login(user, pw)
-            except imaplib.IMAP4.error as e:
-                fail("Incoming server: sign-in failed. Check the address and password; some providers "
-                     "need an app password.", str(e))
-            found = detect_folders(list_folders(m))
-        finally:
-            with contextlib.suppress(Exception):
-                m.logout()
+                m = imaplib.IMAP4_SSL(ihost, iport, ssl_context=R.tls_context(), timeout=20)
+            except Exception as e:
+                fail("Incoming server: " + friendly(e), str(e))
+            try:
+                try:
+                    m.login(user, pw)
+                except imaplib.IMAP4.error as e:
+                    fail("Incoming server: sign-in failed. Check the address and password; some providers "
+                         "need an app password.", str(e))
+                found = detect_folders(list_folders(m))
+            finally:
+                with contextlib.suppress(Exception):
+                    m.logout()
+        if only == "imap":
+            return {"folders": found}
         try:
             s = R.smtp_open(shost, sport, 20)
             try:
