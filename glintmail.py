@@ -1689,8 +1689,19 @@ create index if not exists ltags_name on ltags(name);
 """
 
 
+def keep_private(d):
+    """Only you may open the mail folder (index, cached mail, drafts): 0700 on the Mac and Linux, where a home
+    folder others can enter would otherwise let them read it. Windows' per-user AppData already does this."""
+    if os.name == "nt":
+        return
+    with contextlib.suppress(OSError):
+        if os.stat(d).st_mode & 0o077:
+            os.chmod(d, 0o700)
+
+
 def db():
     os.makedirs(CFG.home, exist_ok=True)
+    keep_private(CFG.home)
     c = sqlite3.connect(os.path.join(CFG.home, "index.db"), timeout=600, check_same_thread=False)
     c.row_factory = sqlite3.Row
     c.execute("pragma journal_mode=wal")
