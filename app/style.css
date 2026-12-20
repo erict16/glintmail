@@ -89,8 +89,11 @@ body {
   background: var(--bg); color: var(--text); font: 13px/1.45 var(--font);
   -webkit-font-smoothing: antialiased; overflow: hidden; user-select: none; -webkit-user-select: none;
 }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
-input, textarea, select { font: inherit; color: inherit; }
+/* margin 0: WebKit gives an app built with an older macOS SDK its old form defaults, 2px each side of every button
+   (the shipped Mac app's launcher is built with SDK 12.1). That pushed the picked item off centre in every segmented
+   control in the Mac app only; tests/test_engines_layout.py runs WebKit both ways now. */
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: default; }
+input, textarea, select { font: inherit; color: inherit; margin: 0; }
 [hidden] { display: none !important; }
 .grow { flex: 1; align-self: stretch; }
 .i { display: inline-flex; width: 16px; height: 16px; flex: none; }

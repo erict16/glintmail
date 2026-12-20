@@ -141,8 +141,28 @@ class Restart(unittest.TestCase):
         with open(os.path.join(self.home, "update", "note.json"), encoding="utf-8") as f:
             self.assertEqual(json.load(f)["to"], "99.0.0")
 
+    def test_the_quitting_copy_keeps_its_hands_off_the_update(self):
+        # 0.17.0 and 0.19.0 had to be updated twice: a status asked while the app was quitting read the note as
+        # "the update failed" and cleared the folder, taking the new app before the helper could put it in.
+        self.b.api_restart_update({})
+        self.assertIsNone(self.b.update_note())
+        self.b.api_update_note_seen({})
+        self.assertTrue(os.path.exists(self.b.update_file))
+        self.assertTrue(os.path.exists(os.path.join(self.home, "update", "note.json")))
+
+    def next_start(self):
+        """The new copy after the restart: another process, nothing on its way."""
+        path = os.path.join(self.home, "update", "note.json")
+        with open(path, encoding="utf-8") as f:
+            n = json.load(f)
+        n["pid"] = os.getpid() + 1
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(n, f)
+        self.b.update = None
+
     def test_the_note_after_the_restart(self):
         self.b.api_restart_update({})
+        self.next_start()
         n = self.b.update_note()
         self.assertEqual((n["ok"], n["to"]), (False, "99.0.0"))     # this test runs the old version still
         self.b.api_update_note_seen({})
