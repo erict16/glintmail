@@ -1,57 +1,67 @@
 {
-  "version": "0.18.0",
+  "version": "0.19.0",
   "sections": [
     {
       "items": [
         {
-          "en": "Paper plane is the new app icon. The original envelope stays as Classic in Settings.",
-          "zh-Hans": "新的应用图标是纸飞机。原来的信封图标保留为“经典”，可在设置里换回。",
-          "zh-Hant": "新的 App 圖示是紙飛機。原來的信封圖示保留為「經典」，可在設定裡換回。",
-          "ja": "アプリアイコンが紙飛行機になりました。これまでの封筒は「クラシック」として設定から選べます。",
-          "ko": "앱 아이콘이 종이비행기로 바뀌었습니다. 기존 봉투 아이콘은 설정에서 '클래식'으로 고를 수 있습니다.",
-          "es": "El avión de papel es el nuevo icono. El sobre original sigue disponible como Clásico en Ajustes.",
-          "fr": "L’avion en papier est la nouvelle icône. L’enveloppe d’origine reste disponible sous Classique dans Réglages.",
-          "de": "Der Papierflieger ist das neue App-Symbol. Der bisherige Umschlag bleibt als „Klassisch“ in den Einstellungen."
+          "en": "Labels: press L to put colour labels on any mail, drag mail onto a label in the sidebar, and find it with label:Name. They work on every server, and the command line sees them too.",
+          "zh-Hans": "标签：按 L 给任意邮件贴彩色标签，也能把邮件拖到侧边栏的标签上，用 label:名称 查找。任何邮箱都能用，命令行也看得到。",
+          "zh-Hant": "標籤：按 L 為任何郵件貼上彩色標籤，也能把郵件拖到側邊欄的標籤上，用 label:名稱 尋找。任何信箱都能用，命令列也看得到。",
+          "ja": "ラベル：L キーでどのメールにも色付きラベルを付けられます。サイドバーのラベルへのドラッグや、label:名前 での検索もできます。どのサーバーでも使え、コマンドラインからも見えます。",
+          "ko": "라벨: L 키로 어떤 메일에든 색 라벨을 붙이고, 사이드바의 라벨로 메일을 끌어다 놓거나 label:이름 으로 찾을 수 있습니다. 모든 서버에서 쓸 수 있고 명령줄에서도 보입니다.",
+          "es": "Etiquetas: pulsa L para poner etiquetas de color a cualquier correo, arrástralo a una etiqueta de la barra lateral y búscalo con label:Nombre. Funcionan en cualquier servidor y también desde la línea de comandos.",
+          "fr": "Libellés : appuyez sur L pour mettre des libellés de couleur sur n’importe quel mail, glissez un mail sur un libellé de la barre latérale et retrouvez-le avec label:Nom. Ils marchent sur tous les serveurs, et la ligne de commande les voit aussi.",
+          "de": "Labels: Mit L bekommt jede Mail farbige Labels, Mails lassen sich auf ein Label in der Seitenleiste ziehen und mit label:Name finden. Sie gehen mit jedem Server, und die Kommandozeile sieht sie auch."
         },
         {
-          "en": "The Mac gets the new sidebar: Account and Settings at the bottom, and folders fold in and out more smoothly.",
-          "zh-Hans": "Mac 换上新的侧边栏：账户和设置放在底部，文件夹展开和收起更顺滑。",
-          "zh-Hant": "Mac 換上新的側邊欄：帳戶和設定放在底部，檔案夾展開和收合更順暢。",
-          "ja": "Mac にも新しいサイドバー。アカウントと設定は下に並び、フォルダの開閉がより滑らかになりました。",
-          "ko": "Mac에도 새 사이드바가 적용됩니다. 계정과 설정은 아래쪽에 있고, 폴더를 더 부드럽게 펼치고 접습니다.",
-          "es": "El Mac estrena la nueva barra lateral: Cuenta y Ajustes abajo, y las carpetas se pliegan con más suavidad.",
-          "fr": "Le Mac reçoit la nouvelle barre latérale : Compte et Réglages en bas, et les dossiers se replient plus en douceur.",
-          "de": "Der Mac bekommt die neue Seitenleiste: Konto und Einstellungen unten, Ordner klappen weicher auf und zu."
+          "en": "A new welcome page for setting up your mail: it spots your provider, says when you need an app password, and checks each server one by one.",
+          "zh-Hans": "全新的欢迎页帮你设置邮箱：自动识别服务商，需要授权码时会提醒，并逐个检查收发服务器。",
+          "zh-Hant": "全新的歡迎頁幫你設定信箱：自動識別服務商，需要授權碼時會提醒，並逐一檢查收寄伺服器。",
+          "ja": "メール設定のための新しいようこそ画面。プロバイダを見分け、アプリパスワードが必要なときは知らせ、サーバーを一つずつ確認します。",
+          "ko": "메일 설정을 위한 새 시작 화면: 제공업체를 알아보고, 앱 비밀번호가 필요하면 알려 주며, 서버를 하나씩 확인합니다.",
+          "es": "Una nueva página de bienvenida para configurar tu correo: detecta tu proveedor, avisa cuando necesitas una contraseña de aplicación y comprueba cada servidor uno a uno.",
+          "fr": "Une nouvelle page d’accueil pour configurer votre messagerie : elle reconnaît votre fournisseur, prévient quand il faut un mot de passe d’application et vérifie chaque serveur l’un après l’autre.",
+          "de": "Eine neue Willkommensseite zum Einrichten: Sie erkennt deinen Anbieter, sagt, wann ein App-Passwort nötig ist, und prüft jeden Server einzeln."
         },
         {
-          "en": "Drafts: a sent draft leaves Drafts at once, switching between drafts no longer waits for a save, and a draft changed from the command line shows its new content.",
-          "zh-Hans": "草稿：发出的草稿立刻离开草稿箱；切换草稿不再等保存；命令行改过的草稿会显示新内容。",
-          "zh-Hant": "草稿：寄出的草稿立刻離開草稿匣；切換草稿不再等儲存；命令列改過的草稿會顯示新內容。",
-          "ja": "下書き：送信した下書きはすぐに下書きから消え、切り替えも保存を待たなくなりました。コマンドラインで変えた下書きは新しい内容で表示されます。",
-          "ko": "초안: 보낸 초안은 바로 초안함에서 사라지고, 초안을 바꿀 때 저장을 기다리지 않습니다. 명령줄에서 바꾼 초안은 새 내용으로 보입니다.",
-          "es": "Borradores: un borrador enviado sale de Borradores al instante, cambiar de borrador ya no espera a guardar y un borrador cambiado desde la línea de comandos muestra su nuevo contenido.",
-          "fr": "Brouillons : un brouillon envoyé quitte aussitôt Brouillons, passer d’un brouillon à l’autre n’attend plus l’enregistrement, et un brouillon modifié en ligne de commande affiche son nouveau contenu.",
-          "de": "Entwürfe: Ein gesendeter Entwurf verlässt sofort die Entwürfe, der Wechsel wartet nicht mehr aufs Speichern, und ein in der Befehlszeile geänderter Entwurf zeigt seinen neuen Inhalt."
+          "en": "Sharper everywhere: buttons, switches and dialogs now sit exactly on screen pixels, so edges no longer look soft or a pixel off in Settings.",
+          "zh-Hans": "处处更清晰：按钮、开关和对话框现在都正好落在屏幕像素上，设置里的边框不再发虚或错位一像素。",
+          "zh-Hant": "處處更清晰：按鈕、開關和對話框現在都剛好落在螢幕像素上，設定裡的邊框不再發虛或錯位一像素。",
+          "ja": "どこもくっきり：ボタン、スイッチ、ダイアログが画面のピクセルにぴったり揃い、設定の縁がぼやけたり 1 ピクセルずれたりしなくなりました。",
+          "ko": "어디서나 선명하게: 버튼, 스위치, 대화상자가 화면 픽셀에 정확히 맞아 설정의 테두리가 흐리거나 1픽셀 어긋나 보이지 않습니다.",
+          "es": "Más nítido en todas partes: botones, interruptores y diálogos encajan exactamente en los píxeles, así que los bordes de Ajustes ya no se ven borrosos ni desplazados.",
+          "fr": "Plus net partout : boutons, interrupteurs et dialogues tombent pile sur les pixels de l’écran, les bords dans Réglages ne paraissent plus flous ni décalés d’un pixel.",
+          "de": "Überall schärfer: Knöpfe, Schalter und Dialoge sitzen jetzt genau auf Bildschirmpixeln, Ränder in den Einstellungen wirken nicht mehr weich oder um ein Pixel versetzt."
         },
         {
-          "en": "The “Draft ready” note stays 6 seconds and no longer stops while another app is in front.",
-          "zh-Hans": "“草稿写好了”提示改为显示 6 秒，别的应用在前面时也不会卡住。",
-          "zh-Hant": "「草稿寫好了」提示改為顯示 6 秒，其他 App 在前面時也不會卡住。",
-          "ja": "「下書きができました」は 6 秒表示になり、ほかのアプリが前面にあっても止まらなくなりました。",
-          "ko": "'초안 준비됨' 알림은 6초 동안 보이며, 다른 앱이 앞에 있어도 멈추지 않습니다.",
-          "es": "El aviso «Borrador listo» dura 6 segundos y ya no se queda parado si hay otra app delante.",
-          "fr": "La notice « Brouillon prêt » reste 6 secondes et ne se bloque plus quand une autre app est au premier plan.",
-          "de": "Der Hinweis „Entwurf fertig“ bleibt 6 Sekunden und hängt nicht mehr, wenn eine andere App vorne ist."
+          "en": "A clearer blue accent with stronger contrast, and Olive replaces Sky among the accent colours.",
+          "zh-Hans": "更清爽的蓝色主题色，对比度更高；强调色里“天蓝”换成了“橄榄绿”。",
+          "zh-Hant": "更清爽的藍色主題色，對比度更高；強調色裡「天藍」換成了「橄欖綠」。",
+          "ja": "よりはっきりした青のアクセントでコントラストが上がりました。アクセントカラーのスカイはオリーブに替わりました。",
+          "ko": "대비가 더 높은 선명한 파란 강조색. 강조색의 스카이는 올리브로 바뀌었습니다.",
+          "es": "Un azul de acento más claro y con más contraste, y Oliva sustituye a Cielo entre los colores de acento.",
+          "fr": "Un bleu d’accent plus net et mieux contrasté, et Olive remplace Ciel parmi les couleurs d’accent.",
+          "de": "Ein klareres Blau mit stärkerem Kontrast, und Oliv ersetzt Himmelblau bei den Akzentfarben."
         },
         {
-          "en": "Smoother everywhere: the recipient list opens and closes, notes come and go more gently, and mail that leaves on a refresh folds away.",
-          "zh-Hans": "处处更顺滑：收件人名单可以展开也能收起，提示条出现和消失更柔和，刷新时离开列表的邮件会平滑收起。",
-          "zh-Hant": "處處更順暢：收件人名單可以展開也能收合，提示條出現和消失更柔和，重新整理時離開列表的郵件會平滑收起。",
-          "ja": "全体に滑らかに：宛先リストは開閉でき、通知の出入りが穏やかになり、更新で消えるメールはたたまれるように消えます。",
-          "ko": "전체적으로 더 부드럽게: 받는 사람 목록을 펼치고 접을 수 있고, 알림이 부드럽게 나타나고 사라지며, 새로 고침으로 빠지는 메일은 접히듯 사라집니다.",
-          "es": "Todo más fluido: la lista de destinatarios se abre y se cierra, los avisos entran y salen con suavidad y el correo que sale al actualizar se pliega.",
-          "fr": "Plus fluide partout : la liste des destinataires s’ouvre et se ferme, les notices vont et viennent en douceur, et le courrier qui part lors d’une actualisation se replie.",
-          "de": "Überall flüssiger: Die Empfängerliste lässt sich auf- und zuklappen, Hinweise kommen und gehen sanfter, und Mail, die beim Aktualisieren verschwindet, klappt weg."
+          "en": "Reading: you come first in the To line, people get their names where the mail left them out, and the date is short (Yesterday 15:18), with the full date when you point at it.",
+          "zh-Hans": "阅读：收件人里你排在最前；邮件里没写名字的人会显示他们的名字；日期更简短（如“昨天 15:18”），鼠标停上去显示完整日期。",
+          "zh-Hant": "閱讀：收件人裡你排在最前；郵件裡沒寫名字的人會顯示他們的名字；日期更簡短（如「昨天 15:18」），滑鼠停上去顯示完整日期。",
+          "ja": "閲覧：宛先ではあなたが先頭に。名前のない宛先にも名前が出ます。日付は短く（昨日 15:18）、ポインタを当てると全体が見えます。",
+          "ko": "읽기: 받는 사람 줄에서 내가 맨 앞에 오고, 이름이 빠진 사람도 이름이 보이며, 날짜는 짧게(어제 15:18) 표시되고 마우스를 올리면 전체 날짜가 보입니다.",
+          "es": "Lectura: apareces primero en la línea Para, las personas muestran su nombre aunque el correo lo omita, y la fecha es corta (Ayer 15:18), con la fecha completa al pasar el ratón.",
+          "fr": "Lecture : vous apparaissez en premier dans la ligne À, les personnes ont leur nom même si le mail l’omet, et la date est courte (Hier 15:18), avec la date complète au survol.",
+          "de": "Lesen: Du stehst in der An-Zeile vorn, Personen bekommen ihren Namen, auch wenn die Mail ihn weglässt, und das Datum ist kurz (Gestern 15:18), das volle Datum beim Zeigen."
+        },
+        {
+          "en": "Privacy: the mail folder on the Mac and Linux can now be opened only by you.",
+          "zh-Hans": "隐私：Mac 和 Linux 上的邮件文件夹现在只有你本人能打开。",
+          "zh-Hant": "隱私：Mac 和 Linux 上的郵件檔案夾現在只有你本人能開啟。",
+          "ja": "プライバシー：Mac と Linux のメールフォルダは、あなただけが開けるようになりました。",
+          "ko": "개인 정보: Mac과 Linux의 메일 폴더는 이제 본인만 열 수 있습니다.",
+          "es": "Privacidad: en Mac y Linux, solo tú puedes abrir la carpeta del correo.",
+          "fr": "Confidentialité : sur Mac et Linux, vous seul pouvez ouvrir le dossier du courrier.",
+          "de": "Datenschutz: Auf dem Mac und unter Linux kannst nur du den Mail-Ordner öffnen."
         }
       ]
     }
