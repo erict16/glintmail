@@ -150,6 +150,27 @@ class WebKit(Layout, unittest.TestCase):
         return [self.bin, self.demo.url(), png, SCRIPT, str(w), str(h)]
 
 
+# WebKit picks some defaults by the macOS SDK the app was built with: an app built with an older one gets the old
+# form defaults (2px each side of every button). The shipped Mac app's launcher (PyInstaller's) says SDK 12.1, so the
+# test window is also run stamped with that SDK, as the app the user runs. Missed before: Settings, Notifications.
+SHIPPED_SDK = ("11.0", "12.1")
+
+
+@unittest.skipUnless(sys.platform == "darwin" and __import__("shutil").which("swiftc") and __import__("shutil").which("vtool"),
+                     "WebKit as the shipped app: Mac with swiftc and vtool only")
+class WebKitShippedSDK(WebKit):
+    engine = "webkit-sdk12"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        old = cls.bin + "-sdk12"
+        subprocess.run(["vtool", "-set-build-version", "macos", *SHIPPED_SDK, "-replace", "-output", old, cls.bin],
+                       check=True, capture_output=True, timeout=60)
+        subprocess.run(["codesign", "-fs", "-", old], check=True, capture_output=True, timeout=60)
+        cls.bin = old
+
+
 @unittest.skipUnless(chromium() and node_ok(), "Chromium: needs Node 22+ and Chrome, Edge or Chromium")
 class Chromium(Layout, unittest.TestCase):
     engine = "chromium"

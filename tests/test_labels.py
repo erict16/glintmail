@@ -100,3 +100,10 @@ class LabelsInTheApp(unittest.TestCase):
         self.assertIn('delete from labels', clear)
         js = open(os.path.join(os.path.dirname(A.__file__), "app", "app.js"), encoding="utf-8").read()
         self.assertIn("S.boot.labels = st.labels", js[js.index("function applyStatus("):][:600])
+
+    def test_no_labels_no_heading(self):
+        import glintmail_app as A
+        js = open(os.path.join(os.path.dirname(A.__file__), "app", "app.js"), encoding="utf-8").read()
+        body = js[js.index("function navLabels("):][:500]
+        self.assertIn("if (!ls.length) return;", body)
+        self.assertLess(body.index("if (!ls.length) return;"), body.index("lab-sec"))

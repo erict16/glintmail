@@ -3158,7 +3158,8 @@ class Backend:
             fail(INSTALL_START_MSG, str(e))
         with contextlib.suppress(OSError):
             with open(os.path.join(self.update_dir(), "note.json"), "w", encoding="utf-8") as out:
-                json.dump({"from": __version__, "to": up["version"], "at": int(time.time())}, out)
+                # pid: the note is for the next start; this copy, still quitting, must not read it (update_note)
+                json.dump({"from": __version__, "to": up["version"], "at": int(time.time()), "pid": os.getpid()}, out)
         up["step"] = "restarting"
         self.bump()
         WINDOW.quit_ok = True
@@ -3179,6 +3180,11 @@ class Backend:
         except (OSError, ValueError):
             return None
         if not isinstance(n, dict) or time.time() - int(n.get("at") or 0) > 7 * 86400:
+            return None
+        # The copy that wrote it is still quitting: a status asked in that moment saw "not updated yet", said the
+        # update failed and cleared the update folder, new app included, so the helper found nothing to put in and
+        # opened the old app again; the update had to be done twice (0.17.0, 0.19.0).
+        if n.get("pid") == os.getpid() or (getattr(self, "update", None) or {}).get("step") == "restarting":
             return None
         return {"ok": version_tuple(__version__) >= version_tuple(str(n.get("to") or "")),
                 "from": n.get("from"), "to": n.get("to")}
@@ -3207,7 +3213,10 @@ class Backend:
         return {}
 
     def api_update_note_seen(self, a):
-        """The page has said how the update went: the note and the setups (Mac: the .dmg and what came out of it) go."""
+        """The page has said how the update went: the note and the setups (Mac: the .dmg and what came out of it) go.
+        Never while this copy is restarting into an update: the helper is about to put that new app in."""
+        if (getattr(self, "update", None) or {}).get("step") == "restarting":
+            return {}
         d = self.update_dir()
         with contextlib.suppress(OSError):
             for n in os.listdir(d):

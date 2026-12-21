@@ -1016,9 +1016,11 @@ function drawDocLabels(doc = $("#pane > .doc:not(.pane-ghost)")) {
     el("button", { class: "lchip-x", "aria-label": t("delete") + " " + l.name, html: icon("x", "small"),
       onclick: (e) => { e.stopPropagation(); setLabels([id], [], [l.name]); } }))));
 }
-// the sidebar's Labels: a heading with +, then each label with its colour and how many mails have it
+// the sidebar's Labels: a heading with +, then each label with its colour and how many mails have it.
+// No labels, no heading: the first one is made from a mail (L, or the tag button), and the heading comes with it.
 function navLabels(nav) {
   const ls = labelList();
+  if (!ls.length) return;
   const add = () => nameSheet(t("new_label"), "", async (name) => { S.boot.labels = (await api("labels", { new: name })).labels; renderNav(); });
   nav.append(el("div", { class: "nav-sec lab-sec" },
     el("span", { class: "nav-sec-btn", html: `<span class="label">${esc(t("labels"))}</span>` }),

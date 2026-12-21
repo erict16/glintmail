@@ -173,6 +173,9 @@ class Restart(unittest.TestCase):
         with open(os.path.join(self.home, "update", "swap.log"), "w") as f:
             f.write("updated")
         self.b.api_update_note_seen({})
+        self.assertTrue(os.path.exists(self.b.update_file))     # still quitting: the helper needs it (#219 follow-up)
+        self.b.update = None                                    # the next start
+        self.b.api_update_note_seen({})
         self.assertFalse(os.path.exists(os.path.dirname(self.b.update_file)))
         self.assertFalse(os.path.exists(os.path.join(self.home, "update", "note.json")))
 
