@@ -434,14 +434,21 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 .doc-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 24px; }
 .doc-subject { font-size: 24px; line-height: 1.25; font-weight: 700; letter-spacing: -.015em; margin: 6px 0 20px; user-select: text; word-wrap: break-word; }
 
-.msg { border-top: 1px solid var(--line); }
-.msg:first-of-type { border-top: 0; }
+.msg { position: relative; }
+/* the line between thread messages sits on the lower message's top edge and fades out on hover, matching .row */
+.msg::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--line); transition: opacity .15s; pointer-events: none; }
+.msg:not(.msg ~ .msg)::before { display: none; }
 .msg-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 10px; margin: 0 -10px; }
 .msg.collapsed .msg-head { padding: 12px 10px; }
 .msg-head { transition: background-color .15s; border-radius: 8px; container-type: inline-size; }
 .msg-date .d-short { display: none; }
 @container (max-width: 520px) { .msg-date .d-long { display: none; } .msg-date .d-short { display: inline; } }
-.msg.collapsed .msg-head:hover { background: var(--hover); }
+.doc.thread .msg > .msg-head, .msg.collapsed > .msg-head { cursor: pointer; }
+.doc.thread .msg > .msg-head:hover, .msg.collapsed > .msg-head:hover { background: var(--hover); }
+.msg:not(.collapsed) .msg-from .addr { cursor: text; }
+.doc.thread .msg:has(> .msg-head:hover)::before,
+.msg.collapsed:has(> .msg-head:hover)::before,
+.msg.collapsed:has(> .msg-head:hover) + .msg::before { opacity: 0; }
 .msg-body > * { animation: fade .24s ease-out; }
 .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--sunk); color: var(--text-2); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; flex: none; border: 1px solid var(--line); }
 .msg-who { flex: 1; min-width: 0; }

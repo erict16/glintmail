@@ -2444,13 +2444,13 @@ async function openThread(id) {
   if (seq !== threadSeq) return;
   S.thread = th;
   hitScroll = S.query ? seq : 0;
-  const doc = el("div", { class: "doc" }, el("h1", { class: "doc-subject", dir: "auto", html: hl(th.subject || t("no_subject")) }));
-  // newest on top; the reply buttons sit right under the open message, older mail below
   const rows = [...th.rows].reverse();
+  const multi = rows.length > 1;
+  const doc = el("div", { class: "doc" + (multi ? " thread" : "") }, el("h1", { class: "doc-subject", dir: "auto", html: hl(th.subject || t("no_subject")) }));
   const openId = rows.some((r) => r.id === id) ? id : rows[0]?.id;
   const act = (ic, label, mode) => el("button", { class: "btn", onclick: () => openCompose({ mode, id: S.focus || id }), html: icon(ic, "small") + esc(label) });
   for (const r of rows) {
-    doc.append(msgNode(r, r.id === openId));
+    doc.append(msgNode(r, r.id === openId, multi));
     if (r.id === openId) doc.append(el("div", { class: "doc-acts" }, act("reply", t("reply"), "reply"), act("reply-all", t("replyall"), "replyall"), act("forward", t("forward"), "forward")));
   }
   drawDocLabels(doc);
@@ -2516,7 +2516,7 @@ async function sendNow(r) {
   await sendWithUndo(r.id, back);
 }
 
-function msgNode(r, expanded) {
+function msgNode(r, expanded, collapsible = false) {
   const node = el("div", { class: "msg" + (expanded ? "" : " collapsed"), "data-id": r.id });
   const head = el("div", { class: "msg-head" });
   const whoBox = el("div", { class: "msg-who" },
@@ -2575,17 +2575,61 @@ function msgNode(r, expanded) {
   head.append(el("div", { class: "avatar" }, initials(r.from)), whoBox, el("div", { class: "msg-date", title: longTime(r.ts), html: expanded ? openDate(r.ts) : esc(shortTime(r.ts)) }));
   if (expanded) head.append(acts());
   node.append(head);
+  let bodyAnim = null;
+  const stopBodyAnim = (body) => {
+    if (bodyAnim) { bodyAnim.cancel(); bodyAnim = null; }
+    if (body) body.style.overflow = "";
+  };
   head.addEventListener("click", (e) => {
     if (e.target.closest("button")) return;
     if (node.classList.contains("collapsed")) {
+      const existing = node.querySelector(".msg-body");
+      stopBodyAnim(existing);
       node.classList.remove("collapsed");
       whoBox.replaceChildren(whoBox.firstChild, toLine);
       head.querySelector(".msg-date").innerHTML = openDate(r.ts);
-      head.append(acts());
-      loadBody(node, r);
+      if (!head.querySelector(".msg-acts")) head.append(acts());
+      if (existing) {
+        existing.hidden = false;
+        for (const st of frames) if (existing.contains(st.frame)) st.fit?.();
+        if (!REDUCED.matches) {
+          const to = existing.offsetHeight;
+          existing.style.overflow = "hidden";
+          bodyAnim = existing.animate([{ height: "0px", opacity: 0 }, { height: to + "px", opacity: 1 }], { duration: 220, easing: EASE });
+          bodyAnim.onfinish = bodyAnim.oncancel = () => { existing.style.overflow = ""; bodyAnim = null; };
+        }
+      } else {
+        loadBody(node, r);
+      }
       S.focus = r.id; renderToolbar();
     } else if (e.target.closest(".msg-to")) {
       toggleTo();
+    } else if (collapsible && !window.getSelection()?.toString()) {
+      const body = node.querySelector(".msg-body");
+      stopBodyAnim(body);
+      if (toLine.classList.contains("open")) {
+        toAnim.forEach((a) => a.cancel()); toAnim = [];
+        toLine.classList.remove("open");
+        toLine.setAttribute("aria-expanded", "false");
+        toClosed();
+      }
+      node.classList.add("collapsed");
+      whoBox.replaceChildren(whoBox.firstChild, snip);
+      head.querySelector(".msg-date").textContent = shortTime(r.ts);
+      head.querySelector(".msg-acts")?.remove();
+      if (body) {
+        if (REDUCED.matches || !body.offsetHeight) {
+          body.hidden = true;
+        } else {
+          const from = body.offsetHeight;
+          body.style.overflow = "hidden";
+          const anim = body.animate([{ height: from + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 180, easing: EASE });
+          bodyAnim = anim;
+          anim.onfinish = () => { body.hidden = true; body.style.overflow = ""; if (bodyAnim === anim) bodyAnim = null; };
+          anim.oncancel = () => { body.style.overflow = ""; if (bodyAnim === anim) bodyAnim = null; };
+        }
+      }
+      S.focus = r.id; renderToolbar();
     } else { S.focus = r.id; renderToolbar(); }
   });
   if (expanded) loadBody(node, r);
