@@ -1,37 +1,47 @@
 {
-  "version": "0.19.1",
+  "version": "0.19.2",
   "sections": [
     {
       "items": [
         {
-          "en": "Fixed a restart issue that sometimes made you install the same update twice.",
-          "zh-Hans": "修复了重启后有时要再装一次更新的问题。",
-          "zh-Hant": "修正了重新啟動後有時得再安裝一次更新的問題。",
-          "ja": "再起動後に同じアップデートをもう一度インストールする必要がある問題を修正しました。",
-          "ko": "재시작 후 같은 업데이트를 다시 설치해야 하는 문제를 해결했습니다.",
-          "es": "Se corrigió un problema que a veces obligaba a instalar la misma actualización dos veces al reiniciar.",
-          "fr": "Après le redémarrage, il fallait parfois installer la même mise à jour une deuxième fois. Ce problème est corrigé.",
-          "de": "Nach dem Neustart musste dasselbe Update manchmal erneut installiert werden. Dieser Fehler ist behoben."
+          "en": "Editing a draft no longer makes the Drafts list jump on autosave, and the open draft keeps its highlight.",
+          "zh-Hans": "编辑草稿时，自动保存不再导致草稿列表跳动，当前草稿也会保持选中高亮。",
+          "zh-Hant": "編輯草稿時，自動儲存不再導致草稿清單跳動，目前的草稿也會保持選取高亮。",
+          "ja": "下書きの編集中に自動保存されてもリストが跳ねなくなり、開いている下書きの選択表示が保たれます。",
+          "ko": "초안을 편집할 때 자동 저장으로 목록이 튀지 않으며, 열려 있는 초안의 선택 강조가 유지됩니다.",
+          "es": "Al editar un borrador, el guardado automático ya no hace saltar la lista y el borrador abierto mantiene el resaltado.",
+          "fr": "L’enregistrement automatique ne fait plus sauter la liste des brouillons et le brouillon ouvert conserve sa sélection.",
+          "de": "Beim Bearbeiten eines Entwurfs springt die Entwurfsliste beim automatischen Speichern nicht mehr, und die Auswahl bleibt erhalten."
         },
         {
-          "en": "On Mac, the selected option now sits in the centre of its switch.",
-          "zh-Hans": "Mac 上的分段开关中，选中项现在居中显示。",
-          "zh-Hant": "Mac 上的分段控制項現在會將選取項目置中顯示。",
-          "ja": "Mac で切り替えボタンの選択項目が中央に揃うようになりました。",
-          "ko": "Mac에서 전환 버튼의 선택 항목이 이제 가운데에 표시됩니다.",
-          "es": "En Mac, la opción seleccionada ahora queda centrada en el control segmentado.",
-          "fr": "Sur Mac, l’option sélectionnée est désormais centrée dans les commandes segmentées.",
-          "de": "Auf dem Mac sitzt die Auswahl in mehrteiligen Schaltern jetzt mittig."
+          "en": "Empty Cc and Bcc fields in Compose can now be collapsed again.",
+          "zh-Hans": "写信时点开的空「抄送」和「密送」栏现在可以再次收起。",
+          "zh-Hant": "寫信時展開的空白「副本」與「密件副本」欄現在可以再次收合。",
+          "ja": "作成画面で開いた空の Cc・Bcc 欄を再び折りたためるようになりました。",
+          "ko": "메일 작성 화면에서 연 빈 참조 및 숨은참조 입력란을 다시 접을 수 있습니다.",
+          "es": "Los campos Cc y Cco vacíos en Redactar ahora se pueden volver a contraer.",
+          "fr": "Les champs Cc et Cci vides dans la rédaction peuvent de nouveau être repliés.",
+          "de": "Leere Cc- und Bcc-Felder beim Verfassen lassen sich wieder einklappen."
         },
         {
-          "en": "The Labels section appears in the sidebar once you create your first label. Select a message and press L to get started.",
-          "zh-Hans": "创建第一个标签后，侧边栏才会显示「标签」。选中邮件，按 L 即可创建。",
-          "zh-Hant": "建立第一個標籤後，側邊欄才會顯示「標籤」。選取郵件後按 L 即可建立。",
-          "ja": "最初のラベルを作成すると、サイドバーに「ラベル」が表示されます。メールを選んで L キーを押すと作成できます。",
-          "ko": "첫 라벨을 만들면 사이드바에 라벨이 표시됩니다. 메일을 선택하고 L 키를 눌러 시작하세요.",
-          "es": "La sección Etiquetas aparece en la barra lateral al crear la primera etiqueta. Selecciona un correo y pulsa L para empezar.",
-          "fr": "La rubrique Libellés apparaît dans la barre latérale dès la création du premier libellé. Pour commencer, sélectionnez un message et appuyez sur L.",
-          "de": "Der Bereich „Labels“ erscheint in der Seitenleiste, sobald du das erste Label erstellst. Wähle dafür eine Mail aus und drücke L."
+          "en": "The empty reading pane now shows a quiet monochrome paper-plane backdrop instead of placeholder text.",
+          "zh-Hans": "空阅读窗格现已去掉占位文字，改为柔和的单色纸飞机线条背景。",
+          "zh-Hant": "空白閱讀窗格現已移除佔位文字，改為柔和的單色紙飛機線條背景。",
+          "ja": "空の閲覧ペインのプレースホルダー文字をなくし、落ち着いたモノクロの紙飛行機イラストに変更しました。",
+          "ko": "빈 읽기 창의 안내 문구를 없애고 차분한 단색 종이비행기 배경으로 바꿨습니다.",
+          "es": "El panel de lectura vacío muestra ahora un discreto fondo monocromo de avión de papel en lugar de texto provisional.",
+          "fr": "Le volet de lecture vide affiche désormais un discret fond monochrome d’avion en papier à la place du texte d’attente.",
+          "de": "Der leere Lesebereich zeigt jetzt einen ruhigen monochromen Papierflieger-Hintergrund statt Platzhaltertext."
+        },
+        {
+          "en": "Opened messages in a thread can be collapsed by clicking their header, and the mail attachment icon is better proportioned.",
+          "zh-Hans": "点击多封往来邮件中已展开的邮件头可将其折叠，并优化了邮件附件图标的比例。",
+          "zh-Hant": "點擊討論串中已展開的郵件標頭即可將其摺疊，並優化了郵件附件圖示的比例。",
+          "ja": "スレッド内の開いたメッセージはヘッダーをクリックして折りたためるようになり、メール添付アイコンのバランスも整えました。",
+          "ko": "스레드에서 펼쳐진 메일의 헤더를 클릭해 접을 수 있으며, 메일 첨부 아이콘의 비율을 다듬었습니다.",
+          "es": "Los mensajes abiertos de un hilo se pueden contraer haciendo clic en su encabezado, y el icono de archivo adjunto de correo está mejor proporcionado.",
+          "fr": "Un clic sur l’en-tête d’un message ouvert dans une conversation permet de le replier, et l’icône des pièces jointes de courriel est mieux proportionnée.",
+          "de": "Geöffnete Nachrichten in einer Konversation lassen sich per Klick auf die Kopfzeile wieder zuklappen, und das Symbol für E-Mail-Anhänge ist harmonischer proportioniert."
         }
       ]
     }

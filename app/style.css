@@ -418,11 +418,16 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
    --list-lead is the search's scope row over the list (app.js leadHeight) */
 .pane-empty { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: calc(22px + var(--list-lead, 0px)) 20px 84px; color: var(--text-3); text-align: center; animation: fade .25s ease-out; }
 .pane-empty .i.big { width: 28px; height: 28px; opacity: .7; }
-/* no mail open (app.js welcome): the words stay centred on their own; the unread button hangs under them without pushing them up */
-.pane-empty.welcome { height: 100%; display: grid; grid-template-rows: 1fr auto 1.2fr; justify-items: center; align-items: center; gap: 0; padding: 20px; }
-.we-words { grid-row: 2; color: var(--text-3); }   /* the size, grey and weight of every empty pane's words, as the list's "No mail here" */
-.we-unread { grid-row: 3; align-self: start; display: inline-flex; align-items: baseline; gap: 7px; height: 28px; line-height: 26px; margin-top: 16px; padding: 0 12px; border-radius: 14px;
-  border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 500; color: var(--text); transition: background-color .15s, border-color .15s; }
+/* no mail open (app.js welcome): subtle monochrome paper-plane & flight-trail backdrop; unread pill centred over it (#218) */
+.pane-empty.welcome { position: relative; height: 100%; overflow: hidden; display: grid; place-items: center; gap: 0; padding: 20px; }
+.we-backdrop { position: absolute; inset: 0; pointer-events: none; color: var(--text-3); opacity: .22; }
+:root[data-theme="dark"] .we-backdrop { opacity: .16; }
+.we-backdrop svg { width: 100%; height: 100%; display: block; }
+.we-trail { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 2 9; vector-effect: non-scaling-stroke; }
+.we-plane .we-wing { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.we-plane .we-fold { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.we-unread { position: relative; z-index: 1; display: inline-flex; align-items: baseline; gap: 7px; height: 28px; line-height: 26px; padding: 0 12px; border-radius: 14px;
+  background: var(--bg); border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 500; color: var(--text); transition: background-color .15s, border-color .15s; }
 .we-unread[hidden] { display: none; }
 .we-unread:hover { background: var(--hover); }
 /* the dot stands at the middle of the small letters (half an x-height over the baseline), not at the box's middle,
