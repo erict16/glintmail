@@ -1305,6 +1305,22 @@ function rowTemplate(r) {
 // rows that were not in the list a moment ago (new mail, an undo) fade in; a new folder fades in as a whole
 let shownIds = new Set(), shownKey = null, shownMarks = new Map();
 const marksOf = (r) => ({ a: !!r.answered, f: !!r.forwarded, s: !!r.flagged });
+// IMAP drafts get a new UID on every save; track replacements so renderRows updates the row in place (#221)
+const draftAlias = new Map();       // newId -> rootOldId still in the DOM
+const quietAdded = new Set();       // first autosave of a brand-new draft: show without growRows bounce
+function noteDraftSaved(oldId, newId) {
+  if (!newId || oldId === newId) return;
+  if (oldId) {
+    if (S.sel === oldId) S.sel = newId;
+    if (S.focus === oldId) S.focus = newId;
+    if (S.multi.has(oldId)) { S.multi.delete(oldId); S.multi.add(newId); }
+    const root = draftAlias.get(oldId) || oldId;
+    draftAlias.delete(oldId);
+    draftAlias.set(newId, root);
+  } else {
+    quietAdded.add(newId);
+  }
+}
 function renderRows() {
   syncWelcome();
   const box = $("#rows");
@@ -1328,6 +1344,7 @@ function renderRows() {
   const html = S.rows.map(rowTemplate);
   const more = S.more ? `<div class="rows-more">${icon("loader-circle", "spin")}</div>` : "";
   if (!same || !$(".row", box)) {
+    draftAlias.clear(); quietAdded.clear();
     box.innerHTML = html.join("") + more;
     if (lead) box.prepend(lead);
     $$(".row", box).forEach((n, k) => { n._h = html[k]; });
@@ -1342,12 +1359,22 @@ function renderRows() {
   // rows already folding away (a move, an earlier refresh) are left to finish on their own
   const oldNodes = $$(":scope > .row", box).filter((n) => !n._fold);
   const old = new Map(oldNodes.map((n) => [n.dataset.id, n]));
-  const want = [], added = [], changed = [];
+  const want = [], added = [], changed = [], replaced = [];
   S.rows.forEach((r, k) => {
-    const n = old.get(r.id);
-    if (n && n._h === html[k]) { want.push(n); old.delete(r.id); return; }
+    const alias = draftAlias.get(r.id);
+    const matchKey = old.has(r.id) ? r.id : (alias && old.has(alias) ? alias : null);
+    const n = matchKey ? old.get(matchKey) : null;
+    if (alias) draftAlias.delete(r.id);
+    if (n && matchKey === r.id && n._h === html[k]) { want.push(n); old.delete(r.id); return; }
     const m = rowNode(html[k]);
-    if (n) { if (n.classList.contains("ctx")) m.classList.add("ctx"); changed.push(m); } else added.push(m);
+    if (n) {
+      old.delete(matchKey);
+      replaced.push(n);
+      if (n.classList.contains("ctx")) m.classList.add("ctx");
+      if (anchor && anchor.id === matchKey) anchor.id = r.id;
+      if (matchKey !== r.id && oldMarks.has(matchKey) && !oldMarks.has(r.id)) oldMarks.set(r.id, oldMarks.get(matchKey));
+      changed.push(m);
+    } else added.push(m);
     want.push(m);
   });
   const was = $(":scope > .finds", box);
@@ -1367,7 +1394,7 @@ function renderRows() {
       return r.bottom > view.top && r.top < view.bottom;
     });
   }
-  const drop = [...gone.filter((n) => !fold.includes(n)), ...$$(":scope > :not(.row):not(.finds)", box)];
+  const drop = [...replaced, ...gone.filter((n) => !fold.includes(n)), ...$$(":scope > :not(.row):not(.finds)", box)];
   for (const n of drop) n.remove();
   const skip = (n) => { while (n?._fold || fold.includes(n)) n = n.nextElementSibling; return n; };
   let cur = box.firstElementChild;
@@ -1384,7 +1411,7 @@ function renderRows() {
   if (REDUCED.matches) return;
   // a row that came in above the one held would push it while it opens: that one is simply there
   const at = anchor ? want.findIndex((n) => n.dataset.id === anchor.id) : -1;
-  growRows(added.filter((n) => want.indexOf(n) > at));
+  growRows(added.filter((n) => !quietAdded.delete(n.dataset.id) && want.indexOf(n) > at));
   for (const n of changed) {
     const was = oldMarks.get(n.dataset.id), now = shownMarks.get(n.dataset.id);
     if (!was || !now) continue;
@@ -2331,15 +2358,23 @@ function showEmpty() {
   $("#pane").replaceChildren(welcome());
   renderToolbar();
 }
-// No mail open: the words alone, no icon, and the folder's unread mail as one small button that opens the first of
-// them; with nothing unread the button stays away (Eric, 10th Dec 2026)
+// No mail open: monochrome paper-plane & dashed flight-trail line-art backdrop, with the unread pill when there is
+// unread mail (#218)
 let welcomePaint = null;
 function syncWelcome() { welcomePaint?.(); }
 function welcome() {
+  const backdrop = el("div", {
+    class: "we-backdrop",
+    "aria-hidden": "true",
+    html: `<svg viewBox="0 0 720 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true">` +
+      `<path class="we-trail" d="M-20 390 C 120 385, 195 255, 315 265 S 425 225, 472 178"/>` +
+      `<g class="we-plane" transform="translate(482 142) scale(1.45)">` +
+      `<path class="we-wing" d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/>` +
+      `<path class="we-fold" d="m21.854 2.147-10.94 10.939"/>` +
+      `</g></svg>`,
+  });
   const unread = el("button", { class: "we-unread", onclick: () => { const r = S.rows.find((x) => x.unread); if (r) selectRow(r.id); } });
-  const box = el("div", { class: "pane-empty welcome" },
-    el("span", { class: "we-words" }, t("no_open")),
-    unread);
+  const box = el("div", { class: "pane-empty welcome" }, backdrop, unread);
   const paint = (init) => {
     if (!init && !box.isConnected) { if (welcomePaint === paint) welcomePaint = null; return; }
     const n = S.rows.filter((x) => x.unread).length;
@@ -4012,12 +4047,31 @@ function addrField(key, label, first = false) {
       if (at > 0) c[key].splice(--at, 1); else c[key].pop();       // the recipient just before the typing box
       draw(); touched(); input.focus();
     } else if (e.key === "Escape" && sug) { e.stopPropagation(); closeSug(); }
+    else if (e.key === "Escape" && !first && !c[key].length && !input.value.trim()) {
+      e.stopPropagation();
+      collapseEmpty();
+      $(".compose .field input")?.focus();
+    }
   });
+  const collapseEmpty = () => {
+    if (first || S.compose !== c || c[key].length || input.value.trim()) return false;
+    if (key === "cc") c.showCc = false;
+    else if (key === "bcc") c.showBcc = false;
+    else return false;
+    rerenderFields();
+    return true;
+  };
   input.addEventListener("paste", (e) => {
     const txt = e.clipboardData.getData("text");
     if (/[,;，；\n]/.test(txt) || /@/.test(txt)) { e.preventDefault(); add(parseAddrs(input.value + txt)); }
   });
-  input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) { commit(); closeSug(); } }, 150));
+  input.addEventListener("blur", () => setTimeout(() => {
+    if (document.activeElement !== input) {
+      commit(); closeSug();
+      // empty Cc/Bcc rows collapse back once focus leaves the row (#224)
+      if (f.isConnected && !f.contains(document.activeElement)) collapseEmpty();
+    }
+  }, 150));
   chips.addEventListener("mousedown", (e) => { if (e.target === chips) { e.preventDefault(); input.focus(); } });
   draw();
   f.append(chips);
@@ -4026,6 +4080,13 @@ function addrField(key, label, first = false) {
     if (!c.showCc) acts.append(el("button", { class: "text-btn", onclick: () => { c.showCc = true; rerenderFields(); $$(".compose .field")[1]?.querySelector("input")?.focus(); } }, t("cc")));
     if (!c.showBcc) acts.append(el("button", { class: "text-btn", onclick: () => { c.showBcc = true; rerenderFields(); $$(".compose .field").at(-1)?.querySelector("input")?.focus(); } }, t("bcc")));
     f.append(acts);
+  } else {
+    const closeBtn = iconBtn("x", t("close"), () => { if (collapseEmpty()) $(".compose .field input")?.focus(); }, { cls: "tiny field-close" });
+    const syncClose = () => { closeBtn.hidden = !!(c[key].length || input.value.trim()); };
+    syncClose();
+    input.addEventListener("input", syncClose);
+    chips.addEventListener("click", () => queueMicrotask(syncClose));
+    f.append(el("div", { class: "field-acts" }, closeBtn));
   }
   return f;
 }
@@ -4187,6 +4248,7 @@ function saveDraft(c = S.compose, opts = {}) {
       const r = await api("save_draft", st);
       // words typed while it saved are not in this copy: they still need saving, and a snapshot taken when the
       // compose closed meanwhile is newer than this one, so it keeps its words and only takes the new id
+      noteDraftSaved(st.replace, r.id);
       c.replace = r.id;
       c.lastState = c.edits === edits || !c.lastState ? { ...st, replace: r.id } : { ...c.lastState, replace: r.id };
       if (c.edits === edits) c.dirty = false;
@@ -5386,7 +5448,7 @@ async function showAsks(asks) {
 async function draftAsk(x) {
   const sub = x.subject || t("no_subject"), c = S.compose;
   const swap = x.replaces && c && c.replace === x.replaces;
-  if (x.replaces && S.sel === x.replaces) S.sel = x.id;
+  if (x.replaces) noteDraftSaved(x.replaces, x.id);
   if (S.folder === "drafts") loadList({ quiet: true });
   const load = async () => {
     if (S.compose !== c) return;
