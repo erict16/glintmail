@@ -15,7 +15,7 @@ cask "glintmail" do
     strategy :github_latest
   end
 
-  # the app updates itself (and renames Ragdoll Mail.app to Glintmail.app), so brew leaves that to it
+  # the app updates itself, so brew leaves that to it
   auto_updates true
   depends_on :macos
 
@@ -39,8 +39,6 @@ cask "glintmail" do
   zap trash: [
     "~/.config/glintmail",
     "~/.local/share/glintmail",
-    "~/.config/ragdoll-mail",
-    "~/.local/share/ragdoll-mail",
   ]
 
   caveats <<~EOS

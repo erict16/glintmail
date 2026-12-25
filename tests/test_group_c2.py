@@ -259,7 +259,7 @@ class ProblemNotice(DemoBackend):
             self.assertIn(k, st)
 
     def test_page(self):
-        html, js = read("app", "index.html"), read("app", "app.js")
+        html, js = read("frontend", "src", "Sidebar.svelte"), read("app", "app.js")
         self.assertNotIn("banner-btn", html)
         self.assertLess(html.index('id="banner"'), html.index('id="update"'))      # in the sidebar, above the update button
         self.assertLess(html.index('<aside'), html.index('id="banner"'))

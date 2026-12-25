@@ -106,9 +106,6 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 [InstallDelete]
 ; an upgrade: the old version's library folder goes first, so no file of it stays beside the new one
 Type: filesandordirs; Name: "{app}\_internal"
-; Ragdoll Mail (to 0.15.0, the same AppId and folder): its programs go; its shortcuts go after the install (FromRagdollMail)
-Type: files; Name: "{app}\Ragdoll Mail.exe"
-Type: files; Name: "{app}\ragdoll.exe"
 
 [Icons]
 Name: "{userprograms}\Glintmail"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; AppUserModelID: "{#AppUserModelID}"
@@ -177,7 +174,7 @@ begin
   { a silent install (the in-app update, winget) leaves the desktop as the person keeps it: an icon they
     deleted does not come back with every update }
   if WizardSilent then
-    Result := FileExists(ExpandConstant('{userdesktop}\Glintmail.lnk')) or FileExists(ExpandConstant('{userdesktop}\Ragdoll Mail.lnk'))
+    Result := FileExists(ExpandConstant('{userdesktop}\Glintmail.lnk'))
   else
     Result := DesktopOn;
 end;
@@ -571,31 +568,11 @@ begin
   end;
 end;
 
-{ Ragdoll Mail's shortcuts go, and its `ragdoll` command (when it made it) now starts glintmail-cli.exe }
-procedure FromRagdollMail;
-var
-  F: String;
-  Old: AnsiString;
-  Lines: TArrayOfString;
-begin
-  DeleteFile(ExpandConstant('{userprograms}\Ragdoll Mail.lnk'));
-  DeleteFile(ExpandConstant('{userdesktop}\Ragdoll Mail.lnk'));
-  F := ExpandConstant('{localappdata}\ragdoll-mail\bin\ragdoll.cmd');
-  if FileExists(F) and LoadStringFromFile(F, Old) and (Pos('made by Ragdoll Mail', Old) > 0) then begin
-    SetArrayLength(Lines, 3);
-    Lines[0] := '@echo off';
-    Lines[1] := 'rem made by Ragdoll Mail, now Glintmail';
-    Lines[2] := '"' + ExpandConstant('{app}') + '\glintmail-cli.exe" %*';
-    SaveStringsToUTF8FileWithoutBOM(F, Lines, False);
-  end;
-end;
-
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then begin
     Installed := True;
     MakeLauncher;
-    FromRagdollMail;
     LockRedraw;
   end;
 end;
@@ -614,9 +591,7 @@ begin
   if RelaunchAfterUpdate and not Installed then
     try
       if FileExists(ExpandConstant('{app}\{#AppExe}')) then
-        Exec(ExpandConstant('{app}\{#AppExe}'), '', ExpandConstant('{app}'), SW_SHOW, ewNoWait, Code)
-      else if FileExists(ExpandConstant('{app}\Ragdoll Mail.exe')) then
-        Exec(ExpandConstant('{app}\Ragdoll Mail.exe'), '', ExpandConstant('{app}'), SW_SHOW, ewNoWait, Code);
+        Exec(ExpandConstant('{app}\{#AppExe}'), '', ExpandConstant('{app}'), SW_SHOW, ewNoWait, Code);
     except
     end;
 end;

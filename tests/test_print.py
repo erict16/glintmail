@@ -96,7 +96,7 @@ class PrintWiring(unittest.TestCase):
         self.assertLess(p, on_key.index("if (S.compose)"))  # never the whole window, also while writing
         self.assertIn("printMail()", on_key[p:p + 200])
         self.assertIn('iconBtn("printer", t("print"), printMail, { key: MOD + "P", disabled: !has })', src)
-        self.assertIn('[MOD + "P", "print"]', src)          # the shortcuts sheet
+        self.assertIn("[mod + 'P', 'print']", read("frontend", "src", "Shortcuts.svelte"))
         # the Mac's WebKit prints the window's own page (pywebview's browserDelegate); Chromium a frame of its own
         self.assertIn("if (WEBKIT) await printInPage(parts); else await printInFrame(printDoc(parts));", src)
         self.assertIn('window.webkit?.messageHandlers?.browserDelegate', src)

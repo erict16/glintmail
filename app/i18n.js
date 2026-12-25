@@ -1391,22 +1391,14 @@ for (const [k, v] of Object.entries(MORE_J_ATTS)) Object.assign(LANGS[k], v);
 
 // app icon picker (Settings, Appearance)
 const MORE_K_ICONS = {
-  "en": { app_icon: "App icon", icon_default: "Default", icon_classic: "Classic",
-    icon_ragdoll: "Siamese" },
-  "zh-Hans": { app_icon: "应用图标", icon_default: "默认", icon_classic: "经典",
-    icon_ragdoll: "暹罗猫" },
-  "zh-Hant": { app_icon: "應用程式圖示", icon_default: "預設", icon_classic: "經典",
-    icon_ragdoll: "暹羅貓" },
-  "ja": { app_icon: "アプリのアイコン", icon_default: "デフォルト", icon_classic: "クラシック",
-    icon_ragdoll: "シャム" },
-  "ko": { app_icon: "앱 아이콘", icon_default: "기본값", icon_classic: "클래식",
-    icon_ragdoll: "샴" },
-  "es": { app_icon: "Icono de la app", icon_default: "Predeterminado", icon_classic: "Clásico",
-    icon_ragdoll: "Siamés" },
-  "fr": { app_icon: "Icône de l’app", icon_default: "Par défaut", icon_classic: "Classique",
-    icon_ragdoll: "Siamois" },
-  "de": { app_icon: "App-Symbol", icon_default: "Standard", icon_classic: "Klassisch",
-    icon_ragdoll: "Siam" },
+  "en": { app_icon: "App icon", icon_default: "Default", icon_classic: "Classic" },
+  "zh-Hans": { app_icon: "应用图标", icon_default: "默认", icon_classic: "经典" },
+  "zh-Hant": { app_icon: "應用程式圖示", icon_default: "預設", icon_classic: "經典" },
+  "ja": { app_icon: "アプリのアイコン", icon_default: "デフォルト", icon_classic: "クラシック" },
+  "ko": { app_icon: "앱 아이콘", icon_default: "기본값", icon_classic: "클래식" },
+  "es": { app_icon: "Icono de la app", icon_default: "Predeterminado", icon_classic: "Clásico" },
+  "fr": { app_icon: "Icône de l’app", icon_default: "Par défaut", icon_classic: "Classique" },
+  "de": { app_icon: "App-Symbol", icon_default: "Standard", icon_classic: "Klassisch" },
 };
 for (const [k, v] of Object.entries(MORE_K_ICONS)) Object.assign(LANGS[k], v);
 
