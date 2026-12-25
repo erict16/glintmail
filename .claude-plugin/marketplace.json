@@ -1,0 +1,15 @@
+{
+  "name": "glintmail-marketplace",
+  "owner": {
+    "name": "Eric Tan",
+    "url": "https://github.com/erict16"
+  },
+  "plugins": [
+    {
+      "name": "glintmail",
+      "source": "./.claude-plugin",
+      "description": "Agent-safe local-first email CLI and MCP server for Mac, Windows, and Linux. Search, read, and draft replies with pre-send guardrails; nothing sends without your confirmation.",
+      "version": "0.19.3"
+    }
+  ]
+}

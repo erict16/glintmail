@@ -102,7 +102,9 @@ class Pill(unittest.TestCase):
 
     def test_keyboard_and_screen_reader(self):
         t = fn("function toast(")
-        self.assertIn('role: opts.error ? "alert" : "status"', t)
+        svelte = read("frontend", "src", "Toast.svelte")
+        self.assertIn("role={error ? 'alert' : 'status'}", svelte)
+        self.assertIn("error: !!opts.error", t)
         self.assertIn("pillKeys(node, close)", t)
         k = fn("function pillKeys(")
         self.assertIn('e.key === "Escape"', k)

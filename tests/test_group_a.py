@@ -116,7 +116,10 @@ class Keys(unittest.TestCase):
         with open(os.path.join(os.path.dirname(KIT), "app.js"), encoding="utf-8") as f:
             src = f.read()
         self.assertIn('e.key.toLowerCase() === "r") || e.key === "F5") { e.preventDefault(); syncNow()', src)
-        self.assertIn('[MOD + "R", "sync_now"]', src)
+        component = os.path.join(os.path.dirname(KIT), "..", "frontend", "src", "Shortcuts.svelte")
+        with open(component, encoding="utf-8") as f:
+            self.assertIn("[mod + 'R', 'sync_now']", f.read())
+        self.assertIn("shortcuts(MOD, t)", src)
         # no app shortcut takes Ctrl on a Mac any more (frameKey keeps both: they are the mail's own text keys)
         self.assertNotIn("const mod = e.metaKey || e.ctrlKey", src.replace(src[src.index("function frameKey("):src.index("function nextAfter(")], ""))
 

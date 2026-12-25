@@ -26,6 +26,17 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        if: runner.os == 'Linux'
+        with:
+          node-version: 22
+      - name: Verify the shared desktop UI bundle
+        if: runner.os == 'Linux'
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          git diff --exit-code -- ../app/components.js
       - run: python -m unittest discover -s tests
       # once more on Windows as the app ships there: with the tzdata package (the tests above ran without it)
       - if: runner.os == 'Windows'

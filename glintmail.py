@@ -77,7 +77,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, getaddresses, make_msgid, parsedate_to_datetime
 import encodings.aliases, unicodedata
 
-__version__ = "0.19.2"
+__version__ = "0.19.3"
 FROZEN = bool(getattr(sys, "frozen", False))      # inside the built Glintmail app
 
 # Chinese mail clients label text GB2312 but use GBK characters (e.g. 喆 in 陈喆). Strict GB2312
@@ -102,7 +102,7 @@ DEFAULTS = {
     "folders": {"inbox": "INBOX", "sent": "Sent Messages", "drafts": "Drafts",
                 "trash": "Deleted Messages", "junk": "Junk", "archive": "Archive"},
     "sync_folders": ["INBOX", "Sent Messages", "Drafts"],
-    "data_dir": "~/.local/share/glintmail",     # or Ragdoll Mail's folder while it is there (legacy_dir)
+    "data_dir": "~/.local/share/glintmail",
     "utc_offset_hours": None,       # None: the computer's time zone
     "signature": "",
     "signature_marks": [],
@@ -220,29 +220,81 @@ class Cfg:
         return folder
 
 
-# Glintmail was Ragdoll Mail until 0.15.0. Its settings, index, saved password and RAGDOLL_* variables are
-# used as they are, never moved: an older `ragdoll` command on the same computer keeps working beside this one.
-LEGACY = "ragdoll-mail"
-
-
 def env(name):
-    """$GLINTMAIL_<name>, else Ragdoll Mail's $RAGDOLL_<name>."""
-    return os.environ.get("GLINTMAIL_" + name) or os.environ.get("RAGDOLL_" + name)
+    """$GLINTMAIL_<name>."""
+    return os.environ.get("GLINTMAIL_" + name)
 
 
-def legacy_dir(new, old):
-    """Ragdoll Mail's folder while there is no Glintmail one yet, so nothing has to be moved."""
-    return old if not os.path.exists(os.path.expanduser(new)) and os.path.exists(os.path.expanduser(old)) else new
+def accounts_dir():
+    return os.path.join(os.path.expanduser("~"), ".config", "glintmail", "accounts")
 
 
-def config_path(path=None):
-    """The settings file: the given path, $GLINTMAIL_CONFIG, or ~/.config/glintmail/config.json (Ragdoll
-    Mail's ~/.config/ragdoll-mail/config.json while that is the one there)."""
+def active_account_file():
+    return os.path.join(os.path.expanduser("~"), ".config", "glintmail", "active_account")
+
+
+def active_account():
+    a = (env("ACCOUNT") or "").strip()
+    if a:
+        return a
+    p = active_account_file()
+    if os.path.exists(p):
+        with contextlib.suppress(OSError):
+            with open(p, encoding="utf-8") as f:
+                v = f.read().strip()
+            if v:
+                return v
+    return "default"
+
+
+def account_config_path(name):
+    if not name or name == "default":
+        home = os.path.expanduser("~")
+        return os.path.join(home, ".config", "glintmail", "config.json")
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", name):
+        die("Account name must use letters, digits, '.', '_' or '-'.")
+    return os.path.join(accounts_dir(), name + ".json")
+
+
+def list_accounts():
+    cur = active_account()
+    names = ["default"]
+    ad = accounts_dir()
+    if os.path.isdir(ad):
+        for fn in sorted(os.listdir(ad)):
+            if fn.endswith(".json"):
+                n = fn[:-5]
+                if n != "default":
+                    names.append(n)
+    out = []
+    for n in names:
+        p = account_config_path(n)
+        user = ""
+        if os.path.exists(p):
+            with contextlib.suppress(OSError, ValueError):
+                with open(p, encoding="utf-8") as f:
+                    user = (json.load(f).get("user") or "").strip().lower()
+        out.append({"name": n, "user": user, "config": p, "active": n == cur})
+    return out
+
+
+def switch_account(name):
+    global CFG
+    p = account_config_path(name)
+    if name != "default" and not os.path.exists(p):
+        die(f"No account named {name!r}. Run: glintmail accounts --add {name}")
+    os.makedirs(os.path.dirname(active_account_file()), exist_ok=True)
+    with open(active_account_file(), "w", encoding="utf-8") as f:
+        f.write(name + "\n")
+    CFG = load_config(p)
+    return CFG
+
+
+def config_path(path=None, account=None):
+    """The settings file: the given path, $GLINTMAIL_CONFIG, active named account, or ~/.config/glintmail/config.json."""
     if path or env("CONFIG"):
         return path or env("CONFIG")
-    home = os.path.expanduser("~")
-    new, old = (os.path.join(home, ".config", n, "config.json") for n in ("glintmail", LEGACY))
-    return legacy_dir(new, old)
+    return account_config_path(account or active_account())
 
 
 CONFIG_ERROR = None     # {"path", "error"} when the settings file could not be read (#49)
@@ -255,7 +307,6 @@ def load_config(path=None):
     global CONFIG_ERROR
     path = config_path(path)
     d = json.loads(json.dumps(DEFAULTS))
-    d["data_dir"] = legacy_dir(d["data_dir"], "~/.local/share/" + LEGACY)
     CONFIG_ERROR = None
     if os.path.exists(path):
         try:
@@ -320,15 +371,12 @@ def shell_env(name):
 def find_password():
     """The mailbox password, or None. The system keychain first (what the app saves, so a password typed in
     Settings counts at once, #174), then the environment variable named by password_env (on Windows also that
-    user variable in the registry, elsewhere also what the login shell or launchd sets). Ragdoll Mail's saved
-    password and its RAGDOLL_PASSWORD still count."""
+    user variable in the registry, elsewhere also what the login shell or launchd sets)."""
     if CFG.user:
-        p = keychain_get(CFG.user) or keychain_get(CFG.user, LEGACY)
+        p = keychain_get(CFG.user)
         if p:
             return p
     names = [CFG.password_env]
-    if CFG.password_env == DEFAULTS["password_env"]:
-        names.append("RAGDOLL_PASSWORD")
     p = next((os.environ[n] for n in names if os.environ.get(n)), None)
     if not p and sys.platform == "win32":
         import winreg
@@ -1707,6 +1755,16 @@ def db():
     c.execute("pragma journal_mode=wal")
     c.execute("pragma synchronous=normal")      # safe with WAL, and each commit no longer waits for the disk
     c.executescript(SCHEMA)
+    c.execute("""create table if not exists snoozed (
+        id text primary key,
+        folder text not null default '',
+        uid int not null default 0,
+        wake_at int not null,
+        mode text not null default 'snooze',
+        thread_id text not null default '',
+        subject text not null default '',
+        created_at int not null
+    )""")
     r = c.execute("select v from meta where k='schema'").fetchone()
     have = int(r[0]) if r and str(r[0]).isdigit() else 0
     if have > SCHEMA_VERSION:
@@ -3848,8 +3906,28 @@ def read_body_file(path):
 
 
 def cmd_draft(a):
+    if getattr(a, "template", None):
+        tpls = templates_load()
+        tpl = tpls.get(a.template)
+        if not tpl:
+            die(f"No template named {a.template!r}. Run: glintmail template list")
+        vars_map = {}
+        for kv in getattr(a, "var", None) or []:
+            if "=" not in kv:
+                die(f"--var must look like key=value, got {kv!r}")
+            k, v = kv.split("=", 1)
+            vars_map[k.strip()] = v
+        rendered = template_render(tpl, vars_map)
+        if not a.subject and rendered.get("subject"):
+            a.subject = rendered["subject"]
+        if not a.to and rendered.get("to"):
+            a.to = rendered["to"]
+        if not a.cc and rendered.get("cc"):
+            a.cc = rendered["cc"]
+        if not (a.body or a.text) and rendered.get("body"):
+            a.text = rendered["body"]
     if not (a.body or a.text):
-        die("give --body FILE.html or --text")
+        die("give --body FILE.html, --text, or --template NAME")
     for f in a.attach or []:
         if not os.path.isfile(f):
             die("attachment not found: %s" % f)
@@ -5177,13 +5255,17 @@ def access():
 
 
 def access_needed(a):
-    """What a parsed command needs: "read", "write", "send", or None (setup, status, update)."""
-    if a.cmd in ("setup", "status", "update", "app"):
+    """What a parsed command needs: "read", "write", "send", or None (setup, status, update, mcp)."""
+    if a.cmd in ("setup", "status", "update", "app", "mcp", "accounts"):
         return None
     if a.cmd == "send":
         return "send"
     if a.cmd == "schedule":
         return "read" if a.list or not a.id else "write" if a.cancel else "send"
+    if a.cmd == "snooze":
+        return "read" if a.list else "write"
+    if a.cmd == "template":
+        return "read" if a.action in (None, "list", "show") else "write"
     if a.cmd in ("draft", "mark", "archive", "move", "trash", "delete-draft", "label"):
         return "write"
     if a.cmd == "labels" and (a.new or a.rename or a.delete or a.color):
@@ -5475,6 +5557,577 @@ def cmd_setup(a):
     print("Next: glintmail sync   (the first time it reads your mail into the local index)")
 
 
+# ---------------------------------------------------------------- Templates, event hooks & stable CLI error codes
+
+ERROR_CODES = (
+    ("ACCESS_DENIED", 8, ("not allowed", "turn on ", "access denied")),
+    ("ALREADY_SENT", 6, ("already sent",)),
+    ("CHECK_FAILED", 5, ("check failed", "placeholder", "missing attachment", "unfilled")),
+    ("AUTH_FAILED", 3, ("sign-in failed", "no password", "authentication", "invalid credentials", "login failed")),
+    ("NOT_FOUND", 4, ("no message", "not found", "no account", "no template", "no folder", "no longer here", "draft is gone")),
+    ("NETWORK_ERROR", 7, ("timed out", "refused", "can't find the mail server", "secure connection failed", "can't reach")),
+    ("INVALID_ARGS", 2, ("must look like", "usage:", "cannot parse", "give --")),
+)
+
+
+def classify_error(msg):
+    """Map an error message to a stable machine-readable (code, exit_code) tuple for agents and scripts."""
+    low = (msg or "").lower()
+    for code, rc, needles in ERROR_CODES:
+        if any(n in low for n in needles):
+            return code, rc
+    return "ERROR", 1
+
+
+def templates_path():
+    return os.path.join(CFG.home, "templates.json")
+
+
+def templates_load():
+    p = templates_path()
+    if not os.path.exists(p):
+        return {}
+    try:
+        with open(p, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def templates_save(data):
+    os.makedirs(CFG.home, exist_ok=True)
+    p = templates_path()
+    tmp = f"{p}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    atomic_replace(tmp, p)
+
+
+def template_render(tpl, vars_map=None):
+    """Replace {{key}} placeholders in subject/body/to/cc; unknown placeholders remain visible for pre-send check."""
+    vars_map = vars_map or {}
+    sub = lambda s: re.sub(r"\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}", lambda m: str(vars_map[m.group(1)]) if m.group(1) in vars_map else m.group(0), s or "")
+    return {
+        "subject": sub(tpl.get("subject", "")),
+        "body": sub(tpl.get("body", "")),
+        "to": sub(tpl.get("to", "")),
+        "cc": sub(tpl.get("cc", "")),
+    }
+
+
+def cmd_template(a):
+    tpls = templates_load()
+    act = a.action or "list"
+    if act == "list":
+        items = [{"name": k, "subject": v.get("subject", ""), "vars": sorted(set(re.findall(r"\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}", (v.get("subject", "") + "\n" + v.get("body", "")))))}
+                 for k, v in sorted(tpls.items())]
+        if a.json:
+            print(json.dumps({"templates": items}, ensure_ascii=False))
+            return
+        if not items:
+            print("No templates saved yet. Save one with: glintmail template save NAME --subject ... --body ...")
+            return
+        for it in items:
+            vs = ("  vars: " + ", ".join(it["vars"])) if it["vars"] else ""
+            print(f"{it['name']:16s}  {it['subject']}{vs}")
+        return
+    if not a.name:
+        die(f"Usage: glintmail template {act} NAME")
+    if act == "show":
+        if a.name not in tpls:
+            die(f"No template named {a.name!r}.")
+        if a.json:
+            print(json.dumps({"name": a.name, **tpls[a.name]}, ensure_ascii=False))
+        else:
+            t = tpls[a.name]
+            print(f"Subject: {t.get('subject', '')}\n\n{t.get('body', '')}")
+        return
+    if act == "save":
+        body = a.body or ""
+        if a.body_file:
+            with open(a.body_file, encoding="utf-8") as f:
+                body = f.read()
+        tpls[a.name] = {"subject": a.subject or "", "body": body, "to": a.to or "", "cc": a.cc or ""}
+        templates_save(tpls)
+        if a.json:
+            print(json.dumps({"saved": a.name}, ensure_ascii=False))
+        else:
+            print(f"Saved template '{a.name}'.")
+        return
+    if act == "delete":
+        if a.name not in tpls:
+            die(f"No template named {a.name!r}.")
+        del tpls[a.name]
+        templates_save(tpls)
+        if a.json:
+            print(json.dumps({"deleted": a.name}, ensure_ascii=False))
+        else:
+            print(f"Deleted template '{a.name}'.")
+        return
+    die(f"Unknown template action: {act!r}")
+
+
+def fire_new_mail_hook(messages, hook=None, timeout=15):
+    """Invoke an optional local `on_new_mail` command hook asynchronously with new-mail JSON metadata on stdin.
+    Never passes secrets/passwords and never raises into the sync loop."""
+    if not messages:
+        return False
+    cmd = hook if hook is not None else CFG.d.get("on_new_mail")
+    if not cmd:
+        return False
+    payload = json.dumps({"event": "new_mail", "account": active_account(), "messages": messages}, ensure_ascii=False)
+    safe_env = {k: v for k, v in os.environ.items() if "PASSWORD" not in k.upper() and "SECRET" not in k.upper() and "TOKEN" not in k.upper()}
+
+    def _run():
+        with contextlib.suppress(Exception):
+            subprocess.run(
+                cmd,
+                input=payload,
+                text=True,
+                shell=isinstance(cmd, str),
+                env=safe_env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=timeout,
+            )
+
+    threading.Thread(target=_run, daemon=True).start()
+    return True
+
+
+# ---------------------------------------------------------------- Snooze & follow-up reminders
+
+def parse_wake_time(spec, now=None):
+    """Parse a human-friendly snooze/follow-up time into a Unix timestamp (seconds)."""
+    now = time.time() if now is None else float(now)
+    s = (spec or "").strip().lower()
+    if not s:
+        die("Give a wake time, e.g. '3h', 'tomorrow 9am', or '2026-12-28 09:00'.")
+    m = re.fullmatch(r"(\d+)\s*([mhdw])", s)
+    if m:
+        n, u = int(m.group(1)), m.group(2)
+        mult = {"m": 60, "h": 3600, "d": 86400, "w": 604800}[u]
+        return int(now + n * mult)
+    cur = dt.datetime.fromtimestamp(now)
+    if s in ("later", "later today"):
+        return int(now + 3 * 3600)
+    if s.startswith("tomorrow"):
+        rest = s[8:].strip()
+        base = (cur + dt.timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
+        if rest:
+            tm = re.fullmatch(r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", rest)
+            if not tm:
+                die(f"Cannot parse time in {spec!r}.")
+            hr, mn, ap = int(tm.group(1)), int(tm.group(2) or 0), tm.group(3)
+            if ap == "pm" and hr < 12:
+                hr += 12
+            elif ap == "am" and hr == 12:
+                hr = 0
+            base = base.replace(hour=hr, minute=mn)
+        return int(base.timestamp())
+    if s in ("next week", "monday", "mon"):
+        days = (7 - cur.weekday()) % 7 or 7
+        base = (cur + dt.timedelta(days=days)).replace(hour=9, minute=0, second=0, microsecond=0)
+        return int(base.timestamp())
+    for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M", "%Y-%m-%d"):
+        try:
+            d = dt.datetime.strptime(s, fmt)
+            if fmt == "%Y-%m-%d":
+                d = d.replace(hour=9, minute=0)
+            return int(d.timestamp())
+        except ValueError:
+            pass
+    die(f"Cannot parse wake time {spec!r}. Try '3h', 'tomorrow 9am', 'next week', or 'YYYY-MM-DD HH:MM'.")
+
+
+def snooze_add(c, msg_id, wake_at, mode="snooze", now=None):
+    """Snooze a message or set a no-reply follow-up reminder in the local SQLite index."""
+    now = int(time.time() if now is None else now)
+    folder, uid = parse_id(msg_id)
+    r = c.execute("select folder, uid, subject, msgid, irt from msgs where folder=? and uid=?", (folder, uid)).fetchone()
+    if not r:
+        die(f"No message found with id {msg_id!r}.")
+    key = msg_id.strip()
+    tid = (r["irt"] or r["msgid"] or key or "").strip()
+    c.execute(
+        "insert or replace into snoozed (id, folder, uid, wake_at, mode, thread_id, subject, created_at) "
+        "values (?, ?, ?, ?, ?, ?, ?, ?)",
+        (key, r["folder"], r["uid"], int(wake_at), mode, tid, r["subject"] or "", now),
+    )
+    c.commit()
+    return {"id": key, "wake_at": int(wake_at), "mode": mode, "subject": r["subject"] or ""}
+
+
+def snooze_list(c):
+    rows = c.execute("select id, folder, uid, wake_at, mode, thread_id, subject, created_at from snoozed order by wake_at asc").fetchall()
+    return [dict(r) for r in rows]
+
+
+def snooze_cancel(c, msg_id):
+    n = c.execute("delete from snoozed where id=?", (msg_id,)).rowcount
+    c.commit()
+    return n > 0
+
+
+def snooze_pop_due(c, now=None):
+    """Return due snoozes/follow-ups and clear them. For mode='followup', suppress if a reply arrived since created_at."""
+    now = int(time.time() if now is None else now)
+    due = c.execute("select * from snoozed where wake_at <= ? order by wake_at asc", (now,)).fetchall()
+    fired = []
+    for s in due:
+        s = dict(s)
+        c.execute("delete from snoozed where id=?", (s["id"],))
+        if s["mode"] == "followup":
+            # Check if a newer message in the same thread arrived from someone else
+            replied = False
+            if s["thread_id"]:
+                newer = c.execute(
+                    "select folder, uid, frm from msgs where (msgid=? or irt=?) and ts > ?",
+                    (s["thread_id"], s["thread_id"], s["created_at"]),
+                ).fetchall()
+                me = (CFG.user or "").lower()
+                replied = any(
+                    not (x["folder"] == s["folder"] and x["uid"] == s["uid"])
+                    and (me not in (x["frm"] or "").lower() if me else True)
+                    for x in newer
+                )
+            if replied:
+                continue
+        fired.append(s)
+    if due:
+        c.commit()
+    return fired
+
+
+def cmd_snooze(a):
+    c = db()
+    try:
+        if a.list:
+            items = snooze_list(c)
+            if a.json:
+                print(json.dumps({"snoozed": items}, ensure_ascii=False))
+                return
+            if not items:
+                print("No snoozed messages or follow-up reminders.")
+                return
+            for x in items:
+                when = dt.datetime.fromtimestamp(x["wake_at"]).strftime("%Y-%m-%d %H:%M")
+                tag = "follow-up" if x["mode"] == "followup" else "snooze"
+                print(f"{x['id']:16s}  [{tag:9s}]  {when}  {x['subject']}")
+            return
+        if a.cancel:
+            ok = snooze_cancel(c, a.cancel)
+            if a.json:
+                print(json.dumps({"cancelled": a.cancel, "found": ok}, ensure_ascii=False))
+            else:
+                print(f"Cancelled snooze for {a.cancel}." if ok else f"No snooze found for {a.cancel}.")
+            return
+        if not a.id or not a.when:
+            die("Usage: glintmail snooze <id> <when> [--followup]  |  glintmail snooze --list  |  --cancel <id>")
+        wake_at = parse_wake_time(a.when)
+        res = snooze_add(c, a.id, wake_at, mode="followup" if a.followup else "snooze")
+        if a.json:
+            print(json.dumps(res, ensure_ascii=False))
+        else:
+            when = dt.datetime.fromtimestamp(res["wake_at"]).strftime("%Y-%m-%d %H:%M")
+            kind = "Follow-up reminder" if res["mode"] == "followup" else "Snoozed"
+            print(f"{kind} set for {res['id']} until {when}.")
+    finally:
+        c.close()
+
+
+def cmd_accounts(a):
+    """Manage named mailbox accounts (`glintmail accounts [--use|--add|--remove]`)."""
+    if a.add:
+        name = a.add.strip()
+        if name == "default":
+            die("'default' is reserved for the primary account.")
+        p = account_config_path(name)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        if not os.path.exists(p):
+            data_dir = os.path.join(os.path.expanduser("~"), ".local", "share", "glintmail", "accounts", name)
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"data_dir": data_dir}, f, indent=2)
+                f.write("\n")
+        switch_account(name)
+        if a.json:
+            print(json.dumps({"added": name, "config": p, "active": name}, ensure_ascii=False))
+        else:
+            print(f"Created and switched to account '{name}' ({p}). Next: glintmail setup")
+        return
+    if a.use:
+        cfg = switch_account(a.use.strip())
+        if a.json:
+            print(json.dumps({"active": a.use.strip(), "user": cfg.user}, ensure_ascii=False))
+        else:
+            print(f"Switched active account to '{a.use.strip()}' ({cfg.user or 'not signed in yet'}).")
+        return
+    if a.remove:
+        name = a.remove.strip()
+        if name == "default":
+            die("Cannot remove the default account.")
+        if not a.yes:
+            die(f"Pass --yes to remove account '{name}'.")
+        p = account_config_path(name)
+        if not os.path.exists(p):
+            die(f"No account named '{name}'.")
+        os.remove(p)
+        if active_account() == name:
+            switch_account("default")
+        if a.json:
+            print(json.dumps({"removed": name, "active": active_account()}, ensure_ascii=False))
+        else:
+            print(f"Removed account '{name}'.")
+        return
+    rows = list_accounts()
+    if a.json:
+        print(json.dumps({"accounts": rows}, ensure_ascii=False))
+        return
+    for r in rows:
+        mark = "*" if r["active"] else " "
+        print(f"{mark} {r['name']:14s}  {r['user'] or '(not configured)'}")
+
+
+# ---------------------------------------------------------------- MCP server (stdio JSON-RPC 2.0)
+
+MCP_PROTOCOL = "2024-11-05"
+
+MCP_TOOLS = [
+    ("read", "mailbox_status", "Show mailbox sync status, unread counts, and active account.",
+     {"type": "object", "properties": {}}),
+    ("read", "search_mail", "Search local SQLite mail index (instant, offline, full CJK support).",
+     {"type": "object", "properties": {
+         "query": {"type": "string", "description": "Search query (supports from:, in:, is:unread, has:attachment, since:, label:)"},
+         "folder": {"type": "string", "description": "Optional folder filter (e.g. inbox, sent, drafts)"},
+         "limit": {"type": "integer", "description": "Max results (default 20)"},
+     }}),
+    ("read", "read_thread", "Read a full email conversation thread by message ID (e.g. inbox:312).",
+     {"type": "object", "required": ["id"], "properties": {
+         "id": {"type": "string", "description": "Message ID such as inbox:312"},
+         "full": {"type": "boolean", "description": "Include full body text (default true)"},
+         "new_only": {"type": "boolean", "description": "Strip quoted reply history"},
+     }}),
+    ("read", "read_message", "Read a single email message by ID.",
+     {"type": "object", "required": ["id"], "properties": {
+         "id": {"type": "string"},
+         "new_only": {"type": "boolean", "description": "Strip quoted reply history"},
+     }}),
+    ("read", "list_folders", "List mailbox folders and message counts.",
+     {"type": "object", "properties": {}}),
+    ("read", "list_labels", "List local colour labels.",
+     {"type": "object", "properties": {}}),
+    ("read", "list_drafts", "List drafts currently in the Drafts folder.",
+     {"type": "object", "properties": {}}),
+    ("draft", "create_draft", "Save a new or reply draft to the real Drafts folder (never sends).",
+     {"type": "object", "properties": {
+         "reply_to": {"type": "string", "description": "Message ID to reply to (keeps thread & quoted history)"},
+         "reply_all": {"type": "boolean", "description": "Reply to all recipients"},
+         "to": {"type": "string", "description": "Recipient(s) for a new draft"},
+         "cc": {"type": "string", "description": "Cc recipient(s)"},
+         "subject": {"type": "string", "description": "Subject line"},
+         "body": {"type": "string", "description": "Plain text or HTML body"},
+         "attach": {"type": "array", "items": {"type": "string"}, "description": "Local file paths to attach"},
+         "template": {"type": "string", "description": "Optional template name"},
+         "vars": {"type": "object", "description": "Template variable key/value pairs"},
+     }}),
+    ("draft", "check_draft", "Run pre-send safety checks on a draft (missing attachment, placeholders, garbled text, empty To/Subject).",
+     {"type": "object", "required": ["id"], "properties": {
+         "id": {"type": "string", "description": "Draft ID such as drafts:14"},
+         "reply": {"type": "boolean", "description": "Verify In-Reply-To / References headers"},
+     }}),
+    ("draft", "label_mail", "Add or remove a local label on one or more messages.",
+     {"type": "object", "required": ["ids"], "properties": {
+         "ids": {"type": "array", "items": {"type": "string"}},
+         "add": {"type": "string"},
+         "remove": {"type": "string"},
+     }}),
+    ("draft", "mark_mail", "Mark messages as read/unread or starred/unstarred.",
+     {"type": "object", "required": ["ids"], "properties": {
+         "ids": {"type": "array", "items": {"type": "string"}},
+         "read": {"type": "boolean"},
+         "unread": {"type": "boolean"},
+         "star": {"type": "boolean"},
+         "unstar": {"type": "boolean"},
+     }}),
+    ("send", "send_draft", "Send a checked draft. Requires server --access send AND confirm=true; refuses double-send.",
+     {"type": "object", "required": ["id", "confirm"], "properties": {
+         "id": {"type": "string", "description": "Draft ID such as drafts:14"},
+         "confirm": {"type": "boolean", "description": "Must be true after explicit human approval"},
+     }}),
+]
+
+_MCP_RANK = {"read": 0, "draft": 1, "send": 2}
+
+
+def mcp_tools_for(level):
+    """Return MCP tool descriptors allowed for `level` ('read', 'draft', or 'send')."""
+    rank = _MCP_RANK.get(level, 1)
+    return [
+        {"name": name, "description": desc, "inputSchema": schema}
+        for tier, name, desc, schema in MCP_TOOLS
+        if _MCP_RANK[tier] <= rank
+    ]
+
+
+def _mcp_invoke_cli(argv):
+    """Run an internal glintmail CLI invocation and return (ok, output_text)."""
+    buf = io.StringIO()
+    err = io.StringIO()
+    try:
+        a = parser().parse_args(argv)
+        check_access(a)
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(err):
+            a.fn(a)
+        return True, (buf.getvalue() or err.getvalue() or "{}").strip()
+    except SystemExit as e:
+        msg = str(e.code) if e.code not in (None, 0) else ""
+        if e.code in (None, 0):
+            return True, (buf.getvalue() or "{}").strip()
+        return False, (msg or err.getvalue() or buf.getvalue() or "command failed").strip()
+    except Exception as e:
+        return False, str(e)
+
+
+def mcp_call_tool(name, args, level="draft"):
+    """Dispatch one MCP tools/call request under the configured access level."""
+    args = args if isinstance(args, dict) else {}
+    spec = next((t for t in MCP_TOOLS if t[1] == name), None)
+    if not spec:
+        return True, f"Unknown tool: {name}"
+    tier = spec[0]
+    if _MCP_RANK[tier] > _MCP_RANK.get(level, 1):
+        return True, f"Access denied: tool '{name}' requires --access {tier} (server running with --access {level})."
+
+    tmp_body = None
+    try:
+        if name == "mailbox_status":
+            argv = ["status", "--json"]
+        elif name == "search_mail":
+            argv = ["search"]
+            q = (args.get("query") or "").strip()
+            if q:
+                argv.append(q)
+            if args.get("folder"):
+                argv += ["--folder", str(args["folder"])]
+            if args.get("limit"):
+                argv += ["--limit", str(int(args["limit"]))]
+            argv.append("--json")
+        elif name == "read_thread":
+            argv = ["thread", str(args["id"]), "--json"]
+            if args.get("full", True):
+                argv.append("--full")
+            if args.get("new_only"):
+                argv.append("--new")
+        elif name == "read_message":
+            argv = ["read", str(args["id"]), "--json"]
+            if args.get("new_only"):
+                argv.append("--new")
+        elif name == "list_folders":
+            argv = ["folders", "--json"]
+        elif name == "list_labels":
+            argv = ["labels", "--json"]
+        elif name == "list_drafts":
+            argv = ["drafts", "--json"]
+        elif name == "create_draft":
+            argv = ["draft", "--json"]
+            if args.get("reply_to"):
+                argv += ["--reply", str(args["reply_to"])]
+            if args.get("reply_all"):
+                argv.append("--all")
+            if args.get("to"):
+                argv += ["--to", str(args["to"])]
+            if args.get("cc"):
+                argv += ["--cc", str(args["cc"])]
+            if args.get("subject"):
+                argv += ["--subject", str(args["subject"])]
+            if args.get("template"):
+                argv += ["--template", str(args["template"])]
+            for k, v in (args.get("vars") or {}).items():
+                argv += ["--var", f"{k}={v}"]
+            if args.get("body") is not None:
+                fd, tmp_body = tempfile.mkstemp(prefix="glintmail-mcp-", suffix=".txt")
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    f.write(str(args["body"]))
+                argv += ["--body", tmp_body]
+            for p in args.get("attach") or []:
+                argv += ["--attach", str(p)]
+        elif name == "check_draft":
+            argv = ["check", str(args["id"]), "--json"]
+            if args.get("reply"):
+                argv.append("--reply")
+        elif name == "label_mail":
+            argv = ["label", *[str(x) for x in args.get("ids") or []], "--json"]
+            if args.get("add"):
+                argv += ["--add", str(args["add"])]
+            if args.get("remove"):
+                argv += ["--remove", str(args["remove"])]
+        elif name == "mark_mail":
+            argv = ["mark", *[str(x) for x in args.get("ids") or []], "--json"]
+            for flag in ("read", "unread", "star", "unstar"):
+                if args.get(flag):
+                    argv.append("--" + flag)
+        elif name == "send_draft":
+            if not args.get("confirm"):
+                return True, "Refused: send_draft requires confirm=true after explicit human approval."
+            argv = ["send", str(args["id"]), "--yes", "--json"]
+        else:
+            return True, f"Unhandled tool: {name}"
+        ok, text = _mcp_invoke_cli(argv)
+        return (not ok), text
+    finally:
+        if tmp_body:
+            with contextlib.suppress(OSError):
+                os.remove(tmp_body)
+
+
+def mcp_handle(msg, level="draft"):
+    """Handle one JSON-RPC 2.0 MCP message; returns response dict or None for notifications."""
+    if not isinstance(msg, dict):
+        return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}}
+    mid = msg.get("id")
+    method = msg.get("method")
+    params = msg.get("params") or {}
+    if method == "notifications/initialized" or (mid is None and str(method).startswith("notifications/")):
+        return None
+    if method == "initialize":
+        return {"jsonrpc": "2.0", "id": mid, "result": {
+            "protocolVersion": MCP_PROTOCOL,
+            "capabilities": {"tools": {}},
+            "serverInfo": {"name": "glintmail", "version": __version__},
+        }}
+    if method == "ping":
+        return {"jsonrpc": "2.0", "id": mid, "result": {}}
+    if method == "tools/list":
+        return {"jsonrpc": "2.0", "id": mid, "result": {"tools": mcp_tools_for(level)}}
+    if method == "tools/call":
+        is_err, text = mcp_call_tool(params.get("name"), params.get("arguments"), level=level)
+        return {"jsonrpc": "2.0", "id": mid, "result": {
+            "content": [{"type": "text", "text": text}],
+            "isError": bool(is_err),
+        }}
+    return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"Method not found: {method}"}}
+
+
+def cmd_mcp(a):
+    """Run Glintmail as a local stdio MCP server (JSON-RPC 2.0)."""
+    level = a.access or "draft"
+    for raw in sys.stdin:
+        line = raw.strip()
+        if not line:
+            continue
+        try:
+            msg = json.loads(line)
+        except ValueError as e:
+            resp = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": f"Parse error: {e}"}}
+        else:
+            resp = mcp_handle(msg, level=level)
+        if resp is not None:
+            sys.stdout.write(json.dumps(resp, ensure_ascii=False) + "\n")
+            sys.stdout.flush()
+
+
 def parser():
     ap = argparse.ArgumentParser(prog="glintmail", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -5575,6 +6228,8 @@ def parser():
     p.add_argument("--lang", choices=("en", "zh"), help="the quote header in English (Outlook) or Chinese "
                    "(Foxmail); default: the config's \"lang\", else the computer's language")
     p.add_argument("--replace")
+    p.add_argument("--template", help="fill subject/body from a saved template (glintmail template list)")
+    p.add_argument("--var", action="append", help="template variable as key=value (repeatable)")
     p.set_defaults(fn=cmd_draft)
     p = sp.add_parser("drafts")
     p.add_argument("--json", action="store_true")
@@ -5647,6 +6302,35 @@ def parser():
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_schedule)
     sp.add_parser("app", help="open the desktop app (glintmail app --help)", add_help=False)
+    p = sp.add_parser("template", help="manage reusable mail templates with {{placeholder}} variables")
+    p.add_argument("action", nargs="?", choices=("list", "show", "save", "delete"), default="list")
+    p.add_argument("name", nargs="?", help="template name")
+    p.add_argument("--subject", help="template subject")
+    p.add_argument("--body", help="template body text")
+    p.add_argument("--body-file", help="read template body from a file")
+    p.add_argument("--to", help="default To")
+    p.add_argument("--cc", help="default Cc")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_template)
+    p = sp.add_parser("snooze", help="snooze a mail or set a no-reply follow-up reminder")
+    p.add_argument("id", nargs="?", help="message ID (e.g. inbox:312)")
+    p.add_argument("when", nargs="?", help="wake time (e.g. 3h, 'tomorrow 9am', 'next week', '2026-12-28 09:00')")
+    p.add_argument("--followup", action="store_true", help="remind only if no reply arrives by wake time")
+    p.add_argument("--list", action="store_true", help="list active snoozes and follow-up reminders")
+    p.add_argument("--cancel", metavar="ID", help="cancel a snooze or follow-up reminder")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_snooze)
+    p = sp.add_parser("accounts", help="list, add, switch or remove named mailbox accounts")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--use", metavar="NAME", help="switch the active account")
+    g.add_argument("--add", metavar="NAME", help="create a new isolated account profile and switch to it")
+    g.add_argument("--remove", metavar="NAME", help="remove a named account profile (requires --yes)")
+    p.add_argument("--yes", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_accounts)
+    p = sp.add_parser("mcp", help="run as a stdio MCP server for AI agents (--access read|draft|send)")
+    p.add_argument("--access", choices=("read", "draft", "send"), default="draft")
+    p.set_defaults(fn=cmd_mcp)
     p = sp.add_parser("update", help="get the newest glintmail from GitHub, test it, keep it")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--check", action="store_true", help="only say whether there is a newer version")
@@ -5658,7 +6342,16 @@ def parser():
 
 
 def main(argv=None):
+    global CFG
     argv = sys.argv[1:] if argv is None else list(argv)
+    # Global --account NAME (before or after subcommand): temporarily select that account profile
+    if len(argv) >= 2 and argv[0] == "--account":
+        acct = argv[1]
+        argv = argv[2:]
+        p = account_config_path(acct)
+        if acct != "default" and not os.path.exists(p):
+            die(f"No account named {acct!r}.")
+        CFG = load_config(p)
     if argv[:1] == ["app"]:
         here = os.path.dirname(os.path.abspath(__file__))
         if here not in sys.path:
@@ -5668,21 +6361,38 @@ def main(argv=None):
         except ImportError:
             die("the desktop app needs the full clone (glintmail_app.py and app/ next to glintmail.py)")
         return glintmail_app.main(argv[1:])
-    a = parser().parse_args(argv)
-    check_access(a)
-    if a.cmd == "update":
-        return a.fn(a)
-    if a.cmd == "bodies":
-        with running(a.cmd):
-            return a.fn(a)
-    maybe_check_later()
+    want_json = "--json" in argv
     try:
+        a = parser().parse_args(argv)
+        check_access(a)
+        if a.cmd == "update":
+            return a.fn(a)
+        if a.cmd == "bodies":
+            with running(a.cmd):
+                return a.fn(a)
+        maybe_check_later()
         with running(a.cmd):
             a.fn(a)
     except imaplib.IMAP4.error as e:
-        die("mail server refused: %s" % e)
+        msg = "mail server refused: %s" % e
+        if want_json:
+            code, rc = classify_error(msg)
+            print(json.dumps({"ok": False, "error": {"code": code, "message": msg}}, ensure_ascii=False))
+            sys.exit(rc)
+        die(msg)
     except LookupError as e:
-        die(str(e))
+        msg = str(e)
+        if want_json:
+            code, rc = classify_error(msg)
+            print(json.dumps({"ok": False, "error": {"code": code, "message": msg}}, ensure_ascii=False))
+            sys.exit(rc)
+        die(msg)
+    except SystemExit as e:
+        if want_json and isinstance(e.code, str) and e.code:
+            code, rc = classify_error(e.code)
+            print(json.dumps({"ok": False, "error": {"code": code, "message": e.code}}, ensure_ascii=False))
+            sys.exit(rc)
+        raise
     finally:
         update_notice()
 

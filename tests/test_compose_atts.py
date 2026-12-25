@@ -16,9 +16,13 @@ class ComposeAtts(unittest.TestCase):
     def test_files_under_the_subject(self):
         js = read("app.js")
         body = js[js.index("function renderCompose() {"):js.index("function sigBox(c) {")]
+        with open(os.path.join(os.path.dirname(APP), "frontend", "src", "Compose.svelte"), encoding="utf-8") as f:
+            svelte = f.read()
         # the files' row comes right after the subject, before the formatting bar and the text
-        self.assertRegex(body, r'box\.append\(subj, el\("div", \{ class: "compose-atts", id: "compose-atts" \}\), fmtBar\(\), ed\);')
-        self.assertEqual(body.count('id: "compose-atts"'), 1)          # no second row at the bottom any more
+        self.assertLess(svelte.index('class="subject-input"'), svelte.index('id="compose-atts"'))
+        self.assertLess(svelte.index('id="compose-atts"'), svelte.index('class="editor"'))
+        self.assertIn("atts.after(fmtBar());", body)
+        self.assertEqual(svelte.count('id="compose-atts"'), 1)        # no second row at the bottom any more
 
     def test_many_files_fold_in_compose_too(self):
         js, css = read("app.js"), read("style.css")

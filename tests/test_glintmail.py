@@ -1200,8 +1200,7 @@ class PasswordFromShell(unittest.TestCase):
 
 
 class PasswordOrder(unittest.TestCase):
-    """The keychain comes first, so a password saved in Settings counts at once (#174); the variable is the
-    fallback; Ragdoll Mail's saved password and RAGDOLL_PASSWORD still count."""
+    """The keychain comes first, so a password saved in Settings counts at once (#174); the variable is the fallback."""
 
     def setUp(self):
         self.saved = (glintmail.keychain_get, dict(glintmail.CFG.d), glintmail.FROZEN)
@@ -1209,7 +1208,7 @@ class PasswordOrder(unittest.TestCase):
         glintmail.FROZEN = False
         self.keys = {}
         glintmail.keychain_get = lambda acct, service=glintmail.KEYCHAIN_SERVICE: self.keys.get((service, acct))
-        for n in ("GLINTMAIL_PASSWORD", "RAGDOLL_PASSWORD", "MY_PW"):
+        for n in ("GLINTMAIL_PASSWORD", "MY_PW"):
             self.addCleanup(os.environ.pop, n, None)
             os.environ.pop(n, None)
 
@@ -1227,43 +1226,16 @@ class PasswordOrder(unittest.TestCase):
         os.environ["GLINTMAIL_PASSWORD"] = "from-env"
         self.assertEqual(glintmail.find_password(), "from-env")
 
-    def test_ragdoll_mail_password_and_variable(self):
-        self.keys[("ragdoll-mail", "me@example.com")] = "old-keychain"
-        self.assertEqual(glintmail.find_password(), "old-keychain")
-        self.keys.clear()
-        os.environ["RAGDOLL_PASSWORD"] = "old-env"
-        self.assertEqual(glintmail.find_password(), "old-env")
 
-    def test_a_named_variable_has_no_legacy_fallback(self):
-        glintmail.CFG.d["password_env"] = "MY_PW"
-        os.environ["RAGDOLL_PASSWORD"] = "old-env"
-        self.assertIsNone(glintmail.find_password())
-
-
-class RagdollShim(unittest.TestCase):
-    """ragdoll.py: Ragdoll Mail's command, kept for copies made before the new name (their update reads it)."""
-
-    def test_same_version_and_it_runs(self):
-        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-        with open(os.path.join(root, "ragdoll.py"), encoding="utf-8") as f:
-            m = re.search(r'^__version__ = "([^"]+)"', f.read(), re.M)
-        self.assertEqual(m.group(1), glintmail.__version__)
-        r = subprocess.run([sys.executable, "-I", "-B", "ragdoll.py", "--version"], cwd=root, capture_output=True,
-                           text=True, env=dict(os.environ, GLINTMAIL_NO_UPDATE_CHECK="1"), timeout=60)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn(glintmail.__version__, r.stdout)
-
-
-class RagdollMailFolders(unittest.TestCase):
-    """Ragdoll Mail's settings and index are used where they are; a Glintmail folder wins once it exists."""
+class GlintmailFolders(unittest.TestCase):
+    """Glintmail stores its settings and index under ~/.config/glintmail and ~/.local/share/glintmail."""
 
     def setUp(self):
         self.home = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.home, True)
-        self.env = {k: os.environ.get(k) for k in ("HOME", "GLINTMAIL_CONFIG", "RAGDOLL_CONFIG", "USERPROFILE")}
+        self.env = {k: os.environ.get(k) for k in ("HOME", "GLINTMAIL_CONFIG", "USERPROFILE")}
         os.environ["HOME"] = os.environ["USERPROFILE"] = self.home
         os.environ.pop("GLINTMAIL_CONFIG", None)
-        os.environ.pop("RAGDOLL_CONFIG", None)
 
     def tearDown(self):
         for k, v in self.env.items():
@@ -1272,29 +1244,9 @@ class RagdollMailFolders(unittest.TestCase):
             else:
                 os.environ[k] = v
 
-    def test_old_folders_are_used_until_new_ones_exist(self):
-        old = os.path.join(self.home, ".config", "ragdoll-mail")
-        os.makedirs(old)
-        with open(os.path.join(old, "config.json"), "w") as f:
-            f.write('{"user": "Me@Example.com"}')
-        os.makedirs(os.path.join(self.home, ".local", "share", "ragdoll-mail"))
-        self.assertEqual(glintmail.config_path(), os.path.join(old, "config.json"))
-        c = glintmail.load_config()
-        self.assertEqual(c.user, "me@example.com")
-        self.assertEqual(os.path.normpath(c.home), os.path.join(self.home, ".local", "share", "ragdoll-mail"))
-        os.makedirs(os.path.join(self.home, ".config", "glintmail"))
-        with open(os.path.join(self.home, ".config", "glintmail", "config.json"), "w") as f:
-            f.write("{}")
-        self.assertEqual(glintmail.config_path(), os.path.join(self.home, ".config", "glintmail", "config.json"))
-
     def test_a_new_computer_gets_glintmail_folders(self):
         self.assertEqual(glintmail.config_path(), os.path.join(self.home, ".config", "glintmail", "config.json"))
         self.assertEqual(os.path.normpath(glintmail.load_config().home), os.path.join(self.home, ".local", "share", "glintmail"))
-
-    def test_ragdoll_variables_still_work(self):
-        os.environ["RAGDOLL_CONFIG"] = "/x/config.json"
-        self.addCleanup(os.environ.pop, "RAGDOLL_CONFIG", None)
-        self.assertEqual(glintmail.config_path(), "/x/config.json")
 
 
 class ServersFromMx(unittest.TestCase):

@@ -26,3 +26,15 @@ The app strings are in `app/i18n.js`. Add a `LANGS["xx"]` block like the others 
 - Nothing is sent without a person saying yes. `send`, `trash` and `delete-draft` keep `--yes`.
 - The password never goes into a file or the output.
 - Mail stays on the user's computer and their own mail server.
+
+## Desktop UI
+
+The Mac and Windows builds both package the checked-in files in `app/`.
+Edit Svelte components in `frontend/src/` and run `npm ci && npm run build`
+inside `frontend/` with Node 22.12+ to type-check and regenerate `app/components.js`.
+Include that file with your change. The Python CLI and desktop users need no Node installation.
+
+Keep the existing CSS and animation host in charge of layout and transitions.
+Each mounted component owns only its target's children. Dispose it after the
+host is removed, including in hidden windows where animation frames can pause.
+Never pass mail HTML to a component as raw markup. It belongs in the sandboxed reader.

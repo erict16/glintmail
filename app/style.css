@@ -211,7 +211,19 @@ input, textarea, select { font: inherit; color: inherit; margin: 0; }
 .list-head { height: var(--head-h); display: flex; align-items: center; padding: 0 10px; flex: none; position: relative; }
 .head-drag { position: absolute; inset: 0 0 auto 0; height: 10px; }
 .head-drag.low { inset: auto 0 0 0; }
-.head-title { flex: 1; min-width: 0; margin-left: 24px; font-size: 15px; font-weight: 600; color: var(--text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.list-tabs { display: flex; align-items: center; gap: 2px; min-width: 0; margin-left: 16px; overflow: hidden; }
+.list-tab { height: 28px; padding: 0 8px; border-radius: 7px; display: inline-flex; align-items: center; gap: 5px; min-width: 0;
+  font-size: 13.5px; font-weight: 500; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background-color .15s, color .15s; }
+.list-tab:hover { background: var(--hover); color: var(--text); }
+.list-tab.on { background: var(--sunk); color: var(--text); font-weight: 600; }
+.list-tab[hidden] { display: none; }
+.list-tabs.single .list-tab { background: none; font-size: 15px; font-weight: 600; color: var(--text); cursor: default; }
+.list-tabs.single .list-tab:hover { background: none; }
+.list-tab .tab-n { font-size: 12px; font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.list-tab.on .tab-n { color: var(--text-2); }
+.list-head.searching #unread-btn { display: none; }
+.list-head.searching .list-tabs .list-tab { background: none; font-size: 15px; }
 #search-btn { margin-left: auto; margin-right: 2px; }
 .list-head:not(.searching) .search, .list-head.searching #search-btn { display: none; }
 /* the search button grows leftwards into the box: the glass rides on the box's left edge and settles
@@ -418,23 +430,31 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
    --list-lead is the search's scope row over the list (app.js leadHeight) */
 .pane-empty { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: calc(22px + var(--list-lead, 0px)) 20px 84px; color: var(--text-3); text-align: center; animation: fade .25s ease-out; }
 .pane-empty .i.big { width: 28px; height: 28px; opacity: .7; }
-/* no mail open (app.js welcome): subtle monochrome paper-plane & flight-trail backdrop; unread pill centred over it (#218) */
-.pane-empty.welcome { position: relative; height: 100%; overflow: hidden; display: grid; place-items: center; gap: 0; padding: 20px; }
-.we-backdrop { position: absolute; inset: 0; pointer-events: none; color: var(--text-3); opacity: .22; }
-:root[data-theme="dark"] .we-backdrop { opacity: .16; }
-.we-backdrop svg { width: 100%; height: 100%; display: block; }
-.we-trail { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 2 9; vector-effect: non-scaling-stroke; }
-.we-plane .we-wing { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
-.we-plane .we-fold { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
-.we-unread { position: relative; z-index: 1; display: inline-flex; align-items: baseline; gap: 7px; height: 28px; line-height: 26px; padding: 0 12px; border-radius: 14px;
-  background: var(--bg); border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 500; color: var(--text); transition: background-color .15s, border-color .15s; }
-.we-unread[hidden] { display: none; }
-.we-unread:hover { background: var(--hover); }
-/* the dot stands at the middle of the small letters (half an x-height over the baseline), not at the box's middle,
-   where it looked high beside "unread" (Eric, 14th Dec 2026); Chinese, Japanese and Korean words have no x-height
-   and stand higher, so there the dot keeps the middle of the box */
-.we-unread .dot { width: 6px; height: 6px; margin-bottom: calc(.5ex - 3px); border-radius: 50%; background: var(--dot); }
-:is(:lang(zh), :lang(ja), :lang(ko)) .we-unread .dot { align-self: center; margin-bottom: 0; }
+/* no mail open (app.js welcome): refined monochrome macOS-icon paper plane with silky continuous trail */
+.pane-empty.welcome { height: 100%; overflow: hidden; display: grid; place-items: center; padding: 20px 24px 52px; }
+.we-art {
+  width: min(420px, 78%); max-width: 420px; color: #9ea6b5; pointer-events: none; user-select: none;
+  --we-p1a: #ebeff5;
+  --we-p1b: #dfe4ed;
+  --we-p2a: #dfe4ed;
+  --we-p2b: #d2d8e4;
+  --we-p3: #b4bccb;
+  --we-p4: #c6cddb;
+}
+:root[data-theme="dark"] .we-art {
+  color: #636b7a;
+  --we-p1a: #3e434e;
+  --we-p1b: #323640;
+  --we-p2a: #31353f;
+  --we-p2b: #272b34;
+  --we-p3: #1c1f26;
+  --we-p4: #242831;
+}
+.we-art svg { width: 100%; height: auto; display: block; }
+.we-art .we-trail { opacity: .52; }
+:root[data-theme="dark"] .we-art .we-trail { opacity: .55; }
+.we-art .we-plane { opacity: .72; }
+:root[data-theme="dark"] .we-art .we-plane { opacity: .78; }
 .doc { max-width: 820px; margin: 0 auto; padding: 18px 24px 72px 34px; animation: enter .26s var(--ease); }
 .doc-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 24px; }
 .doc-subject { font-size: 24px; line-height: 1.25; font-weight: 700; letter-spacing: -.015em; margin: 6px 0 20px; user-select: text; word-wrap: break-word; }
@@ -914,7 +934,7 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 
 .app.drawer .here-btn .label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .app.drawer .here-btn.dot::after { content: ""; position: absolute; top: 6px; left: 17px; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 2px var(--bg); }
 .app.drawer .list-head #compose-btn { margin-left: 2px; }
-.app.drawer .head-title { display: none; }
+.app.drawer .list-tabs { display: none; }
 .app.drawer .search { margin-left: auto; }
 .app.drawer .side-grip { display: none; }
 @media (max-width: 860px) {

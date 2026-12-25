@@ -1,47 +1,37 @@
 {
-  "version": "0.19.2",
+  "version": "0.19.3",
   "sections": [
     {
       "items": [
         {
-          "en": "Editing a draft no longer makes the Drafts list jump on autosave, and the open draft keeps its highlight.",
-          "zh-Hans": "编辑草稿时，自动保存不再导致草稿列表跳动，当前草稿也会保持选中高亮。",
-          "zh-Hant": "編輯草稿時，自動儲存不再導致草稿清單跳動，目前的草稿也會保持選取高亮。",
-          "ja": "下書きの編集中に自動保存されてもリストが跳ねなくなり、開いている下書きの選択表示が保たれます。",
-          "ko": "초안을 편집할 때 자동 저장으로 목록이 튀지 않으며, 열려 있는 초안의 선택 강조가 유지됩니다.",
-          "es": "Al editar un borrador, el guardado automático ya no hace saltar la lista y el borrador abierto mantiene el resaltado.",
-          "fr": "L’enregistrement automatique ne fait plus sauter la liste des brouillons et le brouillon ouvert conserve sa sélection.",
-          "de": "Beim Bearbeiten eines Entwurfs springt die Entwurfsliste beim automatischen Speichern nicht mehr, und die Auswahl bleibt erhalten."
+          "en": "Moved the Unread toggle into the message list header and refined the empty reading pane with a quieter monochrome paper-plane backdrop and hidden disabled toolbar icons.",
+          "zh-Hans": "将「未读」切换移至邮件列表顶部，并重绘了空阅读窗格的单色纸飞机与回环轨迹背景，未选邮件时隐藏置灰工具栏按钮。",
+          "zh-Hant": "將「未讀」切換移至郵件清單頂部，並重繪空白閱讀窗格的單色紙飛機與迴環軌跡背景，未選取郵件時隱藏停用的工具列按鈕。",
+          "ja": "「未読」切替をメール一覧ヘッダーに移動し、空の閲覧ペインの紙飛行機イラストと未使用ツールバー表示をすっきり整えました。",
+          "ko": "「읽지 않음」 전환을 메일 목록 상단으로 옮기고, 빈 읽기 창의 종이비행기 배경과 비활성 도구 모음 표시를 깔끔하게 다듬었습니다.",
+          "es": "El filtro No leídos pasa al encabezado de la lista, y el panel vacío estrena un fondo monocromo de avión de papel y oculta los botones desactivados.",
+          "fr": "Le filtre Non lus rejoint l’en-tête de la liste, et le volet vide adopte un avion en papier monochrome discret tout en masquant les icônes inactives.",
+          "de": "Der Ungelesen-Filter sitzt jetzt in der Listenkopfzeile; der leere Lesebereich zeigt einen ruhigen monochromen Papierflieger und blendet inaktive Symbole aus."
         },
         {
-          "en": "Empty Cc and Bcc fields in Compose can now be collapsed again.",
-          "zh-Hans": "写信时点开的空「抄送」和「密送」栏现在可以再次收起。",
-          "zh-Hant": "寫信時展開的空白「副本」與「密件副本」欄現在可以再次收合。",
-          "ja": "作成画面で開いた空の Cc・Bcc 欄を再び折りたためるようになりました。",
-          "ko": "메일 작성 화면에서 연 빈 참조 및 숨은참조 입력란을 다시 접을 수 있습니다.",
-          "es": "Los campos Cc y Cco vacíos en Redactar ahora se pueden volver a contraer.",
-          "fr": "Les champs Cc et Cci vides dans la rédaction peuvent de nouveau être repliés.",
-          "de": "Leere Cc- und Bcc-Felder beim Verfassen lassen sich wieder einklappen."
+          "en": "Added a built-in MCP server (`glintmail mcp`) with read/draft/send access tiers, multi-account switching, IMAP IDLE instant push, local Snooze & Follow-up reminders, and reusable `{{placeholder}}` templates.",
+          "zh-Hans": "新增内置 MCP 服务（`glintmail mcp`，支持只读/草稿/发送权限分层）、多账号切换、IMAP IDLE 实时推送、本地稍后处理与跟进提醒，以及 `{{占位符}}` 邮件模板。",
+          "zh-Hant": "新增內建 MCP 服務（`glintmail mcp`，支援唯讀／草稿／寄送權限分層）、多帳號切換、IMAP IDLE 即時推送、本機延後處理與跟進提醒，以及 `{{預留位置}}` 範本。",
+          "ja": "権限レベル対応の組み込み MCP サーバー（`glintmail mcp`）、複数アカウント切替、IMAP IDLE 即時通知、スヌーズ・フォローアップ通知、`{{プレースホルダー}}` テンプレートを追加しました。",
+          "ko": "권한 단계가 있는 내장 MCP 서버(`glintmail mcp`), 다중 계정 전환, IMAP IDLE 실시간 알림, 스누즈·팔로업 알림 및 `{{플레이스홀더}}` 템플릿을 추가했습니다.",
+          "es": "Nuevos servidor MCP integrado (`glintmail mcp`) con niveles de permiso, cambio multicuenta, notificaciones IMAP IDLE, posponer/seguimiento local y plantillas con `{{marcadores}}`.",
+          "fr": "Ajout du serveur MCP intégré (`glintmail mcp`) avec niveaux d’accès, changement multi-compte, push IMAP IDLE, rappels locaux et modèles à `{{variables}}`.",
+          "de": "Neu: integrierter MCP-Server (`glintmail mcp`) mit Zugriffsstufen, Mehrkonten-Wechsel, IMAP-IDLE-Push, lokale Snooze-/Nachfass-Erinnerungen und `{{Platzhalter}}`-Vorlagen."
         },
         {
-          "en": "The empty reading pane now shows a quiet monochrome paper-plane backdrop instead of placeholder text.",
-          "zh-Hans": "空阅读窗格现已去掉占位文字，改为柔和的单色纸飞机线条背景。",
-          "zh-Hant": "空白閱讀窗格現已移除佔位文字，改為柔和的單色紙飛機線條背景。",
-          "ja": "空の閲覧ペインのプレースホルダー文字をなくし、落ち着いたモノクロの紙飛行機イラストに変更しました。",
-          "ko": "빈 읽기 창의 안내 문구를 없애고 차분한 단색 종이비행기 배경으로 바꿨습니다.",
-          "es": "El panel de lectura vacío muestra ahora un discreto fondo monocromo de avión de papel en lugar de texto provisional.",
-          "fr": "Le volet de lecture vide affiche désormais un discret fond monochrome d’avion en papier à la place du texte d’attente.",
-          "de": "Der leere Lesebereich zeigt jetzt einen ruhigen monochromen Papierflieger-Hintergrund statt Platzhaltertext."
-        },
-        {
-          "en": "Opened messages in a thread can be collapsed by clicking their header, and the mail attachment icon is better proportioned.",
-          "zh-Hans": "点击多封往来邮件中已展开的邮件头可将其折叠，并优化了邮件附件图标的比例。",
-          "zh-Hant": "點擊討論串中已展開的郵件標頭即可將其摺疊，並優化了郵件附件圖示的比例。",
-          "ja": "スレッド内の開いたメッセージはヘッダーをクリックして折りたためるようになり、メール添付アイコンのバランスも整えました。",
-          "ko": "스레드에서 펼쳐진 메일의 헤더를 클릭해 접을 수 있으며, 메일 첨부 아이콘의 비율을 다듬었습니다.",
-          "es": "Los mensajes abiertos de un hilo se pueden contraer haciendo clic en su encabezado, y el icono de archivo adjunto de correo está mejor proporcionado.",
-          "fr": "Un clic sur l’en-tête d’un message ouvert dans une conversation permet de le replier, et l’icône des pièces jointes de courriel est mieux proportionnée.",
-          "de": "Geöffnete Nachrichten in einer Konversation lassen sich per Klick auf die Kopfzeile wieder zuklappen, und das Symbol für E-Mail-Anhänge ist harmonischer proportioniert."
+          "en": "Migrated the desktop UI to Svelte 5 with lower memory usage and smoother view transitions.",
+          "zh-Hans": "桌面端界面重构迁移至 Svelte 5，内存占用显著降低，视图切换更顺滑。",
+          "zh-Hant": "桌面端介面重構遷移至 Svelte 5，記憶體佔用顯著降低，視圖切換更流暢。",
+          "ja": "デスクトップ UI を Svelte 5 へ移行し、メモリ使用量を抑えて表示切替を滑らかにしました。",
+          "ko": "데스크톱 UI를 Svelte 5로 전환하여 메모리 사용량을 줄이고 화면 전환을 더 부드럽게 개선했습니다.",
+          "es": "La interfaz de escritorio pasa a Svelte 5, con menor consumo de memoria y transiciones más fluidas.",
+          "fr": "L’interface de bureau passe à Svelte 5, avec une consommation mémoire réduite et des transitions plus fluides.",
+          "de": "Die Desktop-Oberfläche wurde auf Svelte 5 umgestellt — mit geringerem Speicherverbrauch und flüssigeren Übergängen."
         }
       ]
     }
