@@ -1,4 +1,4 @@
-export { account, tabs } from './sidebar';
+export { account, tabs, labels as controlLabels } from './sidebar';
 import { mount, unmount, flushSync } from 'svelte';
 import Welcome from './Welcome.svelte';
 import Shortcuts from './Shortcuts.svelte';

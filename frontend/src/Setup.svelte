@@ -8,5 +8,5 @@
   <div class="wz-count"></div>
   <div class="grow"></div>
   <button class="wz-btn quiet"><span>{label}</span><kbd>{escape}</kbd></button>
-  <button class="wz-btn primary"></button>
+  <button class="wz-btn primary" aria-labelledby="wizard-action"></button>
 </footer>

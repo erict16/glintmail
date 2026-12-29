@@ -1,6 +1,6 @@
 // glintmail desktop app. Talks to glintmail_app.py over /api/<name> (JSON, X-Token header).
 import {
-  account, tabs, timePicker, remindersView, composeView, menuView, mountWelcome, scopeView, selectionView,
+  account, tabs, controlLabels, timePicker, remindersView, composeView, menuView, mountWelcome, scopeView, selectionView,
   settingsView, setupView, sheetView, shortcuts, threadView, toastView,
 } from "./components.js";
 import { ICONS } from "./icons.js";
@@ -42,6 +42,7 @@ function setLocale(prefs = {}) {
   const pick = prefs.lang && prefs.lang !== "system" && LANGS[prefs.lang] ? prefs.lang : systemLang();
   LANG = pick;
   STR = { ...LANGS.en, ...LANGS[pick] };
+  controlLabels.set(STR);
   // the system's own regional format when it speaks this language (en-GB, es-MX); else the language itself
   const sys = navigator.language || "";
   LOCALE = sys.toLowerCase().startsWith(pick.split("-")[0].toLowerCase()) && !pick.startsWith("zh") ? sys : pick;
@@ -612,7 +613,7 @@ function drawUpdate() {
     : u.step === "ready" ? ["refresh-cw", t("upd_restart")]
     : u.step === "restarting" ? ["loader-circle", t("upd_restarting")]
     : ["download", t("update_to", "v" + u.version)];
-  const html = icon(ic, ic === "loader-circle" ? "spin" : "") + `<span>${esc(text)}</span>`;
+  const html = icon(ic, ic === "loader-circle" ? "spin" : "") + `<span id="update-label">${esc(text)}</span>`;
   if (up.innerHTML !== html) up.innerHTML = html;
   drawUpdSheet();
 }
@@ -5083,7 +5084,7 @@ function showSetup(boot = {}) {
     track.lastChild.style.transform = `translateX(${(counted - 1) * 16}px)`;
     back.hidden = step === "finish" || (step === "connecting" && !problem);
     const label = { account: t("sign_in"), connecting: problem ? t("wz_retry") : t("signing_in"), finish: t("wz_open") }[step];
-    next.innerHTML = `<span>${esc(label)}</span><kbd>${ENTER}</kbd>`;
+    next.innerHTML = `<span id="wizard-action">${esc(label)}</span><kbd>${ENTER}</kbd>`;
     next.disabled = step === "connecting" && !problem;
   };
   const show = (name, d = 1) => {

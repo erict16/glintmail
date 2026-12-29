@@ -1,6 +1,6 @@
 <script lang="ts">
   const win = /Win/.test(navigator.platform || navigator.userAgent);
-  import { account } from './sidebar';
+  import { account, labels } from './sidebar';
   function edges(nav: HTMLElement) {
     let frame = 0;
     function sync() {
@@ -37,15 +37,15 @@
         {@html $account.glyph}
       </button>
       {#if win}<div class="grow pywebview-drag-region"></div>{/if}
-      <button class="icon-btn" id="compose-btn" data-tip="compose"></button>
+      <button class="icon-btn" id="compose-btn" aria-label={$labels.compose} data-tip="compose"></button>
     </header>
     <nav {@attach edges} class="nav" id="nav"></nav>
     <div class="grow"></div>
     <div class="banner" id="banner" role="status" hidden></div>
-    <button class="update-pill" id="update" hidden></button>
+    <button class="update-pill" id="update" aria-labelledby="update-label" hidden></button>
     <div class="side-foot" id="side-foot">
-      <button class="nav-item" id="foot-settings"></button>
-      <button class="nav-item" id="foot-shortcuts"></button>
+      <button class="nav-item" id="foot-settings" aria-label={$labels.settings}></button>
+      <button class="nav-item" id="foot-shortcuts" aria-label={$labels.shortcuts}></button>
     </div>
     <div class="side-grip" id="side-grip"></div>
   </aside>
