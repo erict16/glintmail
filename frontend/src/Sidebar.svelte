@@ -1,11 +1,6 @@
 <script lang="ts">
   const win = /Win/.test(navigator.platform || navigator.userAgent);
-  let account = $state({ label: '', address: '', glyph: '', alert: false });
-  function bindAccount(node: HTMLButtonElement) {
-    const update = (e: Event) => { account = { ...account, ...(e as CustomEvent).detail }; };
-    node.addEventListener('account', update);
-    return () => node.removeEventListener('account', update);
-  }
+  import { account } from './sidebar';
   function edges(nav: HTMLElement) {
     let frame = 0;
     function sync() {
@@ -33,13 +28,13 @@
 <aside class="side">
     <header class="side-top">
       {#if !win}<div class="grow pywebview-drag-region"></div>{/if}
-      <button {@attach bindAccount} class={[win ? 'acct-pill' : 'icon-btn acct-btn', account.alert && 'alert']}
-        id="account" data-tip={account.address} aria-label={account.address}>
+      <button class={[win ? 'acct-pill' : 'icon-btn acct-btn', $account.alert && 'alert']}
+        id="account" data-tip={$account.address} aria-label={$account.address}>
         {#if win}
-          <span class="acct-av">{(Array.from(account.label)[0] || '?').toUpperCase()}</span>
-          <span class="acct-name">{account.label}</span>
+          <span class="acct-av">{(Array.from($account.label)[0] || '?').toUpperCase()}</span>
+          <span class="acct-name">{$account.label}</span>
         {/if}
-        {@html account.glyph}
+        {@html $account.glyph}
       </button>
       {#if win}<div class="grow pywebview-drag-region"></div>{/if}
       <button class="icon-btn" id="compose-btn" data-tip="compose"></button>

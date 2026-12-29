@@ -1,6 +1,6 @@
 // glintmail desktop app. Talks to glintmail_app.py over /api/<name> (JSON, X-Token header).
 import {
-  timePicker, remindersView, composeView, menuView, mountWelcome, scopeView, selectionView,
+  account, tabs, timePicker, remindersView, composeView, menuView, mountWelcome, scopeView, selectionView,
   settingsView, setupView, sheetView, shortcuts, threadView, toastView,
 } from "./components.js";
 import { ICONS } from "./icons.js";
@@ -560,7 +560,7 @@ function renderNav() {
   const unread = folders.find((f) => f.key === "inbox")?.unread;
   $("#here-btn").className = "here-btn" + (unread && S.folder !== "inbox" ? " dot" : "");
   $("#here-btn").innerHTML = icon(here?.other ? "folder-open" : FOLDER_ICON[S.folder] || "folder-open") + `<span class="label" dir="auto">${esc(folderName(S.folder))}</span>`;
-  $("#head-title").textContent = folderName(S.folder);
+  syncFilterUI();
   emptyBtn(here);
   let seenOther = false;
   for (const [i, f] of folders.entries()) {
@@ -595,9 +595,9 @@ function renderNav() {
   applyFold();
   const who_ = S.boot.demo ? t("demo") : S.boot.user;
   const label = S.boot.demo ? t("demo") : (S.boot.name || (S.boot.user || "").split("@")[0]);
-  $("#account").dispatchEvent(new CustomEvent("account", { detail: {
+  account.update((old) => ({ ...old,
     address: who_, label, glyph: icon(WIN ? "chevron-down" : "circle-user-round"),
-  } }));
+  }));
   const footSet = $("#foot-settings"), footKey = $("#foot-shortcuts");
   if (footSet) footSet.innerHTML = icon("settings") + `<span class="label">${esc(t("settings"))}</span>`;
   if (footKey) footKey.innerHTML = icon("keyboard") + `<span class="label">${esc(t("shortcuts"))}</span>`;
@@ -1585,23 +1585,11 @@ function syncFilterUI() {
   b.classList.toggle("on", extraFilterOn());
   b.dataset.tip = t("filter");
   b.setAttribute("aria-label", t("filter"));
-  const u = $("#unread-btn"), all = $("#head-title"), tabs = $("#list-tabs");
-  if (u && all && tabs) {
-    const hide = !!S.query || S.folder === "scheduled" || S.folder === "drafts" || S.folder === "sent";
-    const on = !!S.filter.unread && !hide;
-    const n = folderUnreadCount();
-    u.hidden = hide && !on;
-    tabs.classList.toggle("single", u.hidden);
-    all.classList.toggle("on", !on);
-    u.classList.toggle("on", on);
-    u.setAttribute("aria-pressed", String(on));
-    const label = t("f_unread");
-    const sig = `${label}:${n}:${on ? 1 : 0}`;
-    if (u.dataset.sig !== sig) {
-      u.dataset.sig = sig;
-      u.innerHTML = `<span class="tab-label">${esc(label)}</span>` + (n > 0 ? `<span class="tab-n">${n}</span>` : "");
-    }
-  }
+  tabs.set({
+    title: folderName(S.folder), label: t("f_unread"), count: folderUnreadCount(),
+    hidden: !!S.query || ["scheduled", "drafts", "sent"].includes(S.folder),
+    unread: !!S.filter.unread, select: (unread) => setFilter({ unread }),
+  });
 }
 function setFilter(patch) {
   S.filter = patch ? { ...S.filter, ...patch } : {};
@@ -1624,8 +1612,6 @@ function filterMenu() {
 }
 $("#filter-btn").innerHTML = icon("list-filter");
 $("#filter-btn").addEventListener("click", filterMenu);
-$("#head-title")?.addEventListener("click", () => { if (S.filter.unread) setFilter({ unread: false }); });
-$("#unread-btn")?.addEventListener("click", () => setFilter({ unread: !S.filter.unread }));
 
 let listSeq = 0;
 // one page of the list on screen: a folder (with its filter) or a search; the server gives at most 500 at once
@@ -5587,7 +5573,7 @@ function drawProblem() {
   const st = S.status || {}, b = $("#banner");
   const kind = st.error ? problemKind(st) : null;
   const key = st.error ? kind + "|" + st.error : null;
-  $("#account").dispatchEvent(new CustomEvent("account", { detail: { alert: !!key } }));
+  account.update((old) => ({ ...old, alert: !!key }));
   $("#here-btn")?.classList.toggle("alert", !!key);       // the sidebar is a drawer: its button carries the dot
   clearTimeout(prob.timer);
   if (!key || prob.dismissed === key) {

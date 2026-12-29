@@ -5894,6 +5894,8 @@ class Backend:
             return
         with self.dblock:
             c = self.c
+            c.execute("delete from snoozed")
+            self.reminded.clear()
             c.execute("delete from msgs")
             c.execute("delete from fts")
             c.execute("delete from state")
@@ -7568,16 +7570,16 @@ def main(argv=None):
     # bundle) would sync and send scheduled mail beside the first. It brings the first one forward.
     instance = None
     if not a.demo:
-        # Pin this process even if the CLI changes its default while the app is running.
-        path = R.CFG.source_path
-        os.environ["GLINTMAIL_CONFIG"] = path
-        os.environ["GLINTMAIL_ACCOUNT"] = next(
-            (x["name"] for x in R.list_accounts() if os.path.abspath(x["config"]) == path), "default")
         instance = one_instance()
         if instance is None:
             ask_show()
             print("Glintmail is already open; it was brought to the front.", file=sys.stderr)
             return 0
+        # Pin this process even if the CLI changes its default while the app is running.
+        path = R.CFG.source_path
+        os.environ["GLINTMAIL_CONFIG"] = path
+        os.environ["GLINTMAIL_ACCOUNT"] = next(
+            (x["name"] for x in R.list_accounts() if os.path.abspath(x["config"]) == path), "default")
     try:
         backend = Backend(demo=a.demo, demo_lang=demo_lang(a.demo_lang) if a.demo else "en")
     except R.IndexTooNew as e:

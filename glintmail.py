@@ -2192,6 +2192,7 @@ def sync_headers(m, c, folder, full_flags=False, workers=1, held=None, deep=Fals
     if old and old["uidv"] != uidv:
         for r in c.execute("select id from msgs where folder=?", (folder,)).fetchall():
             c.execute("delete from fts where rowid=?", (r["id"],))
+        c.execute("delete from snoozed where folder=?", (folder,))
         c.execute("delete from msgs where folder=?", (folder,))
     c.execute("insert or replace into state values(?,?)", (folder, uidv))
     c.commit()
