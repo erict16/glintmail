@@ -495,6 +495,7 @@ document.addEventListener("mouseover", (e) => {
 document.addEventListener("mousedown", () => { clearTimeout(tipTimer); if (tipEl) { tipEl.remove(); tipEl = null; } }, true);
 
 function closeLayer() {
+  if (SP) { clearTimeout(SP.timer); SP = null; }       // the search panel goes with the rest, and can be opened again
   for (const n of [...$("#layer").children]) leave(n, 160);
   for (const n of $$(".row.ctx")) n.classList.remove("ctx");
 }

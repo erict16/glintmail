@@ -73,6 +73,17 @@ try {
   mod(','); await until(() => $('.settings-nav')); mod('k'); await wait(50);
   out.dialog = [!!$('#layer > :not(.out) .settings-nav'), !$('.sp')];     // one that is fading away does not count
   out.keep = [...$('.settings-body select').options].map((o) => o.value);
+  // a dialog opened over the panel takes its place, and Search opens again after it
+  key('Escape'); await until(() => !$('#layer > *')); out.again = [];
+  for (const [k, what] of [['/', '.sheet'], [',', '.settings-nav']]) {
+    const steps = [];
+    $('#search-btn').click(); steps.push(await until(() => document.activeElement === $('.sp input'))); mod(k);
+    steps.push(await until(() => $('#layer > :not(.out) ' + what)), await until(() => !$('.sp')));
+    key('Escape'); steps.push(await until(() => !$('#layer > *')));
+    $('#search-btn').click(); await wait(50); steps.push(!!$('#layer > :not(.out) .sp') && document.activeElement === $('.sp input'));
+    key('Escape'); steps.push(await until(() => !$('#layer > *')));
+    out.again.push(steps);
+  }
 } catch (e) { out.failed = String(e.stack || e); }
 out.errors = errors;
 window.__out = JSON.stringify(out);
@@ -144,6 +155,7 @@ class Search:
         self.assertEqual(m["compose"], [True, True])
         self.assertEqual(m["ime"], [True, 0])
         self.assertEqual(m["dialog"], [True, True])
+        self.assertEqual(m["again"], [[True] * 6] * 2)
         self.assertEqual(m["keep"], ["1w", "1m", "3m", "6m", "1y", "2y", "5y", "all"])
 
     def test_fits(self):
