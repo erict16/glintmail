@@ -105,7 +105,7 @@ class DraftOpens(DemoBackend):
         self.patch(self.b, "demo", False)
         self.b.pre_thread = SimpleNamespace(is_alive=lambda: True)     # no thread: only the line is looked at
         big = A.Backend.DRAFT_MAX + 1
-        rows = [{"folder": "Drafts", "uidv": 1, "uid": u, "size": s} for u, s in ((1, 3 * R.LIGHT_MIN), (2, big))]
+        rows = [{"folder": "Drafts", "uidv": 1, "uid": u, "size": s, "ts": 1} for u, s in ((1, 3 * R.LIGHT_MIN), (2, big))]
         self.b.prefetch(rows, whole=True)
         self.assertEqual([x[4] for x in self.b.pre], [True, False])   # too big for a whole fetch: light, as before
         self.b.pre.clear()

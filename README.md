@@ -121,6 +121,7 @@ Also available via `pipx install glintmail` ([PyPI](https://pypi.org/project/gli
 
 - **Read cleanly.** Full threads on one page, newest on top, quoted history folded away. Inline image zoom, one-click Save All attachments, calendar invite cards, and one-click Unsubscribe.
 - **Find anything.** Press `⌘K` / `Ctrl+K` for instant search across subjects, senders, bodies, and attachment names. Filter with `from:jane`, `in:sent`, `is:unread`, `has:attachment`, `since:2026-11-01`, or exclude with `-newsletter`. Full CJK support.
+- **Choose how much mail stays offline.** Settings › Account keeps the last week, months or years on this device, or everything. Older mail is still found by sender, subject and file name, and opens when you are online.
 - **Sort with labels.** Press `L` to put colour labels on any mail, drag mail onto a label, and find it with `label:Quotes`. Labels live in your local index, so they work on every server (Outlook, 163 and Exmail included) and the CLI sees them too: `glintmail label ID --add Quotes`.
 - **Write with confidence.** Rich formatting, automatic signatures, intact reply quotes and inline images, pre-send checks, 30-second undo send, and scheduled send.
 - **Stay fast.** Full folder management, drag-and-drop, bulk actions, light & dark modes, 8 interface languages, and keyboard shortcuts for every action (press `?`).

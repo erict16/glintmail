@@ -19,9 +19,10 @@
       <div class="grow pywebview-drag-region"></div>
       <label class="search" for="search">
         <span class="i" data-i="search"></span>
-        <input id="search" type="text" spellcheck="false" autocomplete="off" />
+        <input id="search" type="text" spellcheck="false" autocomplete="off" readonly />
         <button class="icon-btn tiny" id="search-clear" aria-label={$labels.close_clear} hidden></button>
       </label>
+      <button class="icon-btn" id="compose-btn" aria-label={$labels.compose}></button>
       <button class="icon-btn" id="search-btn" aria-label={$labels.search}></button>
       <button class="icon-btn" id="filter-btn" aria-label={$labels.filter}></button>
     </header>

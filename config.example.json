@@ -12,5 +12,6 @@
   "require_cc": [],
   "body_bytes": 30000,
   "body_chars": 20000,
+  "keep_offline": "all",
   "update_check": true
 }

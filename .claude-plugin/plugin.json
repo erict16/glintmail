@@ -1,7 +1,7 @@
 {
   "name": "glintmail",
   "description": "Agent-safe local-first email CLI and MCP server. Search, read, draft, check, and (only with explicit approval) send email across any IMAP mailbox.",
-  "version": "0.19.4",
+  "version": "0.19.5",
   "author": {
     "name": "Eric Tan",
     "url": "https://github.com/erict16/glintmail"

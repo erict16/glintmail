@@ -31,6 +31,7 @@ import Menu from './Menu.svelte';
 import Toast from './Toast.svelte';
 import Setup from './Setup.svelte';
 import Scopes from './Scopes.svelte';
+import SearchPanel from './SearchPanel.svelte';
 
 mount(Desktop, { target: document.body });
 flushSync();
@@ -62,6 +63,7 @@ export const timePicker = view(TimePicker, 'layer');
 export const remindersView = view(Reminders, 'layer');
 export const sheetView = view(Sheet, 'layer');
 export const menuView = view(Menu, 'layer');
+export const searchPanel = view(SearchPanel, 'layer');
 export const toastView = view(Toast, 'toasts');
 
 let wizard: ReturnType<typeof mount> | undefined;
