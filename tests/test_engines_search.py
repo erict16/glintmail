@@ -70,7 +70,8 @@ try {
   n.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })); out.imeDone = await until(items);
   key('Escape'); await wait(250);
   // a dialog is not swept away by the search key
-  mod(','); await until(() => $('.settings-nav')); mod('k'); out.dialog = [!!$('.settings-nav'), !$('.sp')];
+  mod(','); await until(() => $('.settings-nav')); mod('k'); await wait(50);
+  out.dialog = [!!$('#layer > :not(.out) .settings-nav'), !$('.sp')];     // one that is fading away does not count
   out.keep = [...$('.settings-body select').options].map((o) => o.value);
 } catch (e) { out.failed = String(e.stack || e); }
 out.errors = errors;

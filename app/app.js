@@ -4176,7 +4176,7 @@ function fmtSync() {
 }
 function linkSheet() {
   const ed = $(".compose .editor");
-  if (!ed) return;
+  if (!ed || $("#layer > :not(.out) .sheet")) return;      // Ctrl+K under an open dialog does not push it out
   const range = edRange && ed.contains(edRange.startContainer) ? edRange.cloneRange() : null;
   const text = range ? range.toString() : "";
   const url = el("input", { type: "text", placeholder: "https://", spellcheck: "false", autocomplete: "off" });
