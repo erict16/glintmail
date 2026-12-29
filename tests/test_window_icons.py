@@ -180,7 +180,7 @@ class WindowsTaskbarIcon(unittest.TestCase):
                 return False
         winreg = SimpleNamespace(HKEY_CURRENT_USER=0, REG_SZ=1, CreateKey=lambda *a: Key(),
                                  SetValueEx=lambda k, name, _r, _t, v: values.__setitem__(name, v))
-        with mock.patch.dict(os.environ, {"LOCALAPPDATA": tmp}), mock.patch.dict(sys.modules, {"winreg": winreg}):
+        with mock.patch.object(os, "environ", dict(os.environ, LOCALAPPDATA=tmp)), mock.patch.dict(sys.modules, {"winreg": winreg}):
             A.win_app_id()
         self.assertEqual(os.listdir(folder), [os.path.basename(values["IconUri"])])
         with open(values["IconUri"], "rb") as f, open(os.path.join(A.STATIC, A.APP_ICON[0]), "rb") as g:

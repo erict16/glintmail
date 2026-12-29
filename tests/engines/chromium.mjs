@@ -55,5 +55,10 @@ async function measure(page) {
   console.log(out);
   const shot = await cdp("Page.captureScreenshot", { format: "png" });
   if (shot.result?.data) writeFileSync(png, Buffer.from(shot.result.data, "base64"));
+  // Edge may relaunch itself from a short-lived launcher. Close the browser
+  // that owns this temporary profile, even if the initial child has exited.
+  const closed = new Promise(resolve => ws.addEventListener("close", resolve, { once: true }));
+  ws.send(JSON.stringify({ id: ++id, method: "Browser.close" }));
+  await Promise.race([closed, sleep(3000)]);
   quit(0);
 }

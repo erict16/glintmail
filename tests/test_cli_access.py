@@ -36,7 +36,7 @@ class CommandAccess(unittest.TestCase):
         glintmail.CFG.d["data_dir"] = tempfile.mkdtemp()
         self.home = glintmail.CFG.home
         self.addCleanup(self.done)
-        env = mock.patch.dict(os.environ, {"GLINTMAIL_NO_UPDATE_CHECK": "1"})     # main() looks for updates
+        env = mock.patch.object(os, "environ", dict(os.environ, GLINTMAIL_NO_UPDATE_CHECK="1"))     # main() looks for updates
         env.start()
         self.addCleanup(env.stop)
 

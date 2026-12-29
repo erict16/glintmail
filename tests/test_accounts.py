@@ -15,7 +15,9 @@ class MultiAccounts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             old_cfg = R.CFG
             try:
-                with mock.patch.dict(os.environ, {"HOME": td, "USERPROFILE": td}, clear=False):
+                # A copy also preserves unrelated empty Windows environment values
+                # that patch.dict would erase when restoring the process environment.
+                with mock.patch.object(os, "environ", dict(os.environ, HOME=td, USERPROFILE=td)):
                     os.environ.pop("GLINTMAIL_CONFIG", None)
                     os.environ.pop("GLINTMAIL_ACCOUNT", None)
                     self.assertEqual(os.path.realpath(os.path.expanduser("~")), os.path.realpath(td))
