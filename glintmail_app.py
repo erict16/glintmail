@@ -29,6 +29,7 @@ import mimetypes
 import os
 import re
 import secrets
+import select
 import shutil
 import signal
 import smtplib
@@ -85,7 +86,7 @@ def brew_cask():
 # and any step that fails leaves the app as it was.
 SETUP_ASSET = "glintmail-windows-x64-setup.exe"
 MAC_ASSET = "glintmail-mac.dmg"
-BUNDLE_ID = "io.github.erict16.ragdoll-mail"   # kept from Ragdoll Mail: its updater, Keychain access and notices go by it
+BUNDLE_ID = "io.github.erict16.glintmail"
 SETUP_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{ACF4B70E-6C44-4492-8827-7EE1429EEEEA}_is1"
 WINGET_UPGRADE = "winget upgrade erict16.Glintmail"
 INSTALL_FAIL_MSG = "Can't download the update. Check your connection and try again."
@@ -319,33 +320,7 @@ open "$app"
 """
 
 
-# Ragdoll Mail 0.15.0 updated itself to 0.16.0-0.16.2 from ragdoll-mail-mac.dmg, which put Glintmail in under the old
-# folder name "Ragdoll Mail.app". Once Glintmail has quit, that folder takes the new name.
-LEGACY_APP = "Ragdoll Mail.app"
-MAC_RENAME = r"""
-i=0
-while kill -0 "$1" 2>/dev/null; do
-  i=$((i+1)); [ "$i" -gt 600 ] && exit 0
-  sleep 0.1
-done
-[ -e "$3" ] || mv "$2" "$3"
-"""
 SWAPPING = False
-
-
-def mac_rename_legacy():
-    """Start the helper that gives Ragdoll Mail.app the name Glintmail.app once this copy has quit; not when an
-    update is about to swap the app (its own helper waits on the same quit)."""
-    app = None if SWAPPING else mac_app_place()
-    if not app or os.path.basename(app) != LEGACY_APP:
-        return None
-    new = os.path.join(os.path.dirname(app), APP_NAME + ".app")
-    if os.path.exists(new):
-        return None
-    subprocess.Popen(["/bin/sh", "-c", MAC_RENAME, "glintmail-rename", str(os.getpid()), app, new],
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True, close_fds=True)
-    return new
 
 
 def run_mac_swap(new, pid):
@@ -2118,6 +2093,54 @@ def demo_message(folder, ts, frm, to, cc, subject, body, atts, mid, irt, refs, i
 
 # ------------------------------------------------------------------ backend
 
+def imap_idle_wait(m, inbox, wake_event, stop_event, timeout=55.0):
+    """Wait for new-mail push on `inbox` using RFC 2177 IMAP IDLE.
+    Returns True if IDLE ran (whether woken by server push, wake_event, stop_event, or timeout),
+    or False if the server does not advertise IDLE (caller falls back to polling)."""
+    caps = tuple(getattr(m, "capabilities", ()) or ())
+    sock = getattr(m, "sock", None)
+    if "IDLE" not in caps or sock is None:
+        return False
+    box = '"%s"' % inbox.replace("\\", "\\\\").replace('"', '\\"')
+    typ, _ = m.select(box, readonly=True)
+    if typ != "OK":
+        return False
+    tag = m._new_tag()
+    if isinstance(tag, str):
+        tag = tag.encode("ascii")
+    m.send(tag + b" IDLE\r\n")
+    old_to = sock.gettimeout()
+    try:
+        sock.settimeout(5.0)
+        line = m.readline()
+        if not line.startswith(b"+"):
+            return False
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline and not wake_event.is_set() and not stop_event.is_set():
+            has_pending = hasattr(sock, "pending") and sock.pending() > 0
+            if not has_pending:
+                r, _, _ = select.select([sock], [], [], 0.5)
+                if not r:
+                    continue
+            sock.settimeout(2.0)
+            resp = m.readline()
+            if not resp:
+                raise imaplib.IMAP4.abort("EOF during IDLE")
+            up = resp.upper()
+            if b"EXISTS" in up or b"EXPUNGE" in up or b"RECENT" in up or b"BYE" in up:
+                break
+        m.send(b"DONE\r\n")
+        sock.settimeout(5.0)
+        for _ in range(32):
+            done_line = m.readline()
+            if not done_line or done_line.startswith(tag):
+                break
+        return True
+    finally:
+        with contextlib.suppress(Exception):
+            sock.settimeout(old_to)
+
+
 class Backend:
     def __init__(self, demo=False, demo_lang="en"):
         self.demo = demo
@@ -2188,6 +2211,7 @@ class Backend:
         self.pre_now = None         # the mail the head start is fetching right now
         self.fg = 0                 # mails being fetched because somebody opened them
         self.built = collections.OrderedDict()  # id -> the opened mail as the page gets it
+        self.reminded = set()
         self.sched_wake = threading.Event()
         self.flag_q = queue.Queue()             # flag changes for the server, in the order they were made
         self.flag_thread = None
@@ -2425,7 +2449,7 @@ class Backend:
     # ---- mail brought in ahead of time, so opening it does not wait for the server
 
     PRE_MAX = 3 * 1024 * 1024       # a bigger mail is fetched when it is opened
-    BUILT_BYTES = 16 * 1024 * 1024  # opened mail kept ready to show again (the newest one always stays)
+    BUILT_BYTES = 16 * 1024 * 1024  # memory budget for the cached HTML strings
 
     DRAFT_MAX = 25 * 1024 * 1024    # a draft up to this is brought in whole: opening it needs its files (#152)
 
@@ -2663,6 +2687,8 @@ class Backend:
             j = self.row_json(r)
             fresh.append({"n": self.news_n, "at": int(now), "id": j["id"], "from": j["from"], "subject": j["subject"]})
         self.news = (self.news + fresh)[-20:]
+        if not self.demo:
+            R.fire_new_mail_hook(fresh)
         self.bump()
         if not self.demo and self.prefs().get("notify", True):
             self.mail_sound()
@@ -2808,7 +2834,16 @@ class Backend:
         c = None
         wait = 0
         while not self.stopping.is_set():
-            self.wake.wait(wait or 60)
+            used_idle = False
+            if not wait and self.sync_m is not None and configured() and not self.demo:
+                try:
+                    inbox = R.CFG.folders.get("inbox") or "INBOX"
+                    used_idle = imap_idle_wait(self.sync_m, inbox, self.wake, self.stopping, timeout=55.0)
+                except (imaplib.IMAP4.error, imaplib.IMAP4.abort, ssl.SSLError, OSError):
+                    m, self.sync_m = self.sync_m, None
+                    R.quit_imap(m, quick=True)
+            if not used_idle:
+                self.wake.wait(wait or 60)
             self.wake.clear()
             wait = 0
             if self.stopping.is_set():
@@ -3246,7 +3281,86 @@ class Backend:
                 "name": R.CFG.name, "version": __version__, "platform": sys.platform,
                 "folders": self.folder_counts(), "theme": self.prefs().get("theme", "system"),
                 "prefs": self.prefs(), "news": self.news, "asks": self.asks, "whatsnew": self.whatsnew(),
-                "window": WINDOW.w is not None, "frameless": WINDOW.frameless, "labels": self.labels_now()}
+                "window": WINDOW.w is not None, "frameless": WINDOW.frameless, "labels": self.labels_now(),
+                "accounts": [] if self.demo else R.list_accounts()}
+
+    def api_templates(self, a):
+        if a.get("delete"):
+            tpls = R.templates_load()
+            tpls.pop(str(a["delete"]), None)
+            R.templates_save(tpls)
+            return {"templates": tpls}
+        if a.get("save"):
+            name = str(a["save"]).strip()
+            if not name:
+                raise ApiError("Template name is required.")
+            tpls = R.templates_load()
+            tpls[name] = {
+                "subject": str(a.get("subject") or ""),
+                "body": str(a.get("body") or ""),
+                "to": str(a.get("to") or ""),
+                "cc": str(a.get("cc") or ""),
+            }
+            R.templates_save(tpls)
+            return {"templates": tpls}
+        return {"templates": R.templates_load()}
+
+    def check_reminders(self):
+        # Keep due items until the reader opens or dismisses them, including after a restart.
+        with self.dblock:
+            due = R.snooze_pop_due(self.c, retain=True)
+            keys = {(x["id"], x["wake_at"]) for x in due}
+            fresh = [x for x in due if (x["id"], x["wake_at"]) not in self.reminded]
+            self.reminded = keys
+        if fresh:
+            self.bump()
+            if not self.demo and time.time() - self.focus_at > 12 and self.prefs().get("notify", True):
+                system_notice(APP_NAME, fresh[0]["subject"] or APP_NAME)
+        return due
+
+    def api_snoozed(self, a):
+        due = self.check_reminders()
+        with self.dblock:
+            return {"snoozed": R.snooze_list(self.c), "due": due}
+
+    def api_snooze(self, a):
+        with self.dblock:
+            if a.get("cancel"):
+                key = str(a["cancel"])
+                result = {"cancelled": key, "found": R.snooze_cancel(self.c, key)}
+            else:
+                wake_at = int_in(a, "at", 0) or R.parse_wake_time(str(a.get("when") or ""))
+                if wake_at <= time.time():
+                    fail("Choose a future time.")
+                mode = "followup" if a.get("followup") else "snooze"
+                result = R.snooze_add(self.c, str(a.get("id") or ""), wake_at, mode=mode)
+        self.bump()
+        return result
+
+    def api_accounts(self, a):
+        return {"accounts": [] if self.demo else R.list_accounts()}
+
+    def api_switch_account(self, a):
+        # A live backend owns its IMAP sessions, cache, pending sends and DB for its
+        # entire lifetime. The target mailbox's instance lock raises an existing window.
+        name = (a.get("name") or "").strip()
+        if self.demo or not name:
+            fail("Select an account.")
+        target = next((x for x in R.list_accounts() if x["name"] == name), None)
+        if not target or not os.path.isfile(target["config"]):
+            fail("Account not found.")
+        if target["active"]:
+            return {"opened": name}
+        env = os.environ.copy()
+        env.pop("GLINTMAIL_CONFIG", None)
+        env.pop("GLINTMAIL_APP_TOKEN", None)
+        env["GLINTMAIL_ACCOUNT"] = name
+        env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+        cmd = [sys.executable]
+        if not R.FROZEN:
+            cmd.append(os.path.abspath(__file__))
+        subprocess.Popen(cmd, env=env)
+        return {"opened": name}
 
     def labels_now(self):
         try:
@@ -3310,7 +3424,19 @@ class Backend:
             self.focus_at = time.time()
         if a.get("web_notice"):
             self.web_notice_at = time.time()
-        return {"rev": self.rev, "syncing": self.sync["running"], "error": self.sync["error"],
+        # A sync heartbeat changes SQLite data_version even with no new mail.
+        # Only skip a reload when the client still owns this exact inbox page.
+        rev = self.rev
+        extra = {"reminders": self.check_reminders()}
+        stamp = a.get("inbox_stamp")
+        if stamp and a.get("rev") != rev:
+            folder = R.CFG.folders.get("inbox", "inbox")
+            rows = self.q("select %s from msgs where folder=? and uid not in "
+                          "(select uid from snoozed where folder=? and mode='snooze' and wake_at>?) "
+                          "order by ts desc, uid desc limit 100" % self.LIST, (folder, folder, int(time.time())))
+            if stamp == self.inbox_stamp(rows):
+                extra["same_inbox"] = stamp
+        return {"rev": rev, **extra, "syncing": self.sync["running"], "error": self.sync["error"],
                 "last": self.sync["last"], "folders": self.folder_counts(), "update": self.update,
                 "update_note": self.update_note(), "news": self.news, "asks": self.asks, "bodies": self.bodies,
                 "labels": self.labels_now(), **self.status_fields()}
@@ -3443,6 +3569,17 @@ class Backend:
     LIST = ("id, folder, uidv, uid, msgid, ts, frm, to_, cc, subject, atts, substr(body, 1, 3000) body, "
             "seen, flagged, answered, forwarded, size")
 
+    def inbox_stamp(self, rows, labels=None):
+        # Include the exact projection used for snippets, flags, recipients and
+        # label assignments. Never infer unchanged mail from totals alone.
+        if labels is None:
+            with self.dblock:
+                labels = R.labels_of(self.c, rows)
+        digest = hashlib.blake2b(digest_size=16)
+        for row in rows:
+            digest.update(repr((tuple(row), labels.get(R.label_key(row), []))).encode())
+        return digest.hexdigest()
+
     def api_list(self, a):
         key = a.get("folder") or "inbox"
         if key == "scheduled":
@@ -3450,6 +3587,10 @@ class Backend:
         limit = max(1, min(int_in(a, "limit", 100), 500))
         offset = max(0, min(int_in(a, "offset", 0), 10 ** 7))
         more, params = self.list_filter(a, key)
+        unfiltered = not more
+        if key == "inbox":
+            more += " and uid not in (select uid from snoozed where folder=? and mode='snooze' and wake_at>?)"
+            params = [*params, R.CFG.folder(key), int(time.time())]
         if key == "flagged":
             fs = self.flag_folders()
             rows = self.q("select %s from msgs where flagged=1 and folder in (%s)%s order by ts desc, uid desc limit ? offset ?"
@@ -3469,7 +3610,14 @@ class Backend:
                 self.prefetch(rows[:50], whole=True)
             else:
                 self.prefetch(rows[:20])
-        out = self.rows_json(rows)
+        extra = {}
+        if key == "inbox" and unfiltered and not offset and limit == 100 and a.get("watch_inbox"):
+            with self.dblock:
+                labels = R.labels_of(self.c, rows)
+            extra["inbox_stamp"] = self.inbox_stamp(rows, labels)
+            out = self.rows_json(rows, labels)
+        else:
+            out = self.rows_json(rows)
         if key == "drafts":
             sched = {x["id"]: x for x in self.sched_list()}
             for r in out:
@@ -3478,7 +3626,7 @@ class Backend:
                     r["sched_error"] = sched[r["id"]].get("error")
         # a folder the sync has never opened is not known to be empty: the page waits on it while a sync runs (#187)
         fetched = self.demo or bool(self.q("select 1 from state where folder=?", (folder,)))
-        return {"rows": out, "more": len(rows) == limit, "fetched": fetched}
+        return {"rows": out, "more": len(rows) == limit, "fetched": fetched, **extra}
 
     @staticmethod
     def list_filter(a, key):
@@ -3586,10 +3734,11 @@ class Backend:
             rows = R.search_files(self.c, words, ns, limit=limit + 1, offset=offset)
         return {"rows": [R.file_out(r) for r in rows[:limit]], "more": len(rows) > limit}
 
-    def rows_json(self, rows):
+    def rows_json(self, rows, have=None):
         """row_json of each, with its labels (one look in the index for all of them)."""
-        with self.dblock:
-            have = R.labels_of(self.c, rows)
+        if have is None:
+            with self.dblock:
+                have = R.labels_of(self.c, rows)
         out = []
         for r in rows:
             j = self.row_json(r)
@@ -3662,13 +3811,8 @@ class Backend:
                     self.built.move_to_end(cache_key)
             if out is None:
                 out = self.build_message(i)
-                if not self.demo and len(out["html"]) < 1500000:
-                    with self.dblock:
-                        self.built[cache_key] = out
-                        # the last 40 opened, and no more than BUILT_BYTES of mail text in all
-                        while len(self.built) > 1 and (len(self.built) > 40 or sum(
-                                len(x["html"]) for x in self.built.values()) > self.BUILT_BYTES):
-                            self.built.popitem(last=False)
+                if not self.demo:
+                    self.cache_message(cache_key, out)
         except BaseException:
             if back:
                 back()                  # a mail that did not open was not read
@@ -3678,6 +3822,20 @@ class Backend:
         if out.get("invite"):
             self.invite_state(out)
         return out
+
+    def cache_message(self, key, message):
+        # Embedded images share the HTML string's character width. Count its
+        # allocation, not code points: one emoji can quadruple the cost.
+        html = message["html"]
+        if len(html) >= 1_500_000 or sys.getsizeof(html) > self.BUILT_BYTES:
+            return
+        with self.dblock:
+            self.built[key] = message
+            self.built.move_to_end(key)
+            used = sum(sys.getsizeof(item["html"]) for item in self.built.values())
+            while len(self.built) > 40 or used > self.BUILT_BYTES:
+                _, oldest = self.built.popitem(last=False)
+                used -= sys.getsizeof(oldest["html"])
 
     def build_message(self, i):
         raw, light = self.view(i)
@@ -5467,6 +5625,7 @@ class Backend:
                 break
             try:
                 self.send_due()
+                self.check_reminders()
             except (Exception, SystemExit):     # noqa: BLE001 - the loop must outlive any one mail
                 traceback.print_exc(file=sys.stderr)
 
@@ -5735,6 +5894,8 @@ class Backend:
             return
         with self.dblock:
             c = self.c
+            c.execute("delete from snoozed")
+            self.reminded.clear()
             c.execute("delete from msgs")
             c.execute("delete from fts")
             c.execute("delete from state")
@@ -6272,10 +6433,8 @@ def system_notice(title, body):
         pass
 
 
-# the id Windows shows notices, the taskbar button and the shortcuts under. Its own since 0.16.2: Windows keeps
-# the name it first saw for an id and never reads it again, so Ragdoll Mail's id kept saying "Ragdoll Mail" (#185)
+# the id Windows shows notices, the taskbar button and the shortcuts under
 WIN_APP_ID = "io.github.erict16.glintmail"
-OLD_WIN_APP_ID = "io.github.erict16.ragdoll-mail"     # Ragdoll Mail's (the Mac bundle id): shortcuts and notice choices move off it
 NOTICE_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings"
 NOTICE_CHOICES = ("Enabled", "ShowInActionCenter", "ShowBanner", "SoundFile", "Rank", "AllowContentAboveLock")
 _WIN_TOASTS = []        # the last notices shown: kept, so a click on one still reaches bring_front
@@ -6319,7 +6478,7 @@ def win_app_id():
             winreg.SetValueEx(k, "IconUri", 0, winreg.REG_SZ, icon)
 
 
-def win_keep_notice_choice(new=WIN_APP_ID, old=OLD_WIN_APP_ID):
+def win_keep_notice_choice(new=WIN_APP_ID, old=""):
     """What the person chose for the old id's notices in Settings > System > Notifications (off, no sound, ...)
     holds for the new id too (#185). Once Windows has an entry of its own for the new id, that one stands."""
     import winreg
@@ -6822,7 +6981,6 @@ def win_do(what):
 APP_ICONS = {
     "default": ("logo.png", "logo-mac.png", "logo.ico"),
     "classic": ("logo-classic.png", "logo-classic-mac.png", "logo-classic.ico"),
-    "ragdoll": ("logo-ragdoll.png", "logo-ragdoll-mac.png", "logo-ragdoll.ico"),
 }
 APP_ICON = APP_ICONS["default"]
 
@@ -6992,7 +7150,7 @@ def win_app_exe():
     return gui if os.path.isfile(gui) else sys.executable
 
 
-def win_shortcut_app_ids(new=WIN_APP_ID, old=OLD_WIN_APP_ID, exe=None, folders=None):
+def win_shortcut_app_ids(new=WIN_APP_ID, old="", exe=None, folders=None):
     """The shortcuts that open this app (exe) and still carry the old id take the new one (#185), so an icon pinned
     to the taskbar before the id changed and the running window stay one button. Setup makes its own shortcuts
     with the new id; one pinned to the taskbar it does not know. Only the id changes, and only from `old`.
@@ -7057,7 +7215,7 @@ def win_pkey_app_id():
 
 def win_setup_entry(exe=None, version=None):
     """Settings > Apps shows this copy as it is: Glintmail, this version, this icon (#186). Setup writes that entry,
-    but a copy put in place another way, or a setup that stopped short, left Ragdoll Mail's name, an old version
+    but a copy put in place another way, or a setup that stopped short, left an old name, an old version
     and an icon file that is gone. Only the values that differ change. Gives back their names."""
     import winreg
     exe = exe or win_app_exe()
@@ -7393,8 +7551,6 @@ def run_window(url, home):
     # its own icon (shown, set_app_icon).
     webview.start(private_mode=False, storage_path=os.path.join(home, "webview"),
                   icon=None if sys.platform == "win32" else app_icon_file())
-    with contextlib.suppress(Exception):
-        mac_rename_legacy()
 
 
 def main(argv=None):
@@ -7419,6 +7575,11 @@ def main(argv=None):
             ask_show()
             print("Glintmail is already open; it was brought to the front.", file=sys.stderr)
             return 0
+        # Pin this process even if the CLI changes its default while the app is running.
+        path = R.CFG.source_path
+        os.environ["GLINTMAIL_CONFIG"] = path
+        os.environ["GLINTMAIL_ACCOUNT"] = next(
+            (x["name"] for x in R.list_accounts() if os.path.abspath(x["config"]) == path), "default")
     try:
         backend = Backend(demo=a.demo, demo_lang=demo_lang(a.demo_lang) if a.demo else "en")
     except R.IndexTooNew as e:

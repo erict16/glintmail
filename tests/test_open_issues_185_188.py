@@ -50,26 +50,25 @@ def fake_winreg(keys):
 
 
 class WindowsAppId(unittest.TestCase):
-    """#185: Windows notices go under Glintmail's own id; the old id's choices and shortcuts move to it."""
+    """#185: Windows notices go under Glintmail's own id."""
 
     def test_own_id_everywhere(self):
         self.assertEqual(A.WIN_APP_ID, "io.github.erict16.glintmail")
-        self.assertEqual(A.OLD_WIN_APP_ID, "io.github.erict16.ragdoll-mail")
         self.assertIn('#define AppUserModelID "%s"' % A.WIN_APP_ID, read("packaging", "windows", "glintmail.iss"))
-        self.assertEqual(A.BUNDLE_ID, "io.github.erict16.ragdoll-mail")     # the Mac app keeps its bundle id
+        self.assertEqual(A.BUNDLE_ID, "io.github.erict16.glintmail")
 
     def test_notices_turned_off_stay_off(self):
-        old, new = A.NOTICE_KEY + "\\" + A.OLD_WIN_APP_ID, A.NOTICE_KEY + "\\" + A.WIN_APP_ID
+        old, new = A.NOTICE_KEY + "\\io.github.erict16.old-app", A.NOTICE_KEY + "\\" + A.WIN_APP_ID
         keys = {old: {"Enabled": (0, 4), "ShowInActionCenter": (0, 4), "LastNotificationAddedTime": (1, 11)}}
         with mock.patch.dict(sys.modules, {"winreg": fake_winreg(keys)}):
-            self.assertEqual(A.win_keep_notice_choice(), ["Enabled", "ShowInActionCenter"])
+            self.assertEqual(A.win_keep_notice_choice(old="io.github.erict16.old-app"), ["Enabled", "ShowInActionCenter"])
         self.assertEqual(keys[new], {"Enabled": (0, 4), "ShowInActionCenter": (0, 4)})
 
     def test_the_new_ids_own_choice_stands(self):
-        old, new = A.NOTICE_KEY + "\\" + A.OLD_WIN_APP_ID, A.NOTICE_KEY + "\\" + A.WIN_APP_ID
+        old, new = A.NOTICE_KEY + "\\io.github.erict16.old-app", A.NOTICE_KEY + "\\" + A.WIN_APP_ID
         keys = {old: {"Enabled": (0, 4)}, new: {"Enabled": (1, 4)}}
         with mock.patch.dict(sys.modules, {"winreg": fake_winreg(keys)}):
-            self.assertEqual(A.win_keep_notice_choice(), [])
+            self.assertEqual(A.win_keep_notice_choice(old="io.github.erict16.old-app"), [])
         self.assertEqual(keys[new], {"Enabled": (1, 4)})
 
     def test_nothing_to_carry(self):
@@ -97,22 +96,22 @@ class WindowsAppId(unittest.TestCase):
                           % (os.path.join(tmp, n), t) for n, t in (("Glintmail.lnk", exe), ("Other.lnk", notepad)))
         subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], check=True, timeout=60,
                        creationflags=0x08000000)
-        # a shortcut without an id is not ours to name
-        self.assertEqual(A.win_shortcut_app_ids(exe=exe, folders=[tmp]), [])
-        self.assertEqual(A.win_shortcut_app_ids(new=A.OLD_WIN_APP_ID, old="", exe=exe, folders=[tmp]),
+        old_id = "io.github.erict16.old-app"
+        self.assertEqual(A.win_shortcut_app_ids(old=old_id, exe=exe, folders=[tmp]), [])
+        self.assertEqual(A.win_shortcut_app_ids(new=old_id, old="", exe=exe, folders=[tmp]),
                          [os.path.join(tmp, "Glintmail.lnk")])
-        self.assertEqual(A.win_shortcut_app_ids(exe=exe, folders=[tmp]), [os.path.join(tmp, "Glintmail.lnk")])
-        self.assertEqual(A.win_shortcut_app_ids(exe=exe, folders=[tmp]), [])
+        self.assertEqual(A.win_shortcut_app_ids(old=old_id, exe=exe, folders=[tmp]), [os.path.join(tmp, "Glintmail.lnk")])
+        self.assertEqual(A.win_shortcut_app_ids(old=old_id, exe=exe, folders=[tmp]), [])
 
 
 class SetupEntry(unittest.TestCase):
     """#186: Settings > Apps names the installed copy as it is."""
 
     def test_an_old_entry_is_put_right(self):
-        keys = {A.SETUP_KEY: {"DisplayName": ("Ragdoll Mail", 1), "DisplayVersion": ("0.13.1", 1),
-                              "DisplayIcon": (r"C:\P\Ragdoll Mail\Ragdoll Mail.exe", 1), "Publisher": ("Glintmail", 1),
-                              "MajorVersion": (0, 4), "MinorVersion": (13, 4), "InstallLocation": (r"C:\P\Ragdoll Mail\\", 1)}}
-        exe = r"C:\P\Ragdoll Mail\Glintmail.exe"
+        keys = {A.SETUP_KEY: {"DisplayName": ("Old Mail", 1), "DisplayVersion": ("0.13.1", 1),
+                              "DisplayIcon": (r"C:\P\Old Mail\Old Mail.exe", 1), "Publisher": ("Glintmail", 1),
+                              "MajorVersion": (0, 4), "MinorVersion": (13, 4), "InstallLocation": (r"C:\P\Old Mail\\", 1)}}
+        exe = r"C:\P\Old Mail\Glintmail.exe"
         with mock.patch.dict(sys.modules, {"winreg": fake_winreg(keys)}):
             self.assertEqual(A.win_setup_entry(exe=exe, version="0.16.2"),
                              ["DisplayName", "DisplayVersion", "DisplayIcon", "MinorVersion"])
@@ -122,7 +121,7 @@ class SetupEntry(unittest.TestCase):
         self.assertEqual(k["DisplayVersion"], ("0.16.2", 1))
         self.assertEqual(k["DisplayIcon"], (exe, 1))
         self.assertEqual(k["MinorVersion"], (16, 4))
-        self.assertEqual(k["InstallLocation"], (r"C:\P\Ragdoll Mail\\", 1))     # where Setup put it stays
+        self.assertEqual(k["InstallLocation"], (r"C:\P\Old Mail\\", 1))     # where Setup put it stays
 
     def test_no_entry_no_change(self):
         with mock.patch.dict(sys.modules, {"winreg": fake_winreg({})}):
@@ -202,8 +201,8 @@ class EmptyPane(unittest.TestCase):
     """#188: the empty reading pane shows the Lucide mail icon on the line of the list's empty icon."""
 
     def test_the_welcome(self):
-        """#218: empty reading pane drops 'No mail selected' and renders a calm monochrome paper-plane & dashed
-        flight-trail inline SVG backdrop, keeping the unread pill when there is unread mail."""
+        """#218: empty reading pane drops 'No mail selected' and renders a calm monochrome emblem + keyboard hints,
+        while the unread toggle sits in the list header beside search."""
         js = read("app", "app.js")
         self.assertNotIn("EMPTY_MARK", js)
         self.assertNotIn("EMPTY_PLANE", js)
@@ -211,21 +210,18 @@ class EmptyPane(unittest.TestCase):
         w = js[js.index("function welcome()"):]
         w = w[:w.index("\n}\n")]
         self.assertNotIn("we-words", w)
-        self.assertIn('class: "we-backdrop"', w)
-        self.assertIn('aria-hidden="true"', w)
-        self.assertIn('class="we-trail"', w)
-        self.assertIn('class="we-plane"', w)
-        self.assertIn("const r = S.rows.find((x) => x.unread); if (r) selectRow(r.id);", w)
-        self.assertIn("unread.hidden = !n;", w)
-        self.assertIn("if (!init && !box.isConnected) { if (welcomePaint === paint) welcomePaint = null; return; }", w)
+        view = read("frontend", "src", "Welcome.svelte")
+        self.assertIn('class="we-art"', view)
+        self.assertIn('aria-hidden="true"', view)
+        self.assertIn("view.dispose()", w)
         self.assertNotIn("setInterval", w)
         for k in ("logoSrc", "pointermove", "aura", "we-when", "HM"):
             self.assertNotIn(k, w)
+        mailbox = read("frontend", "src", "Mailbox.svelte")
+        self.assertLess(mailbox.index('id="head-title"'), mailbox.index('id="unread-btn"'))
         css = read("app", "style.css")
-        self.assertIn(".we-backdrop", css)
-        self.assertIn("stroke-dasharray: 2 9", css)
-        self.assertIn("vector-effect: non-scaling-stroke", css)
-        self.assertIn("pointer-events: none", css)
+        self.assertIn(".we-art", css)
+        self.assertIn(".list-tabs", css)
         for k in ("we-aura", "we-float", "we-drift", "we-when", "radial-gradient(circle, color-mix(in srgb, var(--accent)"):
             self.assertNotIn(k, css)
         self.assertNotIn("empty-mark", css)

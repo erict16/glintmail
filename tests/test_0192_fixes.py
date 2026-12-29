@@ -94,8 +94,8 @@ class EmptyPaneBackdrop218(unittest.TestCase):
         css = read("app", "style.css")
         self.assertNotIn("we-words", js)
         self.assertNotIn(".we-words", css)
-        self.assertIn(".we-backdrop", css)
-        self.assertIn(':root[data-theme="dark"] .we-backdrop', css)
+        self.assertIn(".we-art", css)
+        self.assertIn(".list-tabs", css)
         # app.js parses cleanly as an ES module
         try:
             subprocess.run(["node", "--check", os.path.join(ROOT, "app", "app.js")], capture_output=True, check=True)

@@ -117,14 +117,6 @@ glintmail sync
 
 Also available via `pipx install glintmail` ([PyPI](https://pypi.org/project/glintmail/)) or `brew install erict16/tap/glintmail`.
 
-### Coming from Ragdoll Mail?
-
-Glintmail is Ragdoll Mail with a new name. Nothing to move:
-
-- **The app updates itself** from Ragdoll Mail 0.15.0 like any other update. On a Mac, the app in Applications takes the name Glintmail the first time you quit it.
-- **Your settings, mail index and saved password stay** where they are (`~/.config/ragdoll-mail`, `~/.local/share/ragdoll-mail`, the `ragdoll-mail` keychain entry), and `RAGDOLL_*` variables still work.
-- **The command is now `glintmail`.** An older `ragdoll` command keeps working beside it on the same data. The PyPI package is now [`glintmail`](https://pypi.org/project/glintmail/) (was `ragdoll-mail`); with Homebrew, `brew upgrade` moves you over.
-
 ## Everyday mail, done right
 
 - **Read cleanly.** Full threads on one page, newest on top, quoted history folded away. Inline image zoom, one-click Save All attachments, calendar invite cards, and one-click Unsubscribe.

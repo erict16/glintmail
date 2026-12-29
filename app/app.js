@@ -1,4 +1,8 @@
 // glintmail desktop app. Talks to glintmail_app.py over /api/<name> (JSON, X-Token header).
+import {
+  account, tabs, controlLabels, timePicker, remindersView, composeView, menuView, mountWelcome, scopeView, selectionView,
+  settingsView, setupView, sheetView, shortcuts, threadView, toastView,
+} from "./components.js";
 import { ICONS } from "./icons.js";
 import { REMIX } from "./icons-remix.js";
 import { FILE_ICONS, FILE_EXT } from "./fileicons.js";
@@ -38,6 +42,7 @@ function setLocale(prefs = {}) {
   const pick = prefs.lang && prefs.lang !== "system" && LANGS[prefs.lang] ? prefs.lang : systemLang();
   LANG = pick;
   STR = { ...LANGS.en, ...LANGS[pick] };
+  controlLabels.set(STR);
   // the system's own regional format when it speaks this language (en-GB, es-MX); else the language itself
   const sys = navigator.language || "";
   LOCALE = sys.toLowerCase().startsWith(pick.split("-")[0].toLowerCase()) && !pick.startsWith("zh") ? sys : pick;
@@ -413,9 +418,8 @@ function toast(text, opts = {}) {
   if (twin) { PILLS.get(twin).again(); return PILLS.get(twin); }
   const old =opts.id ? $$(`.toast[data-id="${opts.id}"]`, box).filter((n) => !n.classList.contains("out")) : [];
   const first = opts.error ? lead("triangle-alert") : opts.bar ? ring(opts.bar) : opts.icon ? lead(opts.icon) : null;
-  const node = el("div", { "data-id": opts.id, "data-say": say, class: "toast" + (opts.error ? " err" : "") + (first ? " has-lead" : ""), role: opts.error ? "alert" : "status" },
-    first,
-    el("span", { class: "toast-text" }, el("span", { class: "toast-main" }, text), opts.sub ? el("span", { class: "toast-sub", dir: "auto" }, opts.sub) : null));
+  const node = toastView({ id: opts.id, say, text, sub: opts.sub, error: !!opts.error, hasLead: !!first });
+  if (first) node.prepend(first);
   let shut = false, c = null;
   const close = () => {
     if (shut) return;
@@ -514,13 +518,7 @@ function menuKey(e) {
 }
 function menu(anchor, items, { above = false } = {}) {
   closeLayer();
-  const m = el("div", { class: "menu" + (above ? " above" : ""), role: "menu" });
-  for (const it of items) {
-    if (it === "-") m.append(el("hr"));
-    else if (it.note) m.append(el("div", { class: "menu-note" }, it.note));
-    else m.append(el("button", { role: "menuitem", "data-c": it.color || null, "data-k": it.key && it.key.length === 1 ? it.key : null, onclick: () => { closeLayer(); it.run(); }, html: icon(it.icon) + `<span class="label">${esc(it.label)}</span>` +
-      (it.on ? icon("check", "small on-mark") : it.key ? `<span class="grow"></span><kbd>${esc(it.key)}</kbd>` : it.hint ? `<span class="grow"></span><span class="hint">${esc(it.hint)}</span>` : "") }));
-  }
+  const m = menuView({ items, above, close: closeLayer, icon });
   const catcher = el("div", { style: "position:fixed;inset:0", onmousedown: closeLayer });
   $("#layer").append(catcher, m);
   const r = anchor.getBoundingClientRect();
@@ -532,8 +530,10 @@ function menu(anchor, items, { above = false } = {}) {
 const atPoint = (e) => ({ getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY - 6 }) });
 function sheet(node, { wide = false, onclose } = {}) {
   closeLayer();
-  const box = el("div", { class: "sheet" + (wide ? " wide" : ""), role: "dialog" }, node);
-  const scrim = el("div", { class: "scrim", onmousedown: (e) => { if (e.target === scrim) { closeLayer(); onclose?.(); } } }, box);
+  const scrim = sheetView({ wide });
+  const box = $(".sheet", scrim);
+  box.append(node);
+  scrim.addEventListener("mousedown", (e) => { if (e.target === scrim) { closeLayer(); onclose?.(); } });
   $("#layer").append(scrim);
   return box;
 }
@@ -561,7 +561,7 @@ function renderNav() {
   const unread = folders.find((f) => f.key === "inbox")?.unread;
   $("#here-btn").className = "here-btn" + (unread && S.folder !== "inbox" ? " dot" : "");
   $("#here-btn").innerHTML = icon(here?.other ? "folder-open" : FOLDER_ICON[S.folder] || "folder-open") + `<span class="label" dir="auto">${esc(folderName(S.folder))}</span>`;
-  $("#head-title").textContent = folderName(S.folder);
+  syncFilterUI();
   emptyBtn(here);
   let seenOther = false;
   for (const [i, f] of folders.entries()) {
@@ -595,15 +595,10 @@ function renderNav() {
   navLabels(nav);
   applyFold();
   const who_ = S.boot.demo ? t("demo") : S.boot.user;
-  const winAcct = $("#win-account");
-  if (winAcct) {
-    const label = S.boot.demo ? t("demo") : (S.boot.name || (S.boot.user || "").split("@")[0] || S.boot.user || "");
-    const av = (Array.from(label)[0] || "?").toUpperCase();
-    winAcct.replaceChildren(el("span", { class: "acct-av" }, av), el("span", { class: "acct-name" }, label), el("span", { html: icon("chevron-down") }).firstChild);
-    winAcct.dataset.tip = who_; winAcct.setAttribute("aria-label", who_);
-  }
-  const macAcct = $("#mac-account");
-  if (macAcct) { macAcct.innerHTML = icon("circle-user-round"); macAcct.dataset.tip = who_; macAcct.setAttribute("aria-label", who_); }
+  const label = S.boot.demo ? t("demo") : (S.boot.name || (S.boot.user || "").split("@")[0]);
+  account.update((old) => ({ ...old,
+    address: who_, label, glyph: icon(WIN ? "chevron-down" : "circle-user-round"),
+  }));
   const footSet = $("#foot-settings"), footKey = $("#foot-shortcuts");
   if (footSet) footSet.innerHTML = icon("settings") + `<span class="label">${esc(t("settings"))}</span>`;
   if (footKey) footKey.innerHTML = icon("keyboard") + `<span class="label">${esc(t("shortcuts"))}</span>`;
@@ -618,7 +613,7 @@ function drawUpdate() {
     : u.step === "ready" ? ["refresh-cw", t("upd_restart")]
     : u.step === "restarting" ? ["loader-circle", t("upd_restarting")]
     : ["download", t("update_to", "v" + u.version)];
-  const html = icon(ic, ic === "loader-circle" ? "spin" : "") + `<span>${esc(text)}</span>`;
+  const html = icon(ic, ic === "loader-circle" ? "spin" : "") + `<span id="update-label">${esc(text)}</span>`;
   if (up.innerHTML !== html) up.innerHTML = html;
   drawUpdSheet();
 }
@@ -1170,12 +1165,33 @@ const syncNow = () => api("sync").then(() => toast(t("syncing"), { id: "sync" })
 // the account menu at the top of the sidebar (a pill on Windows, an icon beside Compose on the Mac);
 // Settings and Shortcuts are in the sidebar's footer
 function accountMenu(anchor) {
-  const at = anchor instanceof Element ? anchor : $("#win-account") || $("#mac-account");
-  menu(at, [
-    { note: S.boot.demo ? t("demo") : S.boot.user },
+  const at = anchor instanceof Element ? anchor : $("#account");
+  const accts = (S.boot.accounts || []).filter((x) => x.user || x.active);
+  const items = [];
+  if (accts.length > 1) {
+    for (const ac of accts) {
+      items.push({
+        icon: "circle-user-round",
+        label: ac.user || ac.name, hint: ac.active ? "" : t("account_window"),
+        on: !!ac.active,
+        run: async () => {
+          if (!ac.active) {
+            try { await api("switch_account", { name: ac.name }); }
+            catch (e) { fail(e); }
+          }
+        },
+      });
+    }
+    items.push("-");
+  } else {
+    items.push({ note: S.boot.demo ? t("demo") : S.boot.user });
+  }
+  items.push(
+    { icon: "calendar-clock", label: t("reminders"), run: showReminders },
     { icon: "refresh-cw", label: t("sync_now"), key: MOD + "R", run: syncNow },
     { icon: "folder-plus", label: t("new_folder"), run: () => newFolder() },
-  ]);
+  );
+  menu(at, items);
 }
 
 // ---- C1 pure: start (no page, no app state: tests/test_group_c1.py runs this part in node)
@@ -1558,12 +1574,23 @@ const filterArgs = () => {
     to_me: (f.to_me && !out) || undefined, mentions: (f.mentions && !out) || undefined, invite: f.invite || undefined };
 };
 const filterOn = () => Object.values(filterArgs()).some(Boolean);
+function folderUnreadCount() {
+  const f = S.boot?.folders?.find((x) => x.key === S.folder);
+  if (f && typeof f.unread === "number") return f.unread;
+  return S.rows.filter((x) => x.unread).length;
+}
+const extraFilterOn = () => Object.entries(filterArgs()).some(([k, v]) => k !== "unread" && v);
 function syncFilterUI() {
   const b = $("#filter-btn");
   b.disabled = !!S.query || S.folder === "scheduled";
-  b.classList.toggle("on", filterOn());
+  b.classList.toggle("on", extraFilterOn());
   b.dataset.tip = t("filter");
   b.setAttribute("aria-label", t("filter"));
+  tabs.set({
+    title: folderName(S.folder), label: t("f_unread"), count: folderUnreadCount(),
+    hidden: !!S.query || ["scheduled", "drafts", "sent"].includes(S.folder),
+    unread: !!S.filter.unread, select: (unread) => setFilter({ unread }),
+  });
 }
 function setFilter(patch) {
   S.filter = patch ? { ...S.filter, ...patch } : {};
@@ -1591,15 +1618,23 @@ let listSeq = 0;
 // one page of the list on screen: a folder (with its filter) or a search; the server gives at most 500 at once
 const PAGE = 100, MAX_PAGE = 500;
 const NO_ROWS = { rows: [], more: false };
+// The token belongs to one unmodified first page. It cannot follow a new
+// folder, a local edit, a filtered view, or an overlapping append.
+let inboxStamp = null;
+function watchedInbox() {
+  return S.folder === "inbox" && !S.query && !S.person && !filterOn() && !hidden.size &&
+    !S.loading && !S.loadingMore && !refreshing() && !S.unfetched && S.rows.length <= PAGE ? inboxStamp : null;
+}
 const fetchRows = (offset, limit) => (S.person
   ? (S.personFiles ? Promise.resolve(NO_ROWS) : api("search", { q: "", who: S.person.addr, limit, offset }))
   : S.query && (S.scope === "people" || S.scope === "files") ? Promise.resolve(NO_ROWS)
   : S.query
   ? api("search", { q: S.query, limit, offset })
-  : api("list", { folder: S.folder, limit, offset, ...filterArgs() }));
+  : api("list", { folder: S.folder, limit, offset, watch_inbox: S.folder === "inbox", ...filterArgs() }));
 let moreJob = null;
 async function loadList({ quiet = false } = {}) {
   const seq = ++listSeq;
+  inboxStamp = null;
   syncFilterUI();
   if (!quiet) { S.loading = true; moreLater = false; }
   refreshAt = quiet ? seq : 0;
@@ -1613,11 +1648,12 @@ async function loadList({ quiet = false } = {}) {
     const keep = quiet && !S.filter.unread ? [S.sel && S.rows.some((x) => x.id === S.sel) ? S.sel : null, S.rows.at(-1)?.id].filter(Boolean) : [];
     // people and files come at the same time as the mail, and show with it: nothing jumps in later
     const findsJob = S.query || S.person ? loadFinds().then((v) => ({ v }), (e) => ({ e })) : Promise.resolve({ v: null });
-    let rows = [], more = true, offset = 0, unfetched = false;
+    let rows = [], more = true, offset = 0, unfetched = false, stamp = null;
     const have = new Set();
     while (more && (rows.length < want || (keep.some((id) => !have.has(id)) && rows.length < want + MAX_PAGE))) {
       const r = await fetchRows(offset, Math.min(MAX_PAGE, Math.max(PAGE, want - rows.length)));
       if (seq !== listSeq) return;
+      stamp = !offset && !hidden.size ? r.inbox_stamp : null;
       if (!offset) unfetched = r.fetched === false;
       offset += r.rows.length;
       for (const x of r.rows) if (!have.has(x.id)) { have.add(x.id); rows.push(x); }
@@ -1637,6 +1673,7 @@ async function loadList({ quiet = false } = {}) {
         rows.splice(at < 0 ? rows.length : at, 0, cur);
       }
     }
+    inboxStamp = hidden.size ? null : stamp;
     if (quiet && JSON.stringify(rows) === JSON.stringify(S.rows) && more === S.more && unfetched === S.unfetched && JSON.stringify(found.v) === JSON.stringify(S.finds)) return;
     S.rows = rows; S.more = more; S.finds = found.v; S.unfetched = unfetched;
     renderRows();                       // a refresh keeps the row under the eye in place (renderRows)
@@ -1664,6 +1701,7 @@ async function loadMore() {
       if (seq !== listSeq) return;
       const have = new Set(S.rows.map((x) => x.id));
       const add = r.rows.filter((x) => !have.has(x.id) && !hidden.has(x.id));
+      inboxStamp = null;
       S.rows.push(...add);
       S.more = !!r.more && r.rows.length > 0;
       appendRows(add);
@@ -1677,6 +1715,7 @@ let refreshAt = 0;
 const refreshing = () => refreshAt !== 0 && refreshAt === listSeq;
 
 function markRow(id, patch) {
+  inboxStamp = null;
   const r = S.rows.find((x) => x.id === id);
   if (r) Object.assign(r, patch);
   const tr = S.thread?.rows.find((x) => x.id === id);
@@ -1789,9 +1828,9 @@ function showMulti() {
     while (stack.children.length > cards) stack.firstElementChild.remove();
     $(".multi-acts", was).replaceWith(acts);
   } else {
-    const stack = el("div", { class: "multi-stack" });
-    for (let k = cards - 1; k >= 0; k--) stack.append(el("span", { class: "multi-card", style: `--k:${k}` }));
-    swapPane(el("div", { class: "multi" }, stack, el("h2", { "data-n": ids.length }, title), acts));
+    const box = selectionView({ count: ids.length, title });
+    box.append(acts);
+    swapPane(box);
   }
   fitMoves();
   renderToolbar();
@@ -2138,11 +2177,12 @@ function onSearch(now = false) {
 
 // the scope row under the search box: All, Mail, People, Files; it shows only while searching
 const SCOPES = ["all", "mail", "people", "files"];
-let scopeBar = null;
+let scopeBar = null, syncScopes = null;
 function drawScopes() {
   if (!scopeBar) {
     scopeBar = el("div", { class: "scopes", role: "tablist", "aria-label": t("search") });
     $(".list-head").after(scopeBar);
+    syncScopes = scopeView(scopeBar, SCOPES, MOD, setScope);
     // left and right move between the tabs, as in any tab row
     scopeBar.addEventListener("keydown", (e) => {
       if (K.isIME(e)) return;
@@ -2156,18 +2196,7 @@ function drawScopes() {
   }
   scopeBar.hidden = !(S.query || S.person);
   if (scopeBar.hidden) return leadHeight();
-  if (!scopeBar.childElementCount) {
-    scopeBar.append(...SCOPES.map((k) => el("button", { class: "scope", role: "tab", "data-scope": k, onclick: () => setScope(k) })));
-  }
-  const on = S.person ? "people" : S.scope;
-  for (const b of scopeBar.children) {
-    const k = b.dataset.scope;
-    b.textContent = t("scope_" + k);
-    b.classList.toggle("on", k === on);
-    b.setAttribute("aria-selected", String(k === on));
-    b.tabIndex = k === on ? 0 : -1;
-    b.title = MOD + (SCOPES.indexOf(k) + 1);
-  }
+  syncScopes(S.person ? "people" : S.scope, SCOPES.map((k) => t("scope_" + k)));
   leadHeight();
 }
 // the scope row pushes the list down: the empty reading pane's icon goes down with it, so the two empty icons
@@ -2360,30 +2389,11 @@ function showEmpty() {
 }
 // No mail open: monochrome paper-plane & dashed flight-trail line-art backdrop, with the unread pill when there is
 // unread mail (#218)
-let welcomePaint = null;
-function syncWelcome() { welcomePaint?.(); }
+function syncWelcome() { syncFilterUI(); }
 function welcome() {
-  const backdrop = el("div", {
-    class: "we-backdrop",
-    "aria-hidden": "true",
-    html: `<svg viewBox="0 0 720 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true">` +
-      `<path class="we-trail" d="M-20 390 C 120 385, 195 255, 315 265 S 425 225, 472 178"/>` +
-      `<g class="we-plane" transform="translate(482 142) scale(1.45)">` +
-      `<path class="we-wing" d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/>` +
-      `<path class="we-fold" d="m21.854 2.147-10.94 10.939"/>` +
-      `</g></svg>`,
-  });
-  const unread = el("button", { class: "we-unread", onclick: () => { const r = S.rows.find((x) => x.unread); if (r) selectRow(r.id); } });
-  const box = el("div", { class: "pane-empty welcome" }, backdrop, unread);
-  const paint = (init) => {
-    if (!init && !box.isConnected) { if (welcomePaint === paint) welcomePaint = null; return; }
-    const n = S.rows.filter((x) => x.unread).length;
-    unread.hidden = !n;
-    const say = `${n} ${t("f_unread").toLocaleLowerCase(LOCALE)}`;
-    if (n && unread.dataset.say !== say) { unread.dataset.say = say; unread.replaceChildren(el("span", { class: "dot" }), say); }
-  };
-  welcomePaint = paint;
-  paint(true);
+  const box = el("div", { class: "pane-empty welcome" });
+  const view = mountWelcome(box);
+  onRemoval(box, $("#pane"), () => view.dispose());
   return box;
 }
 
@@ -2434,6 +2444,7 @@ function renderToolbar() {
     return;
   }
   const has = !!S.thread;
+  if (!has) return;
   const id = S.focus || S.sel;
   const r = S.thread?.rows.find((x) => x.id === id);
   // moves act on the mail selected in the list (read and star on the message opened last)
@@ -2447,6 +2458,7 @@ function renderToolbar() {
     iconBtn("folder-input", t("move_to"), (e) => moveMenu(e.currentTarget, [mv]), { key: "V", disabled: !has || !rm }),
     iconBtn("tag", t("label_it"), (e) => labelMenu(e.currentTarget, [mv]), { key: "L", disabled: !has || !rm }),
     iconBtn(r && r.unread ? "mail-open" : "mail", r && r.unread ? t("read") : t("unread"), toggleUnread, { key: "U", disabled: !has, cls: r && r.unread ? "" : "unread-mark" }),
+    iconBtn("calendar-clock", t("reminders"), (e) => reminderMenu(e.currentTarget, id)),
     iconBtn("printer", t("print"), printMail, { key: MOD + "P", disabled: !has }),
     iconBtn("star", r?.flagged ? t("unflag") : t("flag"), toggleFlag, { key: "S", disabled: !has, cls: r?.flagged ? "on fill" : "" }),
   );
@@ -2481,7 +2493,7 @@ async function openThread(id) {
   hitScroll = S.query ? seq : 0;
   const rows = [...th.rows].reverse();
   const multi = rows.length > 1;
-  const doc = el("div", { class: "doc" + (multi ? " thread" : "") }, el("h1", { class: "doc-subject", dir: "auto", html: hl(th.subject || t("no_subject")) }));
+  const doc = threadView({ multi, subject: hl(th.subject || t("no_subject")) });
   const openId = rows.some((r) => r.id === id) ? id : rows[0]?.id;
   const act = (ic, label, mode) => el("button", { class: "btn", onclick: () => openCompose({ mode, id: S.focus || id }), html: icon(ic, "small") + esc(label) });
   for (const r of rows) {
@@ -2513,8 +2525,8 @@ async function openScheduled(r) {
       el("button", { class: "btn", onclick: () => editScheduled(r), html: icon("square-pen", "small") + esc(t("edit")) }),
       el("button", { class: "btn primary", onclick: () => sendNow(r), html: icon("send", "small") + esc(t("send_now")) })));
   const to = [...r.to, ...(r.cc || [])];
-  const doc = el("div", { class: "doc" }, el("h1", { class: "doc-subject", dir: "auto" }, r.subject || t("no_subject")), card,
-    el("div", { class: "sched-to" }, t("to") + " " + to.map(who).join(", ")));
+  const doc = threadView({ multi: false, subject: esc(r.subject || t("no_subject")) });
+  doc.append(card, el("div", { class: "sched-to" }, t("to") + " " + to.map(who).join(", ")));
   const body = el("div", { class: "msg-body" }, el("div", { class: "rows-more" }, el("span", { html: icon("loader-circle", "spin") })));
   doc.append(body);
   $("#pane").replaceChildren(doc);
@@ -2688,6 +2700,8 @@ async function loadBody(node, r) {
     body.replaceChildren(el("div", { class: "form" }, el("div", { class: "msg-err", html: icon("triangle-alert") + esc(e.message) }))); return;
   }
   if (wasUnread) refreshCounts();
+  // The user may have switched threads while the body was downloading.
+  if (!body.isConnected || !node.contains(body)) return;
   body.replaceChildren();
   node._msg = m;
   renderBody(body, m);
@@ -3195,6 +3209,11 @@ function textLines(root) {
   return lines;
 }
 const frames = new Set();
+// Hidden windows suspend animation frames. Cleanup must not depend on a paint.
+// One observer covers reading, compose quotes and signatures, even after a rapid switch.
+const frameObserver = new MutationObserver(() => {
+  for (const st of frames) if (!st.frame.isConnected) st.dispose();
+});
 // WebKit (the Mac app) runs no listener inside a sandboxed frame that lacks allow-scripts, not even one this page
 // attaches: a click on a link or a picture did nothing there. The mail's own scripts stay off either way: the
 // backend strips them (page_html) and the frame's policy has script-src 'none'.
@@ -3309,6 +3328,22 @@ function mailFrame(html, { plain = false, remote = false, quote = false, sig = f
   const frame = el("iframe", { class: "frame" + (sig ? " sig-frame" : ""), sandbox: SANDBOX, referrerpolicy: "no-referrer", title: "mail" });
   wrap.append(frame);
   const st = { html, plain, remote, quote, frame, wrap, hidden: [], toggle: null };
+  let resize = null, pending = 0;
+  const stopResize = () => {
+    resize?.disconnect();
+    resize = null;
+    cancelAnimationFrame(pending);
+    pending = 0;
+  };
+  st.dispose = () => {
+    if (!frames.delete(st)) return;
+    stopResize();
+    clearTimeout(st.timer);
+    cancelAnimationFrame(st.hitFrame);
+    frame.removeEventListener("load", loaded);
+    if (!frames.size) frameObserver.disconnect();
+  };
+  if (!frames.size) frameObserver.observe($("#pane"), { childList: true, subtree: true });
   frames.add(st);
   const fit = () => {
     const d = frame.contentDocument;
@@ -3327,7 +3362,9 @@ function mailFrame(html, { plain = false, remote = false, quote = false, sig = f
     if (frame.style.height !== h + "px") frame.style.height = h + "px";
   };
   st.fit = fit;
-  frame.addEventListener("load", () => {
+  function loaded() {
+    stopResize();
+    if (!frame.isConnected) return;
     const d = frame.contentDocument;
     if (!d) return;
     minText(d);
@@ -3338,12 +3375,14 @@ function mailFrame(html, { plain = false, remote = false, quote = false, sig = f
     if (quote) scrollToHit(st);
     // the frame's own observer: it goes away with the frame; one fit per frame at most
     try {
-      let q = 0;
-      const ro = new d.defaultView.ResizeObserver(() => {
-        if (!frame.isConnected) { ro.disconnect(); return; }
-        if (!q) q = requestAnimationFrame(() => { q = 0; shapeImgs(d); fitColumn(d); fit(); });
+      resize = new d.defaultView.ResizeObserver(() => {
+        if (!frame.isConnected || d !== frame.contentDocument) return;
+        if (!pending) pending = requestAnimationFrame(() => {
+          pending = 0;
+          if (frame.isConnected && d === frame.contentDocument) { shapeImgs(d); fitColumn(d); fit(); }
+        });
       });
-      ro.observe(d.body);
+      resize.observe(d.body);
     } catch { /* old engine */ }
     for (const img of d.images) img.addEventListener("load", () => { shapeImg(img); fitColumn(d); fit(); });
     shapeImgs(d);
@@ -3407,11 +3446,10 @@ function mailFrame(html, { plain = false, remote = false, quote = false, sig = f
       e.preventDefault();
       viewImage(img.currentSrc || img.src);
     });
-  });
-  setTimeout(fit, 400);
+  }
+  frame.addEventListener("load", loaded);
+  st.timer = setTimeout(fit, 400);
   frame.srcdoc = frameDoc(html, { plain, remote, dark: isDark() });
-  const obs = new MutationObserver(() => { if (!wrap.isConnected) { frames.delete(st); obs.disconnect(); } });
-  requestAnimationFrame(() => obs.observe(document.body, { childList: true, subtree: true }));
   return { node: wrap, frame, st };
 }
 
@@ -3460,7 +3498,7 @@ let hitScroll = 0;
 function scrollToHit(st) {
   if (!hitScroll || hitScroll !== threadSeq || !st.hits?.length || !st.frame.isConnected) return;
   hitScroll = 0;
-  requestAnimationFrame(() => {
+  st.hitFrame = requestAnimationFrame(() => {
     const pane = st.frame.closest(".pane");
     const h = st.hits.find((x) => x.getClientRects().length);
     if (!pane || !h) return;
@@ -3496,7 +3534,7 @@ async function copyText(text) {
 
 function refreshFrames() {
   for (const st of frames) {
-    if (!st.wrap.isConnected) { frames.delete(st); continue; }
+    if (!st.frame.isConnected) { st.dispose(); continue; }
     st.toggle?.remove(); st.toggle = null; st.hidden = [];
     st.frame.srcdoc = frameDoc(st.html, { plain: st.plain, remote: st.remote, dark: isDark() });
   }
@@ -3505,7 +3543,7 @@ function refreshFrames() {
 // a frame not loaded yet is loaded again
 function restyleFrames() {
   for (const st of frames) {
-    if (!st.wrap.isConnected) { frames.delete(st); continue; }
+    if (!st.frame.isConnected) { st.dispose(); continue; }
     const s = st.frame.contentDocument?.getElementById("rd-style");
     if (s) s.textContent = frameCss({ plain: st.plain, dark: isDark() });
     else { st.toggle?.remove(); st.toggle = null; st.hidden = []; st.frame.srcdoc = frameDoc(st.html, { plain: st.plain, remote: st.remote, dark: isDark() }); }
@@ -3738,15 +3776,16 @@ async function openCompose(opts) {
 function renderCompose() {
   const c = S.compose;
   renderToolbar();
-  const box = el("div", { class: "compose" });
-  box.append(addrField("to", t("to"), true));
-  if (c.showCc) box.append(addrField("cc", t("cc")));
-  if (c.showBcc) box.append(addrField("bcc", t("bcc")));
-  const subj = el("input", { class: "subject-input", type: "text", placeholder: t("subject"), value: c.subject, spellcheck: "true" });
+  const box = composeView({
+    subject: c.subject, placeholder: t("subject"), hint: t("write"),
+    font: mailFont(), size: mailSize(), gap: K.paraGap(mailSize()),
+  });
+  const subj = $(".subject-input", box), ed = $(".editor", box), atts = $("#compose-atts", box);
+  subj.before(addrField("to", t("to"), true));
+  if (c.showCc) subj.before(addrField("cc", t("cc")));
+  if (c.showBcc) subj.before(addrField("bcc", t("bcc")));
   subj.addEventListener("input", () => { c.subject = subj.value; touched(); });
   subj.addEventListener("keydown", (e) => { if (e.key === "Enter" && !K.isIME(e)) { e.preventDefault(); ed.focus(); } });
-  const ed = el("div", { class: "editor", contenteditable: "true", "data-ph": t("write"), spellcheck: "true",
-    style: `font-family:${mailFont()};font-size:${mailSize()}px;--p-gap:${K.paraGap(mailSize())}px` });
   ed.innerHTML = cleanHTML(c.html || "");
   ed.addEventListener("input", () => { c.html = ed.innerHTML; touched(); fmtSync(); fitWide(); });
   ed.addEventListener("paste", onPaste);
@@ -3777,7 +3816,7 @@ function renderCompose() {
     else if (e.shiftKey && (e.code === "Digit7" || e.code === "Digit8")) { e.preventDefault(); edCmd(e.code === "Digit7" ? "insertOrderedList" : "insertUnorderedList"); }
   });
   // files sit right under the subject, as in a received mail, so they are in sight in a long draft (#166)
-  box.append(subj, el("div", { class: "compose-atts", id: "compose-atts" }), fmtBar(), ed);
+  atts.after(fmtBar());
   if (c.signature && c.use_signature) box.append(sigBox(c));
   const quoteSlot = el("div");
   const showQuote = () => {
@@ -4473,29 +4512,56 @@ function laterMenu(anchor) {
   menu(anchor, items);
 }
 
-function pickTimeSheet() {
+function pickTimeSheet(title = "send_later", choose = (ts) => sendCompose(false, ts)) {
   const tom = addDays(zparts(Date.now()), 1);
   const pad = (n) => String(n).padStart(2, "0");
-  const date = el("input", { type: "date", value: `${tom.y}-${pad(tom.m)}-${pad(tom.d)}` });
-  const time = el("input", { type: "time", value: "08:00", step: 300 });
-  const err = el("div");
-  const go = () => {
-    const [y, m, d] = date.value.split("-").map(Number), [h, mi] = time.value.split(":").map(Number);
-    const ts = y && h != null && !isNaN(mi) ? zepoch(y, m, d, h, mi) : 0;
-    if (!ts || ts * 1000 < Date.now() + 30e3) { err.replaceChildren(el("div", { class: "msg-err", html: icon("triangle-alert") + esc(t("pick_future")) })); return; }
-    closeLayer();
-    sendCompose(false, ts);
-  };
-  const box = sheet(el("div", { class: "pick-time" },
-    el("h2", { html: icon("calendar-clock") + esc(t("send_later")) }),
-    el("div", { class: "form" },
-      el("div", { class: "two-even" }, el("label", {}, el("span", { class: "lab" }, t("date")), date), el("label", {}, el("span", { class: "lab" }, t("time")), time)),
-      el("div", { class: "note", html: icon("globe", "small") + esc((TZ || SYS_TZ).replace(/_/g, " ")) }), err),
-    el("div", { class: "sheet-acts" },
-      el("button", { class: "btn", onclick: closeLayer }, t("cancel")),
-      el("button", { class: "btn primary", onclick: go }, t("schedule")))));
-  box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !K.isIME(e)) { e.preventDefault(); go(); } });
-  date.focus();
+  const box = sheet(timePicker({ title, t, icon, epoch: zepoch, close: closeLayer, choose,
+    zone: (TZ || SYS_TZ).replace(/_/g, " "), initial: [tom.y, pad(tom.m), pad(tom.d)].join("-") }));
+  box.querySelector("input").focus();
+}
+
+function reminderMenu(anchor, id) {
+  const items = ["snooze", "followup"].map((mode) => ({
+    icon: "calendar-clock", label: t(mode),
+    run: () => pickTimeSheet(mode, async (at) => {
+      try {
+        await api("snooze", { id, followup: mode === "followup", at });
+        toast(t(mode), { sub: laterTime(at), action: { label: t("undo"), run: () => cancelReminder(id) } });
+        await loadList({ quiet: true });
+      } catch (e) { fail(e); }
+    }),
+  }));
+  menu(anchor, [...items, "-", { icon: "calendar", label: t("reminders"), run: showReminders }]);
+}
+async function cancelReminder(id) {
+  try {
+    await api("snooze", { cancel: id });
+    await loadList({ quiet: true });
+    return true;
+  } catch (e) { fail(e); return false; }
+}
+async function showReminders() {
+  try {
+    const { snoozed, due } = await api("snoozed");
+    const open = async (id) => {
+      if (S.compose && !(await leaveCompose())) return;
+      closeLayer();
+      if (due.some((r) => r.id === id)) await cancelReminder(id);
+      await openMail(id);
+    };
+    sheet(remindersView({ rows: snoozed, t, time: longTime, open, cancel: cancelReminder, close: closeLayer }));
+  } catch (e) { fail(e); }
+}
+let reminderKey = "";
+function showDue(rows) {
+  if (!inFront()) return;
+  const key = JSON.stringify(rows.map((r) => [r.id, r.wake_at]));
+  if (key === reminderKey) return;
+  reminderKey = key;
+  if (rows.length) toast(t("reminders") + " (" + rows.length + ")", {
+    id: "reminders", sub: rows[0].subject || t("no_subject"), icon: "calendar-clock",
+    action: { label: t("open"), run: showReminders },
+  });
 }
 
 // drop files on the reader: attach (opens a new mail when none is open)
@@ -4535,16 +4601,17 @@ async function openSettings(opts) {
   try { s = await api("settings"); } catch (e) { return fail(e); }
   const v = { ...s, password: "", theme: S.theme, signatures: (s.signatures || []).map((x) => ({ ...x })) };
   let tab = opts.tab || "account", sigOn = 0;
-  const nav = el("div", { class: "settings-nav" }, el("h3", {}, t("settings")));
-  const body = el("div", { class: "settings-body" });
-  const msg = el("span", { class: "grow" });
+  const wrap = settingsView({ save: t("save"), cancel: t("cancel") });
+  const nav = $(".settings-nav", wrap), body = $(".settings-body", wrap);
+  const foot = $(".settings-foot", wrap), msg = $(".grow", foot);
   const verEl = el("span", { class: "settings-ver" }, t("version", S.boot.version));
   const updBtn = el("button", { class: "settings-upd", onclick: () => { closeLayer(); checkUpdates(); }, html: icon("download") + `<span>${esc(t("upd_check"))}</span>` });
-  const saveBtn = el("button", { class: "btn primary", onclick: save }, t("save"));
-  const cancelBtn = el("button", { class: "btn quiet", onclick: closeLayer }, t("cancel"));
+  const saveBtn = $(".btn.primary", foot);
+  const cancelBtn = $(".btn.quiet", foot);
+  saveBtn.addEventListener("click", save);
+  cancelBtn.addEventListener("click", closeLayer);
   // the version and the update check sit at the foot of the side list; the bar under the page holds only Cancel and Save
   const meta = el("div", { class: "settings-meta" }, updBtn, verEl);
-  const foot = el("div", { class: "settings-foot" }, msg, cancelBtn, saveBtn);
   const tabs = [["account", "circle-user-round", "account"], ["signature", "square-pen", "signature"], ["sending", "type", "composing"],
     ["notify", "bell", "notifications"], ["appearance", "sun", "appearance"], ["privacy", "shield", "privacy"], ["region", "languages", "region"],
     ...(s.demo ? [] : [["cli", "terminal", "cli"]])];
@@ -4808,7 +4875,7 @@ async function openSettings(opts) {
     } finally { saveBtn.disabled = false; }
   }
   drawNav(); draw();
-  sheet(el("div", { class: "settings-wrap" }, el("div", { class: "settings" }, nav, body), foot), { wide: true });
+  sheet(wrap, { wide: true });
   if (opts.focus) $(`input[data-k="${opts.focus}"]`, body)?.focus();
 }
 
@@ -4833,7 +4900,6 @@ const mailSound = () => (PREFS.sound === "off" || SOUNDS.includes(PREFS.sound) ?
 const APP_ICONS = [
   ["default", "logo.png", "icon_default"],
   ["classic", "logo-classic.png", "icon_classic"],
-  ["ragdoll", "logo-ragdoll.png", "icon_ragdoll"],
 ];
 function appIcon() { return APP_ICONS.find(([k]) => k === PREFS.icon) || APP_ICONS[0]; }
 function logoSrc() { return appIcon()[1]; }
@@ -4993,18 +5059,18 @@ function showSetup(boot = {}) {
   let state = {};
   const ENTER = MAC ? "↩" : "Enter", ESC = MAC ? "esc" : "Esc";
 
-  const stage = el("main", { class: "wz-stage" });
-  const back = el("button", { class: "wz-btn quiet", onclick: () => goBack(), html: `<span>${esc(t("wz_back"))}</span><kbd>${ESC}</kbd>` });
-  const next = el("button", { class: "wz-btn primary", onclick: () => goNext() });
-  const track = el("div", { class: "wz-track", "aria-hidden": "true" }, el("i", { class: "wz-pip" }), el("i", { class: "wz-pip" }), el("i", { class: "wz-ring" }));
-  const count = el("div", { class: "wz-count" });
-  const foot = el("footer", { class: "wz-foot away" }, track, count, el("div", { class: "grow" }), back, next);
+  setupView(box, t("wz_back"), ESC);
+  const stage = $(".wz-stage", box), foot = $(".wz-foot", box);
+  const track = $(".wz-track", foot), count = $(".wz-count", foot);
+  const back = $(".wz-btn.quiet", foot), next = $(".wz-btn.primary", foot);
+  back.addEventListener("click", () => goBack());
+  next.addEventListener("click", () => goNext());
   const lang = selectBox([["system", t("system_x", LANG_NAMES.find(([k]) => k === systemLang())[1])], ...LANG_NAMES], PREFS.lang || "system", (val) => {
     PREFS.lang = val; api("prefs", { lang: val }).catch(() => {}); setLocale(PREFS); showSetup(boot);
   });
   lang.classList.add("setup-lang");
   lang.prepend(el("span", { class: "select-lead", html: icon("languages", "small") }));
-  box.replaceChildren(el("div", { class: "setup-drag pywebview-drag-region" }), lang, stage, foot);
+  stage.before(lang);
 
   // each part of a page comes in a little after the one before, from the side the page turned from
   const enter = (nodes) => nodes.forEach((n, k) => { n.classList.add("wz-in"); n.style.setProperty("--o", k); n.style.setProperty("--dx", 16 * dir + "px"); });
@@ -5018,7 +5084,7 @@ function showSetup(boot = {}) {
     track.lastChild.style.transform = `translateX(${(counted - 1) * 16}px)`;
     back.hidden = step === "finish" || (step === "connecting" && !problem);
     const label = { account: t("sign_in"), connecting: problem ? t("wz_retry") : t("signing_in"), finish: t("wz_open") }[step];
-    next.innerHTML = `<span>${esc(label)}</span><kbd>${ENTER}</kbd>`;
+    next.innerHTML = `<span id="wizard-action">${esc(label)}</span><kbd>${ENTER}</kbd>`;
     next.disabled = step === "connecting" && !problem;
   };
   const show = (name, d = 1) => {
@@ -5221,22 +5287,19 @@ function stepTextSize(d) {
   if (n !== textSize()) { setTextSize(n); toast(t("text_size") + " " + n, { id: "zoom", ms: 1400 }); }
 }
 
+// Keep outgoing components mounted until the original CSS exit animation ends.
+function onRemoval(node, parent, dispose) {
+  const observer = new MutationObserver(() => {
+    if (node.isConnected) return;
+    observer.disconnect();
+    dispose();
+  });
+  observer.observe(parent, { childList: true });
+}
 function shortcutsSheet() {
-  const groups = [
-    ["mailbox", [["J  K", "next_mail"], ["C", "compose"], ["/", "search"], [MOD + "R", "sync_now"], [MOD + "Z", "undo"], [MOD + "A", "select_all"], [MOD + "Click", "add_select"], ["⇧Click", "range_select"], ["Esc", "close_clear"]]],
-    ["reading", [["R", "reply"], ["A", "replyall"], ["F", "forward"], ["E", "archive_it"], ["#", "trash_it"], ["V", "move_to"], ["L", "label_it"], ["U", "unread"], ["S", "flag"], [MOD + "P", "print"], [MOD + "+  " + MOD + "−", "text_size"], [MOD + "0", "actual_size"]]],
-    ["writing", [[MOD + "↩", "send"], [MOD + "S", "save_draft"], [MOD + "B", "bold"], [MOD + "I", "italic"], [MOD + "U", "underline"], [MOD + "K", "link"], ["Esc", "close"]]],
-  ];
-  const grid = el("div", { class: "keys-grid" });
-  for (const [g, rows] of groups) {
-    const col = el("div", { class: "keys-col" }, el("h3", {}, t(g)));
-    for (const [keys, label] of rows) {
-      col.append(el("div", { class: "keys-row" }, el("span", {}, t(label)),
-        el("span", { class: "keys" }, ...keys.split(/\s{2}/).map((k) => el("kbd", {}, k)))));
-    }
-    grid.append(col);
-  }
-  sheet(el("div", {}, el("h2", {}, t("shortcuts")), grid)).classList.add("keys-sheet");
+  const view = shortcuts(MOD, t);
+  sheet(view.node).classList.add("keys-sheet");
+  onRemoval(view.node, $("#layer"), view.dispose);
 }
 
 function typing(e) {
@@ -5304,7 +5367,6 @@ function onKey(e) {
   else if (k === "Escape" && S.query) { $("#search").value = ""; onSearch(true); }
 }
 document.addEventListener("keydown", onKey);
-$("#pane").addEventListener("scroll", (e) => $("#toolbar").classList.toggle("lined", e.target.scrollTop > 0), { passive: true });
 
 // ---------------------------------------------------------------- list width
 
@@ -5411,7 +5473,11 @@ function notice(live, one) {
   } catch { /* the line at the bottom still shows */ }
 }
 async function refreshCounts() {
-  try { const st = await api("status", { focus: inFront(), web_notice: canNotice() }); applyStatus(st); } catch { /* next poll */ }
+  try {
+    const st = await api("status", { focus: inFront(), web_notice: canNotice(), rev: S.rev, inbox_stamp: watchedInbox() });
+    applyStatus(st);
+    showDue(st.reminders || []);
+  } catch { /* next poll */ }
 }
 // new mail: the list shows it (the row, its dot, the Inbox count), so the page adds no pill of its own; with the
 // window behind another one the system's notice says it
@@ -5476,7 +5542,10 @@ function applyStatus(st) {
   S.status = st;
   drawProblem();
   // a sync that ends asks again whether a folder not yet opened has been now, even with no new mail (#187)
-  if (st.rev !== S.rev || (wasSyncing && !S.syncing && S.unfetched)) { S.rev = st.rev; loadList({ quiet: true }); }
+  if (st.rev !== S.rev || (wasSyncing && !S.syncing && S.unfetched)) {
+    S.rev = st.rev;
+    if (!st.same_inbox || st.same_inbox !== watchedInbox()) loadList({ quiet: true });
+  }
   else if (wasSyncing !== S.syncing && !S.rows.length) renderRows();
   if (labelsMoved && st.rev === S.rev) { renderRows(); drawDocLabels(); }
   showNews(st.news);
@@ -5505,8 +5574,7 @@ function drawProblem() {
   const st = S.status || {}, b = $("#banner");
   const kind = st.error ? problemKind(st) : null;
   const key = st.error ? kind + "|" + st.error : null;
-  $("#win-account")?.classList.toggle("alert", !!key);
-  $("#mac-account")?.classList.toggle("alert", !!key);
+  account.update((old) => ({ ...old, alert: !!key }));
   $("#here-btn")?.classList.toggle("alert", !!key);       // the sidebar is a drawer: its button carries the dot
   clearTimeout(prob.timer);
   if (!key || prob.dismissed === key) {
@@ -5680,21 +5748,6 @@ async function checkUpdates() {
 // ---------------------------------------------------------------- start
 
 document.documentElement.classList.add(MAC ? "mac" : WIN ? "win" : "other");
-// the account: on Windows a switcher in the top row; elsewhere an icon at the foot of the sidebar, so the Mac's
-// window buttons keep the top left to themselves (#212)
-if (WIN) $("#mac-account").remove(); else $("#win-account").remove();
-// the sidebar's list fades out at an edge where there is more to scroll to
-{
-  const nav = $("#nav");
-  const edges = () => {
-    nav.classList.toggle("more-up", nav.scrollTop > 1);
-    nav.classList.toggle("more-down", nav.scrollTop + nav.clientHeight < nav.scrollHeight - 1);
-  };
-  nav.addEventListener("scroll", edges, { passive: true });
-  new ResizeObserver(edges).observe(nav);
-  new MutationObserver(() => requestAnimationFrame(edges)).observe(nav, { childList: true });
-  nav.addEventListener("transitionend", edges);
-}
 function fullScreenCheck() {
   document.documentElement.classList.toggle("fullscreen", innerHeight >= screen.height - 1 && innerWidth >= screen.width - 1);
 }
@@ -5766,10 +5819,8 @@ function start(boot) {
   $("#here-btn").onclick = () => sideOpen(true);
   $("#side-scrim").onclick = () => sideOpen(false);
   placeCompose();
-  const winAcct = $("#win-account");
-  if (winAcct) winAcct.onclick = () => accountMenu(winAcct);
-  const macAcct = $("#mac-account");
-  if (macAcct) macAcct.onclick = () => accountMenu(macAcct);
+  $("#account").onclick = () => accountMenu($("#account"));
+
   const footSet = $("#foot-settings"), footKey = $("#foot-shortcuts");
   if (footSet) footSet.onclick = () => { sideOpen(false); openSettings(); };
   if (footKey) footKey.onclick = () => { sideOpen(false); shortcutsSheet(); };

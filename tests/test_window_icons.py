@@ -21,7 +21,7 @@ def read(*p):
 
 class Icons(unittest.TestCase):
     def test_every_icon_has_its_files(self):
-        self.assertEqual(list(A.APP_ICONS), ["default", "classic", "ragdoll"])
+        self.assertEqual(list(A.APP_ICONS), ["default", "classic"])
         for name, files in A.APP_ICONS.items():
             for f in files:
                 self.assertTrue(os.path.exists(os.path.join(A.STATIC, f)), f)
@@ -48,8 +48,7 @@ class Icons(unittest.TestCase):
         b.demo, b.preflock = False, threading.Lock()
         with mock.patch.dict(A.R.CFG.d, {"data_dir": home}), mock.patch.object(A, "set_app_icon"):
             self.assertEqual(b.api_prefs({"icon": "classic"}).get("icon"), "classic")
-            self.assertEqual(b.api_prefs({"icon": "ragdoll"}).get("icon"), "ragdoll")
-            self.assertEqual(b.api_prefs({"icon": "bogus"}).get("icon"), "ragdoll")
+            self.assertEqual(b.api_prefs({"icon": "bogus"}).get("icon"), "classic")
 
     @unittest.skipUnless(PIL, "needs Pillow")
     def test_page_and_mac_logos_are_the_artwork(self):
@@ -181,7 +180,7 @@ class WindowsTaskbarIcon(unittest.TestCase):
                 return False
         winreg = SimpleNamespace(HKEY_CURRENT_USER=0, REG_SZ=1, CreateKey=lambda *a: Key(),
                                  SetValueEx=lambda k, name, _r, _t, v: values.__setitem__(name, v))
-        with mock.patch.dict(os.environ, {"LOCALAPPDATA": tmp}), mock.patch.dict(sys.modules, {"winreg": winreg}):
+        with mock.patch.object(os, "environ", dict(os.environ, LOCALAPPDATA=tmp)), mock.patch.dict(sys.modules, {"winreg": winreg}):
             A.win_app_id()
         self.assertEqual(os.listdir(folder), [os.path.basename(values["IconUri"])])
         with open(values["IconUri"], "rb") as f, open(os.path.join(A.STATIC, A.APP_ICON[0]), "rb") as g:
@@ -293,7 +292,7 @@ class WindowsFrame(unittest.TestCase):
             A.WINDOW.hwnd = hwnd
 
     def test_page_draws_the_buttons(self):
-        html, js, css = read("app", "index.html"), read("app", "app.js"), read("app", "style.css")
+        html, js, css = read("frontend", "src", "Desktop.svelte"), read("app", "app.js"), read("app", "style.css")
         self.assertIn('id="win-ctl"', html)
         self.assertIn("async function winFrame()", js)
         for what in ('"min"', '"max"', '"close"', '"drag"'):

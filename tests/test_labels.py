@@ -93,7 +93,8 @@ class LabelsInTheApp(unittest.TestCase):
     def test_status_carries_labels_and_a_switch_clears_them(self):
         import glintmail_app as A
         src = open(A.__file__, encoding="utf-8").read()
-        status = src[src.index("    def api_status(self"):][:900]
+        import inspect
+        status = inspect.getsource(A.Backend.api_status)
         self.assertIn('"labels": self.labels_now()', status)
         clear = src[src.index("    def restart_sync(self"):][:1600]
         self.assertIn('delete from ltags', clear)

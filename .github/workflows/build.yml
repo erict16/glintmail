@@ -26,6 +26,17 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        if: runner.os == 'Linux'
+        with:
+          node-version: 22
+      - name: Verify the shared desktop UI bundle
+        if: runner.os == 'Linux'
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          git diff --exit-code -- ../app/components.js
       - run: python -m unittest discover -s tests
       # once more on Windows as the app ships there: with the tzdata package (the tests above ran without it)
       - if: runner.os == 'Windows'
@@ -75,7 +86,7 @@ jobs:
   mac:
     needs: [test, release]
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.test.result == 'success' && needs.release.result != 'failure' }}
-    runs-on: macos-latest
+    runs-on: macos-15
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -169,7 +180,7 @@ jobs:
   # (see packaging/README.md).
   pypi:
     if: startsWith(github.ref, 'refs/tags/v') && vars.PYPI == 'on'
-    needs: test
+    needs: publish
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -182,3 +193,5 @@ jobs:
           python-version: "3.12"
       - run: pip install build && python -m build
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true

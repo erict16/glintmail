@@ -90,14 +90,6 @@ glintmail sync
 
 `setup` 会自动识别服务器、测试连通性，并将密码安全存入系统密码库。更新时重新运行同一条安装命令即可。也支持 `pipx install glintmail`（[PyPI](https://pypi.org/project/glintmail/)）或 `brew install erict16/tap/glintmail`。
 
-### 之前用 Ragdoll Mail？
-
-Glintmail 就是改了名的 Ragdoll Mail，什么都不用搬：
-
-- **软件会自己更新**：Ragdoll Mail 0.15.0 像平常一样点更新即可。Mac 上第一次退出后，“应用程序”里的名字会变成 Glintmail。
-- **设置、邮件索引和保存的密码都原地保留**（`~/.config/ragdoll-mail`、`~/.local/share/ragdoll-mail`、钥匙串里的 `ragdoll-mail`），`RAGDOLL_*` 环境变量照样有效。
-- **命令改叫 `glintmail`**。旧的 `ragdoll` 命令还能继续用，读的是同一份数据。PyPI 包改名为 [`glintmail`](https://pypi.org/project/glintmail/)（原 `ragdoll-mail`）；用 Homebrew 的话，`brew upgrade` 会自动换过来。
-
 ## 顺手的日常体验
 
 - **清晰阅读：** 整串往来排在一页，最新置顶、旧引用自动折叠；支持图片灯箱放大、一键保存全部附件、会议邀请卡片和一键退订。
