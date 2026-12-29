@@ -1,37 +1,18 @@
 <script lang="ts"></script>
+<!-- The app icon's paper plane (assets/icon.png), drawn in one light line with its folds faintly shaded -->
 <div class="we-art" aria-hidden="true">
-  <svg viewBox="0 0 440 240" fill="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="we-g1" x1="0%" y1="30%" x2="100%" y2="65%">
-        <stop offset="0%" stop-color="var(--we-p1a)"/>
-        <stop offset="100%" stop-color="var(--we-p1b)"/>
-      </linearGradient>
-      <linearGradient id="we-g2" x1="10%" y1="5%" x2="90%" y2="95%">
-        <stop offset="0%" stop-color="var(--we-p2a)"/>
-        <stop offset="100%" stop-color="var(--we-p2b)"/>
-      </linearGradient>
-    </defs>
-
-    <!-- Curly loop-de-loop ("pig-tail") round-dot flight trail, uniform monochrome tone -->
-    <path
-      class="we-trail"
-      d="M 56 174 C 98 178, 142 148, 152 118 C 158 98, 140 84, 126 94 C 112 104, 114 130, 136 138 C 162 147, 194 132, 218 115"
-      stroke="currentColor"
-      stroke-width="2.3"
-      stroke-linecap="round"
-      stroke-dasharray="2 8.5"
-    />
-
-    <!-- Optically balanced flat monochrome macOS-icon paper plane (nudged slightly up-right) -->
-    <g class="we-plane" transform="translate(198 58) scale(0.35) rotate(4 125 125)">
-      <!-- Underside keel tuck -->
-      <path d="M 108 158 L 142 176 L 95 189 Z" fill="var(--we-p4)"/>
-      <!-- Inner shadow fold (valley crease) -->
-      <path d="M 84 143 L 220 52 L 109 159 L 96 187 C 93 193, 86 191, 85 184 Z" fill="var(--we-p3)"/>
-      <!-- Upper-left wing (trimmed sleeker to balance the right wing) -->
-      <path d="M 44 114 C 36 117, 37 128, 46 131 L 84 143 L 221 52 C 227 48, 222 41, 215 44 Z" fill="url(#we-g1)"/>
-      <!-- Lower-right wing (glider sweep, unified nose) -->
-      <path d="M 108 158 L 166 192 C 174 197, 183 192, 186 183 L 225 53 C 227 46, 220 43, 215 48 Z" fill="url(#we-g2)"/>
+  <svg viewBox="0 0 176 140" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <!-- the shaded folds: the inside of the keel, and its far side -->
+    <path class="we-flap" d="M103.4 78.9 L109.6 58.9 L119.0 66.0Z"/>
+    <path class="we-fold" d="M95.3 53.7 L162.7 10.9 L109.6 58.9 L103.4 78.9Z"/>
+    <g stroke="currentColor" stroke-width="1.5">
+      <!-- the wings, the fold between them, the keel and its crease -->
+      <path d="M95.3 53.7L72.2 46.2 Q62.6 43.1 72.1 39.7L164.1 6.7 Q171.0 4.3 168.9 11.2L148.7 77.2 Q145.9 86.4 138.3 80.6L109.6 58.9"/>
+      <path d="M95.3 53.7 L162.7 10.9 L109.6 58.9"/>
+      <path d="M95.3 53.7L102.9 77.8 Q103.4 79.4 104.7 78.3L119.0 66.0"/>
+      <path d="M109.6 58.9 L104.2 77.8"/>
+      <!-- the way it came -->
+      <path class="we-trail" d="M6 108C16 130 56 134 64 108C70 86 42 82 42 101C42 122 78 118 94 92"/>
     </g>
   </svg>
 </div>

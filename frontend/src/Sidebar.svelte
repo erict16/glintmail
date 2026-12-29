@@ -1,5 +1,4 @@
 <script lang="ts">
-  const win = /Win/.test(navigator.platform || navigator.userAgent);
   import { account, labels } from './sidebar';
   function edges(nav: HTMLElement) {
     let frame = 0;
@@ -27,17 +26,13 @@
 </script>
 <aside class="side">
     <header class="side-top">
-      {#if !win}<div class="grow pywebview-drag-region"></div>{/if}
-      <button class={[win ? 'acct-pill' : 'icon-btn acct-btn', $account.alert && 'alert']}
+      <button class={['acct-pill', $account.alert && 'alert']}
         id="account" data-tip={$account.address} aria-label={$account.address}>
-        {#if win}
-          <span class="acct-av">{(Array.from($account.label)[0] || '?').toUpperCase()}</span>
-          <span class="acct-name">{$account.label}</span>
-        {/if}
+        <span class="acct-av">{(Array.from($account.label)[0] || '?').toUpperCase()}</span>
+        <span class="acct-name">{$account.label}</span>
         {@html $account.glyph}
       </button>
-      {#if win}<div class="grow pywebview-drag-region"></div>{/if}
-      <button class="icon-btn" id="compose-btn" aria-label={$labels.compose} data-tip="compose"></button>
+      <div class="grow pywebview-drag-region"></div>
     </header>
     <nav {@attach edges} class="nav" id="nav"></nav>
     <div class="grow"></div>

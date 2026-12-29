@@ -164,6 +164,20 @@ class AppServer(unittest.TestCase):
         self.assertEqual((out["font"], out["font_size"], out["text_size"], out["fmt_bar"]), ("georgia", 16, 15, True))
         self.api("prefs", {"font": "system", "font_size": 14, "text_size": 14, "fmt_bar": False})
 
+    def test_top_bars(self):
+        """Write, search and filter sit together over the list; one account button serves every system, at the right
+        end on the Mac, whose window buttons are at the left."""
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+        def read(*p):
+            with open(os.path.join(root, *p), encoding="utf-8") as f:
+                return f.read()
+        box, side = read("frontend", "src", "Mailbox.svelte"), read("frontend", "src", "Sidebar.svelte")
+        at = [box.index('id="%s"' % k) for k in ("compose-btn", "search-btn", "filter-btn")]
+        self.assertEqual(at, sorted(at))
+        self.assertNotIn("compose-btn", side)
+        self.assertNotIn("navigator", side)
+        self.assertIn(".mac .side-top .acct-pill { order: 1; }", read("app", "style.css"))
+
     def test_accent_pref_is_checked(self):
         self.assertEqual(self.api("prefs", {"accent": "teal"})[1]["data"]["accent"], "teal")
         self.assertEqual(self.api("prefs", {"accent": "#ff0000"})[1]["data"]["accent"], "teal")

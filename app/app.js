@@ -1,6 +1,6 @@
 // glintmail desktop app. Talks to glintmail_app.py over /api/<name> (JSON, X-Token header).
 import {
-  account, tabs, controlLabels, timePicker, remindersView, composeView, menuView, mountWelcome, scopeView, selectionView,
+  account, tabs, controlLabels, timePicker, remindersView, composeView, menuView, mountWelcome, scopeView, searchPanel, selectionView,
   settingsView, setupView, sheetView, shortcuts, threadView, toastView,
 } from "./components.js";
 import { ICONS } from "./icons.js";
@@ -60,7 +60,7 @@ const MSGS = [
   [/^Can't find the mail server\./, "err_dns"], [/^The mail server did not answer in time\./, "err_timeout"],
   [/^Secure connection failed \((.*)\)\. Check/, "err_ssl"], [/^The mail server refused the connection\./, "err_refused"],
   [/^Can't reach the mail server \((.*)\)\.$/, "err_reach"], [/^The mail server said: (.*)$/s, "err_server"],
-  [/^This mail is no longer here/, "err_gone"], [/^The folder (.*) is no longer on the server\.$/, "err_no_folder"], [/^The draft is gone\./, "err_draft_gone"],
+  [/^This mail is older than what is kept/, "err_not_kept"], [/^This mail is no longer here/, "err_gone"], [/^The folder (.*) is no longer on the server\.$/, "err_no_folder"], [/^The draft is gone\./, "err_draft_gone"],
   [/^Give the folder a name\./, "err_folder_name"], [/^That folder name is too long\./, "err_folder_long"],
   [/^A folder name can't have (.*) in it\.$/, "err_folder_char"], [/^There is already a folder called (.*)\.$/, "err_folder_exists"],
   [/^(.*) still has mail in it\./, "err_folder_mail"], [/^(.*) has folders inside it\./, "err_folder_kids"],
@@ -473,7 +473,6 @@ function placeCompose() {
   const app = $("#app"), drawer = RAIL.matches;
   app.classList.remove("side-open", "side-moves");     // no slide when the window only changes width
   app.classList.toggle("drawer", drawer);
-  if (drawer) $(".list-head").append($("#compose-btn")); else $(".side-top").append($("#compose-btn"));
 }
 RAIL.addEventListener("change", placeCompose);
 document.addEventListener("mouseover", (e) => {
@@ -597,7 +596,7 @@ function renderNav() {
   const who_ = S.boot.demo ? t("demo") : S.boot.user;
   const label = S.boot.demo ? t("demo") : (S.boot.name || (S.boot.user || "").split("@")[0]);
   account.update((old) => ({ ...old,
-    address: who_, label, glyph: icon(WIN ? "chevron-down" : "circle-user-round"),
+    address: who_, label, glyph: icon("chevron-down"),
   }));
   const footSet = $("#foot-settings"), footKey = $("#foot-shortcuts");
   if (footSet) footSet.innerHTML = icon("settings") + `<span class="label">${esc(t("settings"))}</span>`;
@@ -1285,6 +1284,10 @@ function hitRe() {
   return hitCache.re;
 }
 const hl = (s) => hlText(s, S.person ? null : hitRe());
+// the words marked in the open mail: those of the search it was opened from (the panel's), else the list's
+let openQ = null;
+const openRe = () => (openQ ? termsRe(searchTerms(openQ)) : S.person ? null : hitRe());
+const hlOpen = (s) => hlText(s, openRe());
 
 // the star among a row's hover buttons: solid when the mail has a star, so the mark stays in sight while the date fades
 const starAct = (on) => `<button class="icon-btn tiny star-act${on ? " on fill" : ""}" tabindex="-1" data-act="star" ` +
@@ -1580,6 +1583,9 @@ function folderUnreadCount() {
   return S.rows.filter((x) => x.unread).length;
 }
 const extraFilterOn = () => Object.entries(filterArgs()).some(([k, v]) => k !== "unread" && v);
+// The Unread tab stands where new mail comes in: the Inbox and the folders made by hand. In the others the mail is
+// dealt with already; the filter menu still has Unread there, and the tab then shows as the way back
+const NO_UNREAD_TAB = ["flagged", "drafts", "sent", "archive", "junk", "trash"];
 function syncFilterUI() {
   const b = $("#filter-btn");
   b.disabled = !!S.query || S.folder === "scheduled";
@@ -1588,7 +1594,7 @@ function syncFilterUI() {
   b.setAttribute("aria-label", t("filter"));
   tabs.set({
     title: folderName(S.folder), label: t("f_unread"), count: folderUnreadCount(),
-    hidden: !!S.query || ["scheduled", "drafts", "sent"].includes(S.folder),
+    hidden: !!S.query || S.folder === "scheduled" || (NO_UNREAD_TAB.includes(S.folder) && !S.filter.unread),
     unread: !!S.filter.unread, select: (unread) => setFilter({ unread }),
   });
 }
@@ -1969,7 +1975,7 @@ $("#rows").addEventListener("dragstart", (e) => {
   e.dataTransfer.effectAllowed = "move";
 });
 
-async function selectRow(id, { keepFocus = false } = {}) {
+async function selectRow(id, { keepFocus = false, q = null } = {}) {
   if (S.compose && !(await leaveCompose())) return;
   S.sel = id; S.anchor = id; S.multi.clear();
   syncSel();
@@ -1979,7 +1985,7 @@ async function selectRow(id, { keepFocus = false } = {}) {
   const r = S.rows.find((x) => x.id === id);
   if (r && r.sched) return openScheduled(r);
   if (r && r.folder === "drafts") return openCompose({ mode: "draft", id });
-  openThread(id);
+  openThread(id, q);
 }
 
 function step(d) {
@@ -2104,8 +2110,9 @@ function toggleUnread() {
 // ---------------------------------------------------------------- search
 
 let searchTimer = null;
-// the list's header names the folder; the search box takes its place while it is in use or holds words
-// the box shows while it has focus or words; closing plays the shrink (style.css) before it goes
+// Search is a panel over the window (openSearch below, #228). The list itself is searched only for a label, a
+// sender or "Show in list"; its header then holds those words, and a click on them opens the panel with them.
+// Closing plays the shrink (style.css) before the box goes.
 let searchShut = 0;
 function showSearch(on) {
   const head = $(".list-head");
@@ -2119,38 +2126,19 @@ function syncSearchUI() {
   if (dragFocus.held) return;         // a column is being dragged: the search stays as it is
   const v = $("#search").value;
   $("#search-clear").hidden = !v;
-  showSearch(!!v || document.activeElement === $("#search"));
+  showSearch(!!v);
 }
-function openSearch() {
-  showSearch(true);
-  $("#search").focus(); $("#search").select();
-}
-$("#search").addEventListener("focus", syncSearchUI);
-$("#search").addEventListener("blur", syncSearchUI);
+function clearSearch() { $("#search").value = ""; onSearch(true); $("#rows").focus({ preventScroll: true }); }
 $("#search-btn").innerHTML = icon("search");
-$("#search-btn").addEventListener("click", openSearch);
+$("#search-btn").addEventListener("click", () => openSearch());
 $("#search").placeholder = t("search");
 $("#search-clear").innerHTML = icon("x");
-$("#search-clear").addEventListener("click", () => { $("#search").value = ""; onSearch(true); $("#search").focus(); });
-// while an input method still has letters open ("bao jia" before it becomes 报价) nothing is searched;
-// the search runs when the words are picked
-$("#search").addEventListener("input", (e) => { if (e.isComposing) syncSearchUI(); else onSearch(); });
-$("#search").addEventListener("compositionend", () => onSearch());
-$("#search").addEventListener("keydown", async (e) => {
+$("#search-clear").addEventListener("click", clearSearch);
+$("#search").addEventListener("click", () => openSearch(S.query));
+$("#search").addEventListener("keydown", (e) => {
   if (K.isIME(e)) return;
-  if (isMod(e) && !e.altKey && !e.shiftKey && /^[1-4]$/.test(e.key)) { e.preventDefault(); setScope(SCOPES[+e.key - 1]); return; }
-  if (e.key === "Escape" && S.person) { e.preventDefault(); closePerson(); return; }
-  if (e.key === "Escape") { e.preventDefault(); $("#search").value = ""; onSearch(true); $("#search").blur(); $("#rows").focus(); }
-  if (e.key === "ArrowDown" || e.key === "Enter") {
-    e.preventDefault();
-    // the words typed may not have been searched yet: wait for their results, never open the list before
-    const q = $("#search").value.trim();
-    await runSearch();
-    if (S.query !== q || $("#search").value.trim() !== q) return;
-    if ((e.key === "ArrowDown" || !S.rows.length) && focusFind(0)) return;
-    $("#rows").focus();
-    if (S.rows.length) selectRow(S.rows[0].id);
-  }
+  if (e.key === "Enter") { e.preventDefault(); openSearch(S.query); }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (S.person) closePerson(); else clearSearch(); }
 });
 let searchRun = null;         // the search on its way: [query, promise]
 function runSearch() {
@@ -2215,15 +2203,16 @@ function setScope(k) {
 
 // what the search finds besides mail: up to 3 people and 4 files in All, all of one kind in its scope,
 // or the person's files in a person's view
-async function loadFinds() {
-  if (S.person) {
-    const f = await api("search_files", { q: "", who: S.person.addr, limit: S.personFiles ? 100 : 4 });
+const loadFinds = () => findsFor(S);
+async function findsFor({ query, scope, person, personFiles }) {
+  if (person) {
+    const f = await api("search_files", { q: "", who: person.addr, limit: personFiles ? 100 : 4 });
     return { people: [], files: f.rows, filesMore: f.more };
   }
-  if (!S.query || S.scope === "mail") return null;
+  if (!query || scope === "mail") return null;
   const [p, f] = await Promise.all([
-    S.scope === "files" ? null : api("search_people", { q: S.query, limit: S.scope === "people" ? 100 : 3 }),
-    S.scope === "people" ? null : api("search_files", { q: S.query, limit: S.scope === "files" ? 100 : 4 }),
+    scope === "files" ? null : api("search_people", { q: query, limit: scope === "people" ? 100 : 3 }),
+    scope === "people" ? null : api("search_files", { q: query, limit: scope === "files" ? 100 : 4 }),
   ]);
   return { people: p?.rows || [], peopleMore: !!p?.more, files: f?.rows || [], filesMore: !!f?.more };
 }
@@ -2244,6 +2233,7 @@ async function moreFiles() {
   } catch (e) { fail(e); } finally { filesBusy = false; }
 }
 
+const listHl = hl;
 const findHead = (label, more) => el("div", { class: "find-head" }, el("span", {}, label),
   more ? el("button", { class: "link-btn", onclick: more }, t("show_all")) : null);
 function findsNode() {
@@ -2274,9 +2264,11 @@ function findsNode() {
   return box;
 }
 
-function personRow(p) {
-  return el("div", { class: "find-row", role: "button", tabindex: "-1", onclick: () => openPerson(p),
-    oncontextmenu: (e) => { e.preventDefault(); personMenu(atPoint(e), p); } },
+// inPanel ({ open, hl }): the same row in the search panel, with its own words marked and its own way to open
+function personRow(p, _k, _all, inPanel) {
+  const hl = inPanel?.hl || listHl;
+  return el("div", { class: "find-row", role: "button", tabindex: "-1", onclick: () => (inPanel ? inPanel.open() : openPerson(p)),
+    oncontextmenu: (e) => { e.preventDefault(); if (!inPanel) personMenu(atPoint(e), p); } },
   el("div", { class: "avatar" }, initials(p)),
   el("div", { class: "find-text" }, el("div", { class: "find-name", dir: "auto", html: hl(p.name || p.addr) }),
     p.name ? el("div", { class: "find-sub", html: hl(p.addr) }) : null),
@@ -2286,7 +2278,7 @@ function personMenu(at, p) {
   menu(at, [
     { icon: "square-pen", label: t("write_to"), run: () => openCompose({ mode: "new", to: [{ name: p.name, addr: p.addr }] }) },
     { icon: "copy", label: t("copy_addr"), run: () => copyText(p.addr) },
-    { icon: "search", label: t("search_from"), run: () => { S.scope = "mail"; $("#search").value = "from:" + p.addr; onSearch(true); } },
+    { icon: "search", label: t("search_from"), run: () => { S.person = null; S.scope = "mail"; $("#search").value = "from:" + p.addr; onSearch(true); } },
   ]);
 }
 function personCard(p) {
@@ -2311,18 +2303,19 @@ function closePerson() {
   else S.person = null;
   S.rows = []; S.more = false; S.finds = null;
   drawScopes();
-  loadList().then(() => focusFind(0) || $("#search").focus());
+  loadList().then(() => focusFind(0) || $("#rows").focus());
 }
 
-function fileRow(f) {
+function fileRow(f, _k, _all, inPanel) {
+  const hl = inPanel?.hl || listHl, show = () => (inPanel ? inPanel.open() : showFile(f));
   const act = (ic, tip, run) => iconBtn(ic, tip, (e) => { e.stopPropagation(); run(); }, { cls: "tiny" });
-  return el("div", { class: "find-row file", role: "button", tabindex: "-1", title: f.name, onclick: () => showFile(f) },
+  return el("div", { class: "find-row file", role: "button", tabindex: "-1", title: f.name, onclick: show },
     el("div", fileTile(f.name)),
     el("div", { class: "find-text" }, el("div", { class: "find-name", dir: "auto", html: hl(f.name) }),
       el("div", { class: "find-sub", dir: "auto" }, [who(f.from), shortTime(f.ts), f.subject || t("no_subject")].filter(Boolean).join(" · "))),
     el("div", { class: "find-meta" }, f.size ? size(f.size) : ""),
     el("div", { class: "find-acts" }, act("external-link", t("open"), () => openFile(f)), act("download", t("download"), () => saveFile(f)),
-      act("mail", t("show_mail"), () => showFile(f))));
+      act("mail", t("show_mail"), show)));
 }
 // open and save as the reader does (api_attachment), without opening the mail; a program is never opened
 async function openFile(f) {
@@ -2340,10 +2333,11 @@ async function saveFile(f) {
 // the mail the file came with, opened with the file in view
 let attWant = null;
 const ATT_FOLD = 6, ATT_SHOWN = 4;     // more files than ATT_FOLD: show ATT_SHOWN until asked (#150)
-function showFile(f) {
+async function showFile(f, q = null) {
+  if (S.compose && !(await leaveCompose())) return;
   attWant = { id: f.id, name: f.name };
-  if (S.rows.some((x) => x.id === f.id)) selectRow(f.id, { keepFocus: true });
-  else { S.sel = null; syncSel(); openThread(f.id); }
+  if (S.rows.some((x) => x.id === f.id)) selectRow(f.id, { keepFocus: true, q });
+  else { S.sel = null; syncSel(); openThread(f.id, q); }
 }
 
 // the keyboard among the people and files: up and down, Enter opens, Esc goes back
@@ -2364,13 +2358,237 @@ $("#rows").addEventListener("keydown", (e) => {
     else if (S.rows.length) selectRow(S.rows[0].id);
   } else if (e.key === "ArrowUp" || e.key === "k") {
     if (k > 0) focusFind(k - 1);
-    else $("#search").focus();
   } else if (e.key === "Enter") row.click();
-  else if (e.key === "Escape") { if (S.person) closePerson(); else $("#search").focus(); }
+  else if (e.key === "Escape") { if (S.person) closePerson(); else clearSearch(); }
   else return;
   e.preventDefault();
   e.stopPropagation();
 });
+
+// ---------------------------------------------------------------- the search panel (#228)
+
+// Search opens over the window: words on top, what they find under them, in the same scopes as ever. The mailbox,
+// the open mail and a mail being written stay as they are behind it until something is picked.
+let SP = null;                  // the open panel
+let lastSearch = { q: "", scope: "all" };      // reopened with the last words selected: Enter goes on, typing starts anew
+function openSearch(q = lastSearch.q) {
+  if (SP) { SP.input.focus(); SP.input.select(); return; }
+  if ($("#layer .sheet") && layerOpen()) return;       // a dialog waits for its own answer first
+  closeLayer();
+  const back = document.activeElement, sel = getSelection();
+  const range = back?.isContentEditable && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+  const node = searchPanel({ label: t("search"), clear: t("close_clear"), inList: t("show_in_list"), key: MOD + "↩", icon });
+  const p = SP = { node, back, range, q: "", scope: lastSearch.scope, person: null, rows: [], finds: null, more: false, since: 0,
+    at: 0, items: [], seq: 0, timer: 0, run: null, input: $("input", node), list: $(".sp-list", node), foot: $(".sp-foot", node) };
+  const scopes = $(".scopes", node);
+  p.syncScopes = scopeView(scopes, SCOPES, MOD, (k) => spScope(k));
+  p.syncScopes(p.scope, SCOPES.map((k) => t("scope_" + k)));
+  p.input.value = q;
+  $("#layer").append(node);
+  node.addEventListener("mousedown", (e) => { if (e.target === node) { e.preventDefault(); closeSearch(); } });
+  // a press on a row or a button leaves the caret in the box
+  $(".sp", node).addEventListener("mousedown", (e) => { if (e.target !== p.input) e.preventDefault(); });
+  // while an input method still has letters open ("bao jia" before it becomes 报价) nothing is searched;
+  // the search runs when the words are picked
+  p.input.addEventListener("input", (e) => { if (e.isComposing) clearTimeout(p.timer); else spLater(); });
+  p.input.addEventListener("compositionend", () => spLater());
+  $(".sp-clear", node).addEventListener("click", () => { p.input.value = ""; spRun(); p.input.focus(); });
+  $(".sp-all", node).addEventListener("click", spInList);
+  p.list.addEventListener("scroll", () => { if (p.list.scrollTop + p.list.clientHeight > p.list.scrollHeight - 400) spMore(); }, { passive: true });
+  // only a pointer that moves picks a row: rows that slide under a still one (new results, the arrows) do not
+  p.list.addEventListener("mousemove", (e) => {
+    const k = p.items.findIndex((x) => x.node === e.target.closest(".sp-item"));
+    if (k >= 0 && k !== p.at) spAt(k, false);
+  });
+  node.addEventListener("keydown", (e) => { if (!K.isIME(e)) spKey(e); });
+  p.input.focus({ preventScroll: true });
+  p.input.select();
+  spRun();
+}
+// keep: what was open before gets the focus, its caret and nothing else back
+function closeSearch(keep = true) {
+  const p = SP;
+  if (!p) return;
+  SP = null;
+  clearTimeout(p.timer);
+  leave(p.node, 160);
+  if (!keep || !p.back?.isConnected) return;
+  if (p.back === document.body) return p.input.blur();
+  p.back.focus({ preventScroll: true });
+  if (p.range) { const s = getSelection(); s.removeAllRanges(); s.addRange(p.range); }
+}
+function spKey(e) {
+  const p = SP;
+  if (!p) return;
+  const done = () => { e.preventDefault(); e.stopPropagation(); };
+  const inBox = e.target === p.input;
+  if (e.key === "Escape") { done(); if (p.person) spPerson(null); else closeSearch(); }
+  else if (isMod(e) && !e.altKey && !e.shiftKey && /^[1-4]$/.test(e.key)) { done(); spScope(SCOPES[+e.key - 1]); }
+  else if (e.key === "Enter" && isMod(e)) { done(); spInList(); }
+  else if (e.key === "Enter" && inBox) { done(); if (!e.repeat) spEnter(); }
+  else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !isMod(e) && !e.altKey) {
+    done();
+    p.input.focus({ preventScroll: true });
+    if (p.items.length) spAt(Math.max(0, Math.min(p.items.length - 1, p.at + (e.key === "ArrowDown" ? 1 : -1))));
+    if (p.at > p.items.length - 5) spMore();
+  } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && e.target.dataset?.scope) {
+    done();
+    const all = $$(".scope", p.node);
+    const n = all[(all.indexOf(e.target) + (e.key === "ArrowRight" ? 1 : -1) + all.length) % all.length];
+    n.focus(); spScope(n.dataset.scope);
+  } else if (e.key === "Tab") {         // Tab stays inside the panel
+    const all = $$("input, button", p.node).filter((x) => x.offsetParent && x.tabIndex >= 0);
+    const k = all.indexOf(document.activeElement), n = k + (e.shiftKey ? -1 : 1);
+    if (n < 0 || n >= all.length) { done(); all.at(e.shiftKey ? -1 : 0)?.focus(); }
+  }
+}
+function spLater() {
+  clearTimeout(SP.timer);
+  $(".sp-clear", SP.node).hidden = !SP.input.value;
+  SP.timer = setTimeout(spRun, 220);
+}
+function spScope(k) {
+  if (!SP || (SP.scope === k && !SP.person)) return;
+  SP.scope = k; SP.person = null;
+  spRun(true);
+}
+function spPerson(p) { SP.person = p; SP.input.focus({ preventScroll: true }); spRun(true); }
+// one page of what the panel shows: the same calls the list makes, with the panel's own words
+const spMail = (p, offset) => (p.person ? api("search", { q: "", who: p.person.addr, limit: PAGE, offset })
+  : p.scope === "people" || p.scope === "files" ? Promise.resolve(NO_ROWS) : api("search", { q: p.q, limit: PAGE, offset }));
+const spFinds = (p) => findsFor({ query: p.q, scope: p.scope, person: p.person, personFiles: false });
+function spRun(force = false) {
+  const p = SP;
+  if (!p) return Promise.resolve();
+  clearTimeout(p.timer); p.timer = 0;
+  const q = p.input.value.trim();
+  $(".sp-clear", p.node).hidden = !p.input.value;
+  if (q === p.q && force !== true) return p.run || Promise.resolve();
+  if (q !== p.q) p.person = null;
+  p.q = q;
+  lastSearch = { q, scope: p.scope };
+  p.syncScopes(p.person ? "people" : p.scope, SCOPES.map((k) => t("scope_" + k)));
+  const seq = ++p.seq;
+  if (!q) { p.rows = []; p.finds = null; p.more = false; p.since = 0; p.run = null; spDraw(); return Promise.resolve(); }
+  return p.run = (async () => {
+    try {
+      const [r, f] = await Promise.all([spMail(p, 0), spFinds(p)]);
+      if (SP !== p || seq !== p.seq) return;
+      p.rows = r.rows.filter((x) => !hidden.has(x.id)); p.got = r.rows.length; p.more = !!r.more; p.since = r.text_since || 0; p.finds = f;
+      spDraw();
+    } catch (e) { if (SP === p && seq === p.seq) fail(e); }
+  })();
+}
+async function spMore() {
+  const p = SP, seq = p?.seq;
+  const files = p && !p.person && p.scope === "files" && p.finds?.filesMore;
+  if (!p || p.busy || !(files || p.more)) return;
+  p.busy = true;
+  try {
+    const n = p.items.length;
+    if (files) {
+      const r = await api("search_files", { q: p.q, limit: 100, offset: p.finds.files.length });
+      if (SP !== p || seq !== p.seq) return;
+      p.finds.files.push(...r.rows); p.finds.filesMore = r.more;
+      for (const f of r.rows) spAdd(p, spFile(p, f));
+    } else {
+      const r = await spMail(p, p.got);
+      if (SP !== p || seq !== p.seq) return;
+      const have = new Set(p.rows.map((x) => x.id));
+      const add = r.rows.filter((x) => !have.has(x.id) && !hidden.has(x.id));
+      p.rows.push(...add); p.got += r.rows.length; p.more = !!r.more && r.rows.length > 0;
+      for (const x of add) spAdd(p, spRow(p, x));
+    }
+    if (!n) spAt(0, false);
+  } catch (e) { if (SP === p) { p.more = false; fail(e); } } finally { p.busy = false; }
+}
+// an item: { node, open }; the arrows walk the items, headings are passed over
+function spAdd(p, item) {
+  item.node.classList.add("sp-item");
+  item.node.id = "sp-" + p.items.length;
+  item.node.setAttribute("role", "option");
+  p.items.push(item);
+  p.list.append(item.node);
+}
+const spHl = (p) => { const re = p.person ? null : termsRe(searchTerms(p.q)); return (s) => hlText(s, re); };
+function spRow(p, r) {
+  const h = spHl(p), out = r.folder === "sent" || r.folder === "drafts";
+  const name = out ? (r.to.length ? t("to_x", r.to.slice(0, 3).map(who).join(", ")) : t("draft")) : who(r.from);
+  const open = () => spOpen(r);
+  return { open, node: el("div", { class: "sp-row" + (r.unread ? " unread" : ""), onclick: open, html:
+    `<span class="who" dir="auto">${h(name)}</span><span class="meta">${r.folder !== "inbox" ? `<span class="tag">${esc(folderName(r.folder))}</span>` : ""}` +
+    `${r.atts.length ? icon("paperclip", "small") : ""}<span>${esc(shortTime(r.ts))}</span></span>` +
+    `<span class="line" dir="auto"><span class="subj">${h(r.subject || t("no_subject"))}</span>${r.snippet ? `<span class="snip">${h(r.snippet)}</span>` : ""}</span>` }) };
+}
+function spFile(p, f) {
+  const open = () => { const q = p.q; closeSearch(false); showFile(f, q); };
+  return { open, node: fileRow(f, 0, null, { open, hl: spHl(p) }) };
+}
+function spWho(p, x) {
+  const open = () => spPerson(x);
+  return { open, node: personRow(x, 0, null, { open, hl: spHl(p) }) };
+}
+function spDraw() {
+  const p = SP, f = p.finds, all = p.scope === "all" && !p.person;
+  p.items = [];
+  p.list.replaceChildren();
+  p.list.scrollTop = 0;
+  const some = p.rows.length || f?.people.length || f?.files.length;
+  p.node.classList.toggle("blank", !p.q);
+  const head = (k, more) => p.list.append(findHead(t("scope_" + k), more ? () => spScope(k) : null));
+  if (p.person) p.list.append(el("div", { class: "person-card" }, iconBtn("arrow-left", t("back"), () => spPerson(null), { key: "Esc" }),
+    el("div", { class: "avatar" }, initials(p.person)),
+    el("div", { class: "find-text" }, el("div", { class: "find-name", dir: "auto" }, p.person.name || p.person.addr), p.person.name ? el("div", { class: "find-sub" }, p.person.addr) : null)));
+  if (p.q && !some) p.list.append(el("div", { class: "rows-empty", html: icon("search", "big") + `<span>${esc(t("no_results"))}</span>` }));
+  if (f?.people.length) { if (all) head("people", f.peopleMore); for (const x of f.people) spAdd(p, spWho(p, x)); }
+  if (f?.files.length) { if (all || p.person) head("files", all && f.filesMore); for (const x of f.files) spAdd(p, spFile(p, x)); }
+  if (p.rows.length && (all || p.person) && p.items.length) head("mail", all);
+  for (const x of p.rows) spAdd(p, spRow(p, x));
+  $(".sp-note", p.foot).textContent = p.since && !p.person ? t("text_since", fmt(p.since, { year: "numeric", month: "short", day: "numeric" })) : "";
+  p.at = 0;
+  spAt(0, false);
+}
+function spAt(k, show = true) {
+  const p = SP;
+  p.items[p.at]?.node.classList.remove("on");
+  p.items[p.at]?.node.setAttribute("aria-selected", "false");
+  p.at = k;
+  const n = p.items[k]?.node;
+  if (!n) return p.input.removeAttribute("aria-activedescendant");
+  n.classList.add("on");
+  n.setAttribute("aria-selected", "true");
+  p.input.setAttribute("aria-activedescendant", n.id);
+  if (!show) return;
+  if (k === 0) p.list.scrollTop = 0; else n.scrollIntoView({ block: "nearest" });
+}
+// the words typed may not have been searched yet: wait for their results, never open what the old ones found
+async function spEnter() {
+  const p = SP, q = p.input.value.trim();
+  await spRun();
+  if (SP === p && p.q === q && p.input.value.trim() === q) p.items[p.at]?.open();
+}
+async function spOpen(r) {
+  const q = SP.person ? null : SP.q;
+  closeSearch(false);
+  if (S.rows.some((x) => x.id === r.id)) return selectRow(r.id, { q });
+  if (S.compose && !(await leaveCompose())) return;
+  S.sel = null; S.multi.clear(); syncSel();
+  if (r.folder === "drafts") return openCompose({ mode: "draft", id: r.id });
+  openThread(r.id, q);
+}
+// the results as the mail list, where several can be picked, moved or labelled at once
+async function spInList() {
+  const p = SP, q = p.input.value.trim();
+  if (!q) return;
+  const { scope, person } = p;
+  closeSearch(false);
+  $("#search").value = q;
+  syncSearchUI();
+  S.scope = scope;
+  if (S.query === q) { S.person = null; S.personFiles = false; drawScopes(); loadList(); } else runSearch();
+  if (person) openPerson(person);
+  $("#rows").focus({ preventScroll: true });
+}
 
 // ---------------------------------------------------------------- reader
 
@@ -2387,7 +2605,7 @@ function showEmpty() {
   $("#pane").replaceChildren(welcome());
   renderToolbar();
 }
-// No mail open: monochrome paper-plane & dashed flight-trail line-art backdrop, with the unread pill when there is
+// No mail open: a small line drawing (frontend/src/Welcome.svelte), with the unread pill when there is
 // unread mail (#218)
 function syncWelcome() { syncFilterUI(); }
 function welcome() {
@@ -2483,17 +2701,19 @@ function easeUnread(was) {
 }
 
 let threadSeq = 0;
-async function openThread(id) {
+// q: the words it was found by in the search panel; the same mail drawn again keeps the ones it has
+async function openThread(id, q = S.focus === id ? openQ : null) {
   const seq = ++threadSeq;
+  openQ = q;
   S.focus = id; S.sched = null;
   let th;
   try { th = await api("thread", { id }); } catch (e) { if (seq === threadSeq) { fail(e); showEmpty(); } return; }
   if (seq !== threadSeq) return;
   S.thread = th;
-  hitScroll = S.query ? seq : 0;
+  hitScroll = S.query || openQ ? seq : 0;
   const rows = [...th.rows].reverse();
   const multi = rows.length > 1;
-  const doc = threadView({ multi, subject: hl(th.subject || t("no_subject")) });
+  const doc = threadView({ multi, subject: hlOpen(th.subject || t("no_subject")) });
   const openId = rows.some((r) => r.id === id) ? id : rows[0]?.id;
   const act = (ic, label, mode) => el("button", { class: "btn", onclick: () => openCompose({ mode, id: S.focus || id }), html: icon(ic, "small") + esc(label) });
   for (const r of rows) {
@@ -3115,7 +3335,7 @@ function attNode(a, id) {
   const node = el("div", { class: "att" + (a.program ? " att-program" : ""), role: "button", tabindex: "0", title: a.name,
     onclick: () => { if (dragged) { dragged = false; return; } open(); }, onkeydown: (e) => { if (e.key === "Enter" && !K.isIME(e)) open(); } },
     el("div", fileTile(a.name)),
-    el("div", { class: "att-text" }, el("div", { class: "att-name", html: hl(a.name) }),
+    el("div", { class: "att-text" }, el("div", { class: "att-name", html: hlOpen(a.name) }),
       a.program ? el("div", { class: "att-size att-warn", html: icon("triangle-alert", "small") + esc(t("program_file") + " · " + size(a.size)) })
         : el("div", { class: "att-size" }, size(a.size))),
     el("div", { class: "att-acts" }, iconBtn("download", t("download"), save)));
@@ -3469,7 +3689,7 @@ function markFrame(st) {
   if (!d?.body) return;
   for (const m of d.querySelectorAll("mark.rd-hit")) { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); }
   st.hits = [];
-  const re = hitRe();
+  const re = openRe();
   if (!re) return;
   const root = d.querySelector(".rd-root") || d.body;
   const skip = "style,script,title,textarea,noscript,mark";
@@ -3509,7 +3729,7 @@ function scrollToHit(st) {
 // the search changed: the marks in what is open follow it, and go when the search is cleared
 function markOpen() {
   for (const st of frames) if (st.quote && st.wrap.isConnected) { markFrame(st); st.fit?.(); }
-  for (const n of $$("#pane .doc-subject, #pane .att-name")) n.innerHTML = hl(n.textContent);
+  for (const n of $$("#pane .doc-subject, #pane .att-name")) n.innerHTML = hlOpen(n.textContent);
 }
 
 // where a link goes, shown at the foot of the reader while the pointer is on it
@@ -4648,7 +4868,7 @@ async function openSettings(opts) {
         finally { testBtn.disabled = false; }
       } }, t("test"));
       f.append(el("div", { style: "display:flex;gap:12px;align-items:center;flex-wrap:wrap" }, testBtn, res));
-      f.append(storageLine());
+      f.append(lab(t("keep_offline"), selectBox(KEEP_CHOICES.map((k) => [k, t("keep_" + k)]), v.keep_offline, (k) => { v.keep_offline = k; })), storageLine());
       body.append(el("h2", {}, t("account")), f);
     } else if (tab === "signature") {
       // a list of signatures, each with a name; one is the default for new mail, one for replies
@@ -4855,15 +5075,17 @@ async function openSettings(opts) {
     const changed = ["name", "user", "password", "imap_host", "imap_port", "smtp_host", "smtp_port"].some((k) => String(v[k] ?? "") !== String(s[k] ?? ""));
     const sigKey = (o) => JSON.stringify([(o.signatures || []).map(({ id, name, html }) => [id, name, html]), o.sig_new || "", o.sig_reply || ""]);
     const sigChanged = sigKey(v) !== sigKey(s);
-    if (!changed && !sigChanged) return closeLayer();
+    const keepChanged = v.keep_offline !== s.keep_offline;
+    if (!changed && !sigChanged && !keepChanged) return closeLayer();
     saveBtn.disabled = true;
     msg.replaceChildren();
     try {
       if (sigChanged) {
         Object.assign(s, await api("save_signatures", { signatures: v.signatures, sig_new: v.sig_new, sig_reply: v.sig_reply }));
-        if (!changed) { closeLayer(); toast(t("saved")); return; }
       }
-      const { signature, signatures, sig_new, sig_reply, ...acct } = v;
+      if (keepChanged) Object.assign(s, await api("keep_offline", { keep: v.keep_offline }));
+      if (!changed) { closeLayer(); toast(t("saved")); return; }
+      const { signature, signatures, sig_new, sig_reply, keep_offline, ...acct } = v;
       const b = await api("save_settings", { ...acct, account: true, folders: v.folders });
       S.boot = { ...S.boot, ...b };
       closeLayer();
@@ -4879,6 +5101,8 @@ async function openSettings(opts) {
   if (opts.focus) $(`input[data-k="${opts.focus}"]`, body)?.focus();
 }
 
+// how far back mail stays readable offline (glintmail.KEEP_OFFLINE)
+const KEEP_CHOICES = ["1w", "1m", "3m", "6m", "1y", "2y", "5y", "all"];
 // how much downloaded mail this computer keeps, and a button that clears it (it is fetched again when opened)
 function storageLine() {
   const gb = (n) => (n >= 1024 ** 3 ? (n / 1024 ** 3).toFixed(1) + " GB" : size(n));
@@ -5364,7 +5588,7 @@ function onKey(e) {
   else if (k === "l") { e.preventDefault(); labelKey([moveId()]); }
   else if (k === "u") { e.preventDefault(); toggleUnread(); }
   else if (k === "s") { e.preventDefault(); toggleFlag(); }
-  else if (k === "Escape" && S.query) { $("#search").value = ""; onSearch(true); }
+  else if (k === "Escape" && S.query) clearSearch();
 }
 document.addEventListener("keydown", onKey);
 

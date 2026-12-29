@@ -220,7 +220,7 @@ try {
   await sleep(1000);
   let hit = null;   // the mail with the words, once the list has narrowed to it (before that, the same sender's row is still in the full inbox)
   for (let i = 0; i < 30 && !hit; i++) {
-    if (await D.js(`document.querySelectorAll("#rows .row").length <= 2`)) hit = await byText("#rows .row", T.hitWho);
+    if (await D.js(`document.querySelectorAll(".sp-row").length`)) hit = await byText(".sp-row", T.hitWho);
     if (!hit) await sleep(150);
   }
   if (hit) { await clickBox(hit, 600); await opened(); }

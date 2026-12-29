@@ -77,7 +77,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, getaddresses, make_msgid, parsedate_to_datetime
 import encodings.aliases, unicodedata
 
-__version__ = "0.19.4"
+__version__ = "0.19.5"
 FROZEN = bool(getattr(sys, "frozen", False))      # inside the built Glintmail app
 
 # Chinese mail clients label text GB2312 but use GBK characters (e.g. 喆 in 陈喆). Strict GB2312
@@ -109,6 +109,7 @@ DEFAULTS = {
     "require_cc": [],
     "body_bytes": 30000,
     "body_chars": 20000,
+    "keep_offline": "all",  # how far back mail text stays on this computer: KEEP_OFFLINE
     "update_check": True,
     "lang": "system",       # the quote header's language: "en", "zh", or "system" (the computer's)
 }
@@ -218,6 +219,29 @@ class Cfg:
             if v == folder:
                 return k
         return folder
+
+
+# "Keep mail on this device for": the text and the cached copy of older mail stay on the server alone. Headers,
+# so sender, subject and file names, are always kept (#227). In days; "all": no limit.
+KEEP_OFFLINE = {"1w": 7, "1m": 30, "3m": 91, "6m": 183, "1y": 365, "2y": 731, "5y": 1826, "all": 0}
+
+
+def offline_since(now=None):
+    """Mail before this moment (a timestamp) is not kept on this computer; 0: everything is. A value nobody
+    knows (a typo in config.json, a newer version's choice) keeps everything: never drop mail on a guess."""
+    keep = CFG.d.get("keep_offline")
+    days = KEEP_OFFLINE.get(keep, 0) if isinstance(keep, str) else 0
+    return int((time.time() if now is None else now) - days * 86400) if days else 0
+
+
+def is_kept(folder, ts, now=None):
+    """Whether this mail's text belongs on this computer. Drafts and mail without a readable date always do."""
+    return not ts or ts <= 0 or ts >= offline_since(now) or folder == CFG.folders.get("drafts")
+
+
+def kept_sql(now=None):
+    """(sql, params): is_kept for rows of msgs."""
+    return "(ts>=? or ts<=0 or ts is null or folder=?)", [offline_since(now), CFG.folders.get("drafts") or ""]
 
 
 def env(name):
@@ -1041,11 +1065,11 @@ def cache_put(path, raw):
 def mail_raw(folder, uid, m=None):
     """One whole mail. The copy the app or an earlier command kept is used when there is one
     (a mail on the server never changes); a draft is always fetched, it may have been replaced."""
-    path = None
+    path = r = None
     if folder != CFG.folders.get("drafts"):
         with contextlib.suppress(sqlite3.Error):
             c = db()
-            r = c.execute("select uidv from msgs where folder=? and uid=?", (folder, uid)).fetchone()
+            r = c.execute("select uidv, ts from msgs where folder=? and uid=?", (folder, uid)).fetchone()
             c.close()
             if r:
                 path = cache_path(folder, r["uidv"], uid)
@@ -1055,8 +1079,14 @@ def mail_raw(folder, uid, m=None):
     if m is not None:
         raw = fetch_raw(m, folder, uid)
     else:
-        with session() as own:
-            raw = fetch_raw(own, folder, uid)
+        try:
+            with session() as own:
+                raw = fetch_raw(own, folder, uid)
+        except OSError as e:
+            if r and not is_kept(folder, r["ts"]):
+                die("can't reach the mail server (%s), and this mail is older than what is kept on this device. "
+                    "Connect to the internet to read it." % e)
+            raise
     if path:
         cache_put(path, raw)
     return raw
@@ -2414,13 +2444,73 @@ def fetch_new_bodies(m, c, folder, after, limit=NEW_TEXT):
     """The text of the newest mails a sync just added (id > after), on the sync's own connection, so the
     list shows each with its preview line at once instead of seconds later; older ones wait for the
     download that runs on its own. Returns how many were stored."""
-    uids = [r[0] for r in c.execute("select uid from msgs where folder=? and id>? and has_body=0 "
-                                    "order by id desc limit ?", (folder, after, limit))]
+    kept, args = kept_sql()
+    uids = [r[0] for r in c.execute("select uid from msgs where folder=? and id>? and has_body=0 and %s "
+                                    "order by id desc limit ?" % kept, (folder, after, *args, limit))]
     if not uids:
         return 0
     got = fetch_bodies_on(m, folder, uids)
     store_bodies(c, folder, got)
     return len(got)
+
+
+def missing_bodies(c):
+    """(text still to come, text left on the server because it is older than the offline window)."""
+    kept, args = kept_sql()
+    return tuple(c.execute("select coalesce(sum(%s), 0), coalesce(sum(not %s), 0) from msgs where has_body=0"
+                           % (kept, kept), args + args).fetchone())
+
+
+def drop_old_copies(c):
+    """Take what is older than the offline window off this computer: its text in the index and its cached copy.
+    Only what the server gives again: headers stay, and drafts, scheduled mail and saved files are not touched.
+    The caller holds the "bodies" lock. Returns how many mails' text went."""
+    since = offline_since()
+    if not since:
+        return 0
+    drafts = CFG.folders.get("drafts") or ""
+    old = "ts>0 and ts<? and folder!=?"
+    n = 0
+    while True:         # in short steps: the app reads and writes this index at the same time
+        ids = [r[0] for r in c.execute("select id from msgs where has_body=1 and %s limit 500" % old, (since, drafts))]
+        if not ids:
+            break
+        marks = ",".join("?" * len(ids))
+        c.execute("update fts set body='' where rowid in (%s)" % marks, ids)
+        c.execute("update msgs set body='', has_body=0 where id in (%s)" % marks, ids)
+        c.commit()
+        n += len(ids)
+    drop_old_files(c, since, drafts)
+    if n >= 500:        # the room is given back to the disk, unless somebody else is at the index right now
+        try:
+            c.execute("pragma busy_timeout=2000")
+            c.execute("insert into fts(fts) values('optimize')")
+            c.commit()
+            c.execute("vacuum")
+        except sqlite3.Error:
+            c.rollback()
+        finally:
+            c.execute("pragma busy_timeout=600000")
+    return n
+
+
+def drop_old_files(c, since, drafts, keep_used=3600):
+    """The cached copies of mail older than the window. One opened in the last hour stays until next time:
+    it may be on screen."""
+    root = os.path.join(CFG.home, "cache")
+    have = {}
+    for d, _, names in os.walk(root):
+        for f in names:
+            have.setdefault(os.path.join(d, f.split(".", 1)[0]), []).append(os.path.join(d, f))
+    if not have:
+        return
+    for r in c.execute("select folder, uidv, uid from msgs where ts>0 and ts<? and folder!=?", (since, drafts)):
+        stem = cache_path(r["folder"], r["uidv"], r["uid"])[:-len(".eml")]
+        for p in have.get(stem, ()):
+            with contextlib.suppress(OSError):
+                st = os.stat(p)
+                if max(st.st_atime, st.st_mtime) < time.time() - keep_used:
+                    os.remove(p)
 
 
 ATTS_BATCH = 200    # mails per FETCH of their BODYSTRUCTURE alone: a kilobyte or two each
@@ -2480,9 +2570,10 @@ def fill_atts(c, quiet=False):
 
 def sync_bodies(c, folders, limit=None, workers=1, quiet=False):
     """Bodies for rows that lack them, newest first. limit=None means all."""
-    rows = c.execute("select folder, uid from msgs where has_body=0 and folder in (%s) order by ts desc%s"
-                     % (",".join("?" * len(folders)), "" if limit is None else " limit %d" % limit),
-                     folders).fetchall()
+    kept, args = kept_sql()
+    rows = c.execute("select folder, uid from msgs where has_body=0 and folder in (%s) and %s order by ts desc%s"
+                     % (",".join("?" * len(folders)), kept, "" if limit is None else " limit %d" % limit),
+                     [*folders, *args]).fetchall()
     if not rows:
         return 0
     by_folder = {}
@@ -2554,8 +2645,12 @@ def bodies_later(c, folders):
     """The text of older mail is fetched by a process of its own: no command waits for it."""
     if "unittest" in sys.modules or getattr(sys, "frozen", False):
         return
-    if not c.execute("select 1 from msgs where has_body=0 and folder in (%s) limit 1"
-                     % ",".join("?" * len(folders)), folders).fetchone() and             not c.execute("select 1 from msgs where att_rows=0 limit 1").fetchone():
+    kept, args = kept_sql()
+    since = offline_since()
+    past = since and c.execute("select 1 from msgs where has_body=1 and ts>0 and ts<? and folder!=? limit 1",
+                               (since, CFG.folders.get("drafts") or "")).fetchone()     # text to take off
+    if not past and not c.execute("select 1 from msgs where has_body=0 and folder in (%s) and %s limit 1"
+                                  % (",".join("?" * len(folders)), kept), [*folders, *args]).fetchone() and             not c.execute("select 1 from msgs where att_rows=0 limit 1").fetchone():
         return
     with file_lock("bodies", wait=False) as got:
         if not got:
@@ -2576,6 +2671,7 @@ def cmd_bodies(a):
     with file_lock("bodies", wait=False) as got:
         if not got:
             return
+        drop_old_copies(c)
         fill_atts(c, quiet=True)
         for _ in range(500):
             if not sync_bodies(c, list(CFG.sync_folders), limit=150, workers=a.workers, quiet=True):
@@ -3015,10 +3111,11 @@ def file_out(r):
 def cmd_status(a):
     c = db()
     total = c.execute("select count(*) from msgs").fetchone()[0]
-    missing = c.execute("select count(*) from msgs where has_body=0").fetchone()[0]
+    missing, on_server = missing_bodies(c)
     last = c.execute("select v from meta where k='last_sync'").fetchone()
     per = c.execute("select folder, count(*) n from msgs group by folder").fetchall()
-    d = {"mails": total, "bodies_missing": missing, "last_sync": local_time(int(last[0])) if last else None,
+    d = {"mails": total, "bodies_missing": missing, "keep_offline": CFG.keep_offline,
+         "bodies_on_server_only": on_server, "last_sync": local_time(int(last[0])) if last else None,
          "folders": {r["folder"]: r["n"] for r in per}, "index": os.path.join(CFG.home, "index.db"),
          "version": __version__, "access": access()}
     st = update_state()
@@ -3051,6 +3148,7 @@ def cmd_sync(a):
         c.commit()
     with file_lock("bodies", wait=False) as got:
         if got:                 # else the app (or a background glintmail) is at it
+            drop_old_copies(c)
             fill_atts(c)
     if a.bodies:
         with file_lock("bodies", wait=True):
@@ -3071,7 +3169,10 @@ def cmd_search(a):
     rows = search_rows(c, words, a)
     print_rows(rows, a.json, total=search_total(c, words, a) if len(rows) >= a.limit else None, labels=labels_of(c, rows))
     if not a.json:
-        missing = c.execute("select count(*) from msgs where has_body=0").fetchone()[0]
+        missing, on_server = missing_bodies(c)
+        if on_server:
+            print("(mail before %s is searched by subject, people and attachment names only: its text is not kept on "
+                  "this device)" % local_time(offline_since())[:10], file=sys.stderr)
         if missing:
             print("(%d older mails are searchable by subject, people and attachment names only; "
                   "their bodies are still being indexed)" % missing, file=sys.stderr)

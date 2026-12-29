@@ -27,14 +27,10 @@ try {
   await sleep(300);
   await D.type(T.q, 30);
   await sleep(900);
-  await D.clickSel("#rows .row", 50);
-  await sleep(1200);
-  await D.move(640, 790, 10);
-  await sleep(400);
   await D.shot(out + "/search.png");
+  await D.clickSel(".sp-item .find-name, .sp-row", 50);
+  await sleep(1200);
   // compose: a reply the agent drafted, opened in the app
-  await D.clickSel("#search-clear", 50);
-  await sleep(500);
   const l = await call("list", { folder: "inbox" });
   const row = (l.data || l).rows.find((x) => JSON.stringify(x).includes(T.who));
   await call("demo_ask", { id: row.id, html: T.body });

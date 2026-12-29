@@ -371,6 +371,7 @@ TEXT_SIZES = (12, 13, 14, 15, 16, 18, 20)
 
 
 GONE_MSG = "This mail is no longer here. It may have been moved or deleted."
+NOT_KEPT_MSG = "This mail is older than what is kept on this device. Connect to the internet to read it."
 CONFIG_MSG = "The settings file can't be read. Sign in again to make a new one."
 
 
@@ -2456,6 +2457,7 @@ class Backend:
     def prefetch(self, rows, whole=False):
         if self.demo or not rows:
             return
+        rows = [r for r in rows if R.is_kept(r["folder"], r["ts"])]     # older mail is fetched when it is opened (#227)
         for r in reversed(rows):                # the first of them ends up first in line
             k = (r["folder"], r["uidv"], r["uid"])
             size = r["size"] or 0
@@ -2913,6 +2915,7 @@ class Backend:
 
     # ---- the text of mail that has only its headers: one worker, its own connection (#57)
 
+    dropped = (None, 0)     # the offline window last applied, and when (R.drop_old_copies)
     BODY_ROUND = 400        # rows taken per round, newest first
     BODY_PAUSE = 0.2        # seconds between two FETCH commands: the server serves a whole company
     BODY_QUIET = 2          # seconds after the user's last action before the download goes on
@@ -3017,19 +3020,26 @@ class Backend:
     def fetch_bodies_now(self, c):
         """Newest first, many mails per command, one SELECT per folder, at a polite pace, making way
         for the user; no folder or flag work in between (that was a whole sync per 50 mails)."""
-        gen = self.gen
+        gen, keep = self.gen, R.CFG.keep_offline
+        if self.dropped[0] != keep or time.time() - self.dropped[1] > 3600:     # the window moves on by itself
+            if R.drop_old_copies(c):
+                self.bump()
+            self.dropped = (keep, time.time())
         self.fill_atts_now(c, gen)
         folders = self.body_folders()
         if not folders:
             return
         marks = ",".join("?" * len(folders))
-        count = "select count(*) from msgs where has_body=0 and folder in (%s)" % marks
-        left = c.execute(count, folders).fetchone()[0]
+        kept, args = R.kept_sql()
+        want = "from msgs where has_body=0 and folder in (%s) and %s" % (marks, kept)
+        args = [*folders, *args]
+        count = "select count(*) " + want
+        left = c.execute(count, args).fetchone()[0]
         skip = set()                    # asked this time and not given: tried again on a later pass
         self.bodies = {"done": 0, "left": left}
         while left > len(skip) and not self.stopping.is_set():
-            rows = c.execute("select folder, uid from msgs where has_body=0 and folder in (%s) order by ts desc "
-                             "limit ?" % marks, folders + [self.BODY_ROUND + len(skip)]).fetchall()
+            rows = c.execute("select folder, uid %s order by ts desc limit ?" % want,
+                             [*args, self.BODY_ROUND + len(skip)]).fetchall()
             rows = [r for r in rows if (r["folder"], r["uid"]) not in skip][:self.BODY_ROUND]
             if not rows:
                 break
@@ -3040,8 +3050,8 @@ class Backend:
                 for k in range(0, len(uids), R.BODY_BATCH):
                     part = uids[k:k + R.BODY_BATCH]
                     self.quiet_wait(gen)
-                    if self.stopping.is_set() or gen != self.gen:
-                        return              # quitting, or the account changed (#59)
+                    if self.stopping.is_set() or gen != self.gen or keep != R.CFG.keep_offline:
+                        return              # quitting, or the account (#59) or how much mail to keep changed (#227)
                     try:
                         got = self.body_fetch(f, part)
                     except LookupError:     # the folder went (renamed or deleted elsewhere): not again this time
@@ -3052,7 +3062,7 @@ class Backend:
                     self.bodies = {"done": self.bodies["done"] + len(got), "left": max(0, left - len(got))}
                     left = self.bodies["left"]
                     self.stopping.wait(self.BODY_PAUSE)
-            left = c.execute(count, folders).fetchone()[0]
+            left = c.execute(count, args).fetchone()[0]
 
     def look(self):
         """The index was written by someone else (the sync, the CLI in a terminal): the page loads its list again."""
@@ -3710,7 +3720,11 @@ class Backend:
             rows = [r for r in rows if r["folder"] not in skip]
         if not ns.offset:
             self.prefetch(rows[:10])
-        return {"rows": self.rows_json(rows), "more": more}
+        out = {"rows": self.rows_json(rows), "more": more}
+        since = R.offline_since()
+        if words and since and self.q("select 1 from msgs where has_body=0 and ts>0 and ts<? limit 1", (since,)):
+            out["text_since"] = since       # older mail was looked up without its text (#227)
+        return out
 
     def api_search_people(self, a):
         """The people the search box's words find (R.search_people): [{name, addr, mails, sent, last}]."""
@@ -3789,7 +3803,7 @@ class Backend:
         rows = [x for x in rows if x["folder"] not in skip or x["id"] == r["id"]]
         if not self.demo:       # the mails just below the opened one, then the rest of its thread
             self.prefetch(rows[-6:][::-1])
-            self.prefetch(self.q("select folder, uidv, uid, size from msgs where folder=? and ts<=? "
+            self.prefetch(self.q("select folder, uidv, uid, size, ts from msgs where folder=? and ts<=? "
                                  "order by ts desc, uid desc limit 8", (r["folder"], r["ts"])))
         return {"subject": r["subject"] or "", "rows": self.name_people(self.rows_json(rows)), "id": a["id"]}
 
@@ -3813,9 +3827,11 @@ class Backend:
                 out = self.build_message(i)
                 if not self.demo:
                     self.cache_message(cache_key, out)
-        except BaseException:
+        except BaseException as e:
             if back:
                 back()                  # a mail that did not open was not read
+            if r is not None and not R.is_kept(r["folder"], r["ts"]) and explain(e)[1] == "offline":
+                fail(NOT_KEPT_MSG, str(e))
             raise
         if send:
             send()                      # the server hears it in the background, now that the mail is open
@@ -5750,7 +5766,33 @@ class Backend:
                 "imap_port": R.CFG.imap.get("port", 993), "smtp_host": R.CFG.smtp.get("host", ""),
                 "smtp_port": R.CFG.smtp.get("port", 465),
                 "signature": self.signature(), **self.api_signatures({}), "has_password": self.has_password(),
-                "folders": dict(R.CFG.folders), "config": config_path(), "demo": self.demo}
+                "folders": dict(R.CFG.folders), "config": config_path(), "demo": self.demo,
+                "keep_offline": R.CFG.keep_offline if R.CFG.keep_offline in R.KEEP_OFFLINE else "all"}
+
+    def api_keep_offline(self, a):
+        """How far back this account's mail stays on this computer (#227). The text download then takes off what
+        is older, or brings in what is missing."""
+        if self.demo:
+            fail("Settings can't be changed in the demo.")
+        keep = a.get("keep")
+        if keep not in R.KEEP_OFFLINE:
+            fail("bad request")
+        path = config_path()
+        with self.cfglock:
+            try:
+                with open(path, encoding="utf-8") as f:
+                    raw = json.load(f)
+            except (OSError, ValueError) as e:
+                fail(CONFIG_MSG, str(e))
+            if not isinstance(raw, dict):
+                fail(CONFIG_MSG)
+            raw["keep_offline"] = keep
+            write_config(path, raw)
+            R.CFG = R.load_config(path)
+        self.pre.clear()
+        self.start_bodies()
+        self.bump()
+        return {"keep_offline": keep}
 
     def has_password(self):
         if self.demo:
@@ -6592,6 +6634,10 @@ def make_handler(backend, token):
                 return self.send(400, b'{"ok":false,"error":"bad request"}')
             if not self.host_ok() or not secrets.compare_digest(self.headers.get("X-Token", ""), token):
                 self.close_connection = True
+                if n <= 65536:          # closing on unread bytes resets the connection on Windows, and the answer is lost
+                    with contextlib.suppress(OSError):
+                        self.connection.settimeout(2)       # a stranger that never sends them does not hold a thread
+                        self.rfile.read(n)
                 return self.send(403, b'{"ok":false,"error":"forbidden"}')
             if n > 200 * 1024 * 1024:
                 self.close_connection = True
