@@ -1,6 +1,6 @@
 // glintmail desktop app. Talks to glintmail_app.py over /api/<name> (JSON, X-Token header).
 import {
-  composeView, menuView, mountWelcome, scopeView, selectionView,
+  timePicker, remindersView, composeView, menuView, mountWelcome, scopeView, selectionView,
   settingsView, setupView, sheetView, shortcuts, threadView, toastView,
 } from "./components.js";
 import { ICONS } from "./icons.js";
@@ -594,15 +594,10 @@ function renderNav() {
   navLabels(nav);
   applyFold();
   const who_ = S.boot.demo ? t("demo") : S.boot.user;
-  const winAcct = $("#win-account");
-  if (winAcct) {
-    const label = S.boot.demo ? t("demo") : (S.boot.name || (S.boot.user || "").split("@")[0] || S.boot.user || "");
-    const av = (Array.from(label)[0] || "?").toUpperCase();
-    winAcct.replaceChildren(el("span", { class: "acct-av" }, av), el("span", { class: "acct-name" }, label), el("span", { html: icon("chevron-down") }).firstChild);
-    winAcct.dataset.tip = who_; winAcct.setAttribute("aria-label", who_);
-  }
-  const macAcct = $("#mac-account");
-  if (macAcct) { macAcct.innerHTML = icon("circle-user-round"); macAcct.dataset.tip = who_; macAcct.setAttribute("aria-label", who_); }
+  const label = S.boot.demo ? t("demo") : (S.boot.name || (S.boot.user || "").split("@")[0]);
+  $("#account").dispatchEvent(new CustomEvent("account", { detail: {
+    address: who_, label, glyph: icon(WIN ? "chevron-down" : "circle-user-round"),
+  } }));
   const footSet = $("#foot-settings"), footKey = $("#foot-shortcuts");
   if (footSet) footSet.innerHTML = icon("settings") + `<span class="label">${esc(t("settings"))}</span>`;
   if (footKey) footKey.innerHTML = icon("keyboard") + `<span class="label">${esc(t("shortcuts"))}</span>`;
@@ -1169,22 +1164,20 @@ const syncNow = () => api("sync").then(() => toast(t("syncing"), { id: "sync" })
 // the account menu at the top of the sidebar (a pill on Windows, an icon beside Compose on the Mac);
 // Settings and Shortcuts are in the sidebar's footer
 function accountMenu(anchor) {
-  const at = anchor instanceof Element ? anchor : $("#win-account") || $("#mac-account");
+  const at = anchor instanceof Element ? anchor : $("#account");
   const accts = (S.boot.accounts || []).filter((x) => x.user || x.active);
   const items = [];
   if (accts.length > 1) {
     for (const ac of accts) {
       items.push({
         icon: "circle-user-round",
-        label: ac.user || ac.name,
+        label: ac.user || ac.name, hint: ac.active ? "" : t("account_window"),
         on: !!ac.active,
         run: async () => {
-          if (ac.active) return;
-          try {
-            const b = await api("switch_account", { name: ac.name });
-            S.boot = b; S.folder = "inbox"; S.sel = null; S.thread = null; S.rows = [];
-            renderNav(); showEmpty(); loadList();
-          } catch (e) { fail(e); }
+          if (!ac.active) {
+            try { await api("switch_account", { name: ac.name }); }
+            catch (e) { fail(e); }
+          }
         },
       });
     }
@@ -1193,6 +1186,7 @@ function accountMenu(anchor) {
     items.push({ note: S.boot.demo ? t("demo") : S.boot.user });
   }
   items.push(
+    { icon: "calendar-clock", label: t("reminders"), run: showReminders },
     { icon: "refresh-cw", label: t("sync_now"), key: MOD + "R", run: syncNow },
     { icon: "folder-plus", label: t("new_folder"), run: () => newFolder() },
   );
@@ -2477,6 +2471,7 @@ function renderToolbar() {
     iconBtn("folder-input", t("move_to"), (e) => moveMenu(e.currentTarget, [mv]), { key: "V", disabled: !has || !rm }),
     iconBtn("tag", t("label_it"), (e) => labelMenu(e.currentTarget, [mv]), { key: "L", disabled: !has || !rm }),
     iconBtn(r && r.unread ? "mail-open" : "mail", r && r.unread ? t("read") : t("unread"), toggleUnread, { key: "U", disabled: !has, cls: r && r.unread ? "" : "unread-mark" }),
+    iconBtn("calendar-clock", t("reminders"), (e) => reminderMenu(e.currentTarget, id)),
     iconBtn("printer", t("print"), printMail, { key: MOD + "P", disabled: !has }),
     iconBtn("star", r?.flagged ? t("unflag") : t("flag"), toggleFlag, { key: "S", disabled: !has, cls: r?.flagged ? "on fill" : "" }),
   );
@@ -4530,29 +4525,56 @@ function laterMenu(anchor) {
   menu(anchor, items);
 }
 
-function pickTimeSheet() {
+function pickTimeSheet(title = "send_later", choose = (ts) => sendCompose(false, ts)) {
   const tom = addDays(zparts(Date.now()), 1);
   const pad = (n) => String(n).padStart(2, "0");
-  const date = el("input", { type: "date", value: `${tom.y}-${pad(tom.m)}-${pad(tom.d)}` });
-  const time = el("input", { type: "time", value: "08:00", step: 300 });
-  const err = el("div");
-  const go = () => {
-    const [y, m, d] = date.value.split("-").map(Number), [h, mi] = time.value.split(":").map(Number);
-    const ts = y && h != null && !isNaN(mi) ? zepoch(y, m, d, h, mi) : 0;
-    if (!ts || ts * 1000 < Date.now() + 30e3) { err.replaceChildren(el("div", { class: "msg-err", html: icon("triangle-alert") + esc(t("pick_future")) })); return; }
-    closeLayer();
-    sendCompose(false, ts);
-  };
-  const box = sheet(el("div", { class: "pick-time" },
-    el("h2", { html: icon("calendar-clock") + esc(t("send_later")) }),
-    el("div", { class: "form" },
-      el("div", { class: "two-even" }, el("label", {}, el("span", { class: "lab" }, t("date")), date), el("label", {}, el("span", { class: "lab" }, t("time")), time)),
-      el("div", { class: "note", html: icon("globe", "small") + esc((TZ || SYS_TZ).replace(/_/g, " ")) }), err),
-    el("div", { class: "sheet-acts" },
-      el("button", { class: "btn", onclick: closeLayer }, t("cancel")),
-      el("button", { class: "btn primary", onclick: go }, t("schedule")))));
-  box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !K.isIME(e)) { e.preventDefault(); go(); } });
-  date.focus();
+  const box = sheet(timePicker({ title, t, icon, epoch: zepoch, close: closeLayer, choose,
+    zone: (TZ || SYS_TZ).replace(/_/g, " "), initial: [tom.y, pad(tom.m), pad(tom.d)].join("-") }));
+  box.querySelector("input").focus();
+}
+
+function reminderMenu(anchor, id) {
+  const items = ["snooze", "followup"].map((mode) => ({
+    icon: "calendar-clock", label: t(mode),
+    run: () => pickTimeSheet(mode, async (at) => {
+      try {
+        await api("snooze", { id, followup: mode === "followup", at });
+        toast(t(mode), { sub: laterTime(at), action: { label: t("undo"), run: () => cancelReminder(id) } });
+        await loadList({ quiet: true });
+      } catch (e) { fail(e); }
+    }),
+  }));
+  menu(anchor, [...items, "-", { icon: "calendar", label: t("reminders"), run: showReminders }]);
+}
+async function cancelReminder(id) {
+  try {
+    await api("snooze", { cancel: id });
+    await loadList({ quiet: true });
+    return true;
+  } catch (e) { fail(e); return false; }
+}
+async function showReminders() {
+  try {
+    const { snoozed, due } = await api("snoozed");
+    const open = async (id) => {
+      if (S.compose && !(await leaveCompose())) return;
+      closeLayer();
+      if (due.some((r) => r.id === id)) await cancelReminder(id);
+      await openMail(id);
+    };
+    sheet(remindersView({ rows: snoozed, t, time: longTime, open, cancel: cancelReminder, close: closeLayer }));
+  } catch (e) { fail(e); }
+}
+let reminderKey = "";
+function showDue(rows) {
+  if (!inFront()) return;
+  const key = JSON.stringify(rows.map((r) => [r.id, r.wake_at]));
+  if (key === reminderKey) return;
+  reminderKey = key;
+  if (rows.length) toast(t("reminders") + " (" + rows.length + ")", {
+    id: "reminders", sub: rows[0].subject || t("no_subject"), icon: "calendar-clock",
+    action: { label: t("open"), run: showReminders },
+  });
 }
 
 // drop files on the reader: attach (opens a new mail when none is open)
@@ -5467,6 +5489,7 @@ async function refreshCounts() {
   try {
     const st = await api("status", { focus: inFront(), web_notice: canNotice(), rev: S.rev, inbox_stamp: watchedInbox() });
     applyStatus(st);
+    showDue(st.reminders || []);
   } catch { /* next poll */ }
 }
 // new mail: the list shows it (the row, its dot, the Inbox count), so the page adds no pill of its own; with the
@@ -5564,8 +5587,7 @@ function drawProblem() {
   const st = S.status || {}, b = $("#banner");
   const kind = st.error ? problemKind(st) : null;
   const key = st.error ? kind + "|" + st.error : null;
-  $("#win-account")?.classList.toggle("alert", !!key);
-  $("#mac-account")?.classList.toggle("alert", !!key);
+  $("#account").dispatchEvent(new CustomEvent("account", { detail: { alert: !!key } }));
   $("#here-btn")?.classList.toggle("alert", !!key);       // the sidebar is a drawer: its button carries the dot
   clearTimeout(prob.timer);
   if (!key || prob.dismissed === key) {
@@ -5739,9 +5761,6 @@ async function checkUpdates() {
 // ---------------------------------------------------------------- start
 
 document.documentElement.classList.add(MAC ? "mac" : WIN ? "win" : "other");
-// the account: on Windows a switcher in the top row; elsewhere an icon at the foot of the sidebar, so the Mac's
-// window buttons keep the top left to themselves (#212)
-if (WIN) $("#mac-account").remove(); else $("#win-account").remove();
 function fullScreenCheck() {
   document.documentElement.classList.toggle("fullscreen", innerHeight >= screen.height - 1 && innerWidth >= screen.width - 1);
 }
@@ -5813,10 +5832,8 @@ function start(boot) {
   $("#here-btn").onclick = () => sideOpen(true);
   $("#side-scrim").onclick = () => sideOpen(false);
   placeCompose();
-  const winAcct = $("#win-account");
-  if (winAcct) winAcct.onclick = () => accountMenu(winAcct);
-  const macAcct = $("#mac-account");
-  if (macAcct) macAcct.onclick = () => accountMenu(macAcct);
+  $("#account").onclick = () => accountMenu($("#account"));
+
   const footSet = $("#foot-settings"), footKey = $("#foot-shortcuts");
   if (footSet) footSet.onclick = () => { sideOpen(false); openSettings(); };
   if (footKey) footKey.onclick = () => { sideOpen(false); shortcutsSheet(); };

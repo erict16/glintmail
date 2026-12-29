@@ -1367,3 +1367,9 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 
 .wz-btn kbd { min-width: 20px; height: 20px; padding: 0 4px; border: 0; border-radius: 4px; font: 500 11px/20px var(--font); background-color: rgba(255,255,255,.18); color: inherit; }
 .wz-btn.quiet kbd { background-color: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); color: var(--text-3); }
 @media (prefers-reduced-motion: reduce) { .wz *, .wz *::before, .wz *::after { animation: none !important; transition: none !important; } }
+
+.reminder-row { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.reminder-link { display: grid; flex: 1; min-width: 0; gap: 4px; text-align: start; padding: 12px 0; }
+.reminder-link span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reminder-link small { color: var(--text-3); }
+.reminder-link:hover span { text-decoration: underline; }

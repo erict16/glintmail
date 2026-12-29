@@ -1528,3 +1528,19 @@ const MORE_N_WELCOME = {
     wz_retry: "Erneut versuchen", wz_done_t: "Alles bereit", wz_open: "Posteingang öffnen", wz_provider: "Anbieter" },
 };
 for (const [k, v] of Object.entries(MORE_N_WELCOME)) Object.assign(LANGS[k], v);
+
+Object.assign(LANGS["en"], {"reminders": "Reminders", "snooze": "Snooze", "followup": "Follow up if no reply", "no_reminders": "No reminders", "account_window": "Open in a separate window"});
+
+Object.assign(LANGS["zh-Hans"], {"reminders": "提醒", "snooze": "稍后提醒", "followup": "未收到回复时提醒", "no_reminders": "暂无提醒", "account_window": "在独立窗口打开"});
+
+Object.assign(LANGS["zh-Hant"], {"reminders": "提醒", "snooze": "稍後提醒", "followup": "未收到回覆時提醒", "no_reminders": "暫無提醒", "account_window": "在獨立視窗開啟"});
+
+Object.assign(LANGS["ja"], {"reminders": "リマインダー", "snooze": "スヌーズ", "followup": "返信がない場合に通知", "no_reminders": "リマインダーなし", "account_window": "別のウィンドウで開く"});
+
+Object.assign(LANGS["ko"], {"reminders": "알림", "snooze": "나중에 알림", "followup": "답장이 없으면 알림", "no_reminders": "알림 없음", "account_window": "새 창에서 열기"});
+
+Object.assign(LANGS["es"], {"reminders": "Recordatorios", "snooze": "Posponer", "followup": "Avisar si no hay respuesta", "no_reminders": "Sin recordatorios", "account_window": "Abrir en otra ventana"});
+
+Object.assign(LANGS["fr"], {"reminders": "Rappels", "snooze": "Reporter", "followup": "Rappeler sans réponse", "no_reminders": "Aucun rappel", "account_window": "Ouvrir dans une autre fenêtre"});
+
+Object.assign(LANGS["de"], {"reminders": "Erinnerungen", "snooze": "Zurückstellen", "followup": "Bei fehlender Antwort erinnern", "no_reminders": "Keine Erinnerungen", "account_window": "In eigenem Fenster öffnen"});

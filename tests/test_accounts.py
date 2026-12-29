@@ -15,9 +15,10 @@ class MultiAccounts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             old_cfg = R.CFG
             try:
-                with mock.patch.dict(os.environ, {"HOME": td}, clear=False):
+                with mock.patch.dict(os.environ, {"HOME": td, "USERPROFILE": td}, clear=False):
                     os.environ.pop("GLINTMAIL_CONFIG", None)
                     os.environ.pop("GLINTMAIL_ACCOUNT", None)
+                    self.assertEqual(os.path.realpath(os.path.expanduser("~")), os.path.realpath(td))
                     # Add "work" profile
                     a = R.parser().parse_args(["accounts", "--add", "work", "--json"])
                     R.cmd_accounts(a)

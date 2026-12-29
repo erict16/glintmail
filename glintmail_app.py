@@ -2211,6 +2211,7 @@ class Backend:
         self.pre_now = None         # the mail the head start is fetching right now
         self.fg = 0                 # mails being fetched because somebody opened them
         self.built = collections.OrderedDict()  # id -> the opened mail as the page gets it
+        self.reminded = set()
         self.sched_wake = threading.Event()
         self.flag_q = queue.Queue()             # flag changes for the server, in the order they were made
         self.flag_thread = None
@@ -3304,44 +3305,62 @@ class Backend:
             return {"templates": tpls}
         return {"templates": R.templates_load()}
 
-    def api_snoozed(self, a):
+    def check_reminders(self):
+        # Keep due items until the reader opens or dismisses them, including after a restart.
         with self.dblock:
-            due = R.snooze_pop_due(self.c)
-            items = R.snooze_list(self.c)
-        return {"snoozed": items, "due": due}
+            due = R.snooze_pop_due(self.c, retain=True)
+            keys = {(x["id"], x["wake_at"]) for x in due}
+            fresh = [x for x in due if (x["id"], x["wake_at"]) not in self.reminded]
+            self.reminded = keys
+        if fresh:
+            self.bump()
+            if not self.demo and time.time() - self.focus_at > 12 and self.prefs().get("notify", True):
+                system_notice(APP_NAME, fresh[0]["subject"] or APP_NAME)
+        return due
+
+    def api_snoozed(self, a):
+        due = self.check_reminders()
+        with self.dblock:
+            return {"snoozed": R.snooze_list(self.c), "due": due}
 
     def api_snooze(self, a):
         with self.dblock:
             if a.get("cancel"):
-                ok = R.snooze_cancel(self.c, str(a["cancel"]))
-                return {"cancelled": str(a["cancel"]), "found": ok}
-            wake_at = R.parse_wake_time(str(a.get("when") or ""))
-            mode = "followup" if a.get("followup") else "snooze"
-            return R.snooze_add(self.c, str(a.get("id") or ""), wake_at, mode=mode)
+                key = str(a["cancel"])
+                result = {"cancelled": key, "found": R.snooze_cancel(self.c, key)}
+            else:
+                wake_at = int_in(a, "at", 0) or R.parse_wake_time(str(a.get("when") or ""))
+                if wake_at <= time.time():
+                    fail("Choose a future time.")
+                mode = "followup" if a.get("followup") else "snooze"
+                result = R.snooze_add(self.c, str(a.get("id") or ""), wake_at, mode=mode)
+        self.bump()
+        return result
 
     def api_accounts(self, a):
         return {"accounts": [] if self.demo else R.list_accounts()}
 
     def api_switch_account(self, a):
-        if self.demo:
-            raise ApiError("Accounts cannot be switched in demo mode.")
+        # A live backend owns its IMAP sessions, cache, pending sends and DB for its
+        # entire lifetime. The target mailbox's instance lock raises an existing window.
         name = (a.get("name") or "").strip()
-        if not name:
-            raise ApiError("Account name is required.")
-        try:
-            R.switch_account(name)
-        except SystemExit as e:
-            raise ApiError(str(e)) from None
-        with self.dblock:
-            with contextlib.suppress(Exception):
-                self.c.close()
-            self.c = R.db()
-            self.built.clear()
-            self.fc = (None, None)
-            self.found = {}
-        self.gen += 1
-        self.wake.set()
-        return self.api_boot({})
+        if self.demo or not name:
+            fail("Select an account.")
+        target = next((x for x in R.list_accounts() if x["name"] == name), None)
+        if not target or not os.path.isfile(target["config"]):
+            fail("Account not found.")
+        if target["active"]:
+            return {"opened": name}
+        env = os.environ.copy()
+        env.pop("GLINTMAIL_CONFIG", None)
+        env.pop("GLINTMAIL_APP_TOKEN", None)
+        env["GLINTMAIL_ACCOUNT"] = name
+        env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+        cmd = [sys.executable]
+        if not R.FROZEN:
+            cmd.append(os.path.abspath(__file__))
+        subprocess.Popen(cmd, env=env)
+        return {"opened": name}
 
     def labels_now(self):
         try:
@@ -3408,12 +3427,13 @@ class Backend:
         # A sync heartbeat changes SQLite data_version even with no new mail.
         # Only skip a reload when the client still owns this exact inbox page.
         rev = self.rev
-        extra = {}
+        extra = {"reminders": self.check_reminders()}
         stamp = a.get("inbox_stamp")
         if stamp and a.get("rev") != rev:
             folder = R.CFG.folders.get("inbox", "inbox")
-            rows = self.q("select %s from msgs where folder=? order by ts desc, uid desc limit 100" % self.LIST,
-                          (folder,))
+            rows = self.q("select %s from msgs where folder=? and uid not in "
+                          "(select uid from snoozed where folder=? and mode='snooze' and wake_at>?) "
+                          "order by ts desc, uid desc limit 100" % self.LIST, (folder, folder, int(time.time())))
             if stamp == self.inbox_stamp(rows):
                 extra["same_inbox"] = stamp
         return {"rev": rev, **extra, "syncing": self.sync["running"], "error": self.sync["error"],
@@ -3567,6 +3587,10 @@ class Backend:
         limit = max(1, min(int_in(a, "limit", 100), 500))
         offset = max(0, min(int_in(a, "offset", 0), 10 ** 7))
         more, params = self.list_filter(a, key)
+        unfiltered = not more
+        if key == "inbox":
+            more += " and uid not in (select uid from snoozed where folder=? and mode='snooze' and wake_at>?)"
+            params = [*params, R.CFG.folder(key), int(time.time())]
         if key == "flagged":
             fs = self.flag_folders()
             rows = self.q("select %s from msgs where flagged=1 and folder in (%s)%s order by ts desc, uid desc limit ? offset ?"
@@ -3587,7 +3611,7 @@ class Backend:
             else:
                 self.prefetch(rows[:20])
         extra = {}
-        if key == "inbox" and not more and not offset and limit == 100 and a.get("watch_inbox"):
+        if key == "inbox" and unfiltered and not offset and limit == 100 and a.get("watch_inbox"):
             with self.dblock:
                 labels = R.labels_of(self.c, rows)
             extra["inbox_stamp"] = self.inbox_stamp(rows, labels)
@@ -5601,6 +5625,7 @@ class Backend:
                 break
             try:
                 self.send_due()
+                self.check_reminders()
             except (Exception, SystemExit):     # noqa: BLE001 - the loop must outlive any one mail
                 traceback.print_exc(file=sys.stderr)
 
@@ -7543,6 +7568,11 @@ def main(argv=None):
     # bundle) would sync and send scheduled mail beside the first. It brings the first one forward.
     instance = None
     if not a.demo:
+        # Pin this process even if the CLI changes its default while the app is running.
+        path = R.CFG.source_path
+        os.environ["GLINTMAIL_CONFIG"] = path
+        os.environ["GLINTMAIL_ACCOUNT"] = next(
+            (x["name"] for x in R.list_accounts() if os.path.abspath(x["config"]) == path), "default")
         instance = one_instance()
         if instance is None:
             ask_show()

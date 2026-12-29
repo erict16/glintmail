@@ -77,7 +77,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, getaddresses, make_msgid, parsedate_to_datetime
 import encodings.aliases, unicodedata
 
-__version__ = "0.19.3"
+__version__ = "0.19.4"
 FROZEN = bool(getattr(sys, "frozen", False))      # inside the built Glintmail app
 
 # Chinese mail clients label text GB2312 but use GBK characters (e.g. 喆 in 陈喆). Strict GB2312
@@ -251,7 +251,7 @@ def account_config_path(name):
     if not name or name == "default":
         home = os.path.expanduser("~")
         return os.path.join(home, ".config", "glintmail", "config.json")
-    if not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", name):
+    if name in (".", "..") or not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", name):
         die("Account name must use letters, digits, '.', '_' or '-'.")
     return os.path.join(accounts_dir(), name + ".json")
 
@@ -326,7 +326,9 @@ def load_config(path=None):
             else:
                 d[k] = v
     d["user"] = (d.get("user") if isinstance(d.get("user"), str) else "").strip().lower()
-    return Cfg(d)
+    cfg = Cfg(d)
+    cfg.source_path = os.path.abspath(path)
+    return cfg
 
 
 CFG = load_config()
@@ -5750,7 +5752,7 @@ def snooze_add(c, msg_id, wake_at, mode="snooze", now=None):
     if not r:
         die(f"No message found with id {msg_id!r}.")
     key = msg_id.strip()
-    tid = (r["irt"] or r["msgid"] or key or "").strip()
+    tid = (r["msgid"] or r["irt"] or key or "").strip()
     c.execute(
         "insert or replace into snoozed (id, folder, uid, wake_at, mode, thread_id, subject, created_at) "
         "values (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -5771,14 +5773,13 @@ def snooze_cancel(c, msg_id):
     return n > 0
 
 
-def snooze_pop_due(c, now=None):
+def snooze_pop_due(c, now=None, *, retain=False):
     """Return due snoozes/follow-ups and clear them. For mode='followup', suppress if a reply arrived since created_at."""
     now = int(time.time() if now is None else now)
     due = c.execute("select * from snoozed where wake_at <= ? order by wake_at asc", (now,)).fetchall()
     fired = []
     for s in due:
         s = dict(s)
-        c.execute("delete from snoozed where id=?", (s["id"],))
         if s["mode"] == "followup":
             # Check if a newer message in the same thread arrived from someone else
             replied = False
@@ -5794,7 +5795,10 @@ def snooze_pop_due(c, now=None):
                     for x in newer
                 )
             if replied:
+                c.execute("delete from snoozed where id=?", (s["id"],))
                 continue
+        if not retain:
+            c.execute("delete from snoozed where id=?", (s["id"],))
         fired.append(s)
     if due:
         c.commit()
