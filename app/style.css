@@ -349,6 +349,8 @@ kbd { display: inline-flex; align-items: center; justify-content: center; box-si
 /* drawn larger, a line would come out twice as heavy as in the small icons: this keeps it as fine as theirs */
 .rows-empty .i.big svg, .pane-empty .i.big svg { stroke-width: 1.1; }
 .rows-empty > span:last-child { font-size: 13px; font-weight: 400; }
+.rows-note { display: block; padding: 14px 20px; color: var(--text-3); font-size: 12px; text-align: center; }
+.rows-empty .rows-note { padding: 6px 0 0; }
 /* the search panel (#228): over the window near its top, always as wide; long results scroll inside it */
 .sp-scrim { position: fixed; inset: 0; background: rgba(0,0,0,.12); animation: fade .16s ease-out; }
 :root[data-theme="dark"] .sp-scrim { background: rgba(0,0,0,.36); }
@@ -1061,7 +1063,7 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 
 .rows .row.on + .row.on { box-shadow: 0 -1px 0 0 var(--sel-solid); }
 
 /* the searched words in the list */
-.row mark, .doc-subject mark, .att-name mark { background: var(--hit); color: inherit; border-radius: 3px; padding: 0 1px; margin: 0 -1px; }
+.row mark, .find-row mark, .doc-subject mark, .att-name mark { background: var(--hit); color: inherit; border-radius: 3px; padding: 0 1px; margin: 0 -1px; }
 
 /* "Mark as unread": the dot and the cut round it come and go with the mark, press with the envelope (scaled about
    the button's centre, as the icon is) and darken with it on hover */

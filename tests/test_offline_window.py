@@ -73,16 +73,78 @@ class Window(Base):
         R.drop_old_copies(self.c)
         self.assertTrue(os.path.exists(p))
 
+    def test_copies_of_moved_or_deleted_mail_go_too(self):
+        self.add(1, 10)
+        kept, gone, light = self.cached("INBOX", 1), self.cached("INBOX", 7), self.cached("Moved", 8, light=True)
+        fresh = self.cached("INBOX", 9, age=60)         # just written: its mail may not be in the index yet
+        there = lambda: [os.path.exists(p) for p in (kept, gone, light, fresh)]     # noqa: E731
+        self.keep("all")
+        R.drop_old_copies(self.c)
+        self.assertEqual(there(), [True] * 4)
+        self.keep("1m")
+        self.assertEqual(R.drop_old_copies(self.c), 0)
+        self.assertEqual(there(), [True, False, False, True])
+
     def test_many_go_and_the_index_gets_smaller(self):
-        for k in range(1, 1201):
-            self.c.execute("insert into msgs(folder,uidv,uid,ts,subject,body,has_body) values('INBOX',1,?,?,'s',?,1)",
-                           (k, int(time.time() - 900 * DAY), "%d " % k + "text " * 400))
-        self.c.commit()
-        size = lambda: self.c.execute("pragma page_count").fetchone()[0]     # noqa: E731
-        was = size()
+        was = self.many()
         self.keep("6m")
         self.assertEqual(R.drop_old_copies(self.c), 1200)
-        self.assertLess(size(), was / 2)
+        self.assertLess(self.pages(), was / 2)
+
+    def many(self, words=400):
+        for k in range(1, 1201):
+            self.c.execute("insert into msgs(folder,uidv,uid,ts,subject,body,has_body) values('INBOX',1,?,?,'s',?,1)",
+                           (k, int(time.time() - 900 * DAY), "%d " % k + "text " * words))
+        self.c.commit()
+        return self.pages()
+
+    def pages(self):
+        return self.c.execute("pragma page_count").fetchone()[0]
+
+    def owed(self):
+        return self.c.execute("select count(*) from meta where k='shrink'").fetchone()[0]
+
+    def test_the_index_shrinks_later_when_somebody_was_at_it(self):
+        was = self.many()
+        self.keep("6m")
+        busy = R.db()
+        self.addCleanup(busy.close)
+        real = R.drop_old_files
+
+        def then_busy(*a):              # another program starts to write just before the index is made smaller
+            real(*a)
+            busy.execute("begin immediate")
+        with mock.patch.object(R, "drop_old_files", then_busy):
+            self.assertEqual(R.drop_old_copies(self.c), 1200)
+        self.assertGreater(self.pages(), was / 2)
+        self.assertEqual(self.owed(), 1)
+        busy.rollback()
+        self.assertEqual(R.drop_old_copies(self.c), 0)      # nothing more to drop, but the room goes back
+        self.assertLess(self.pages(), was / 2)
+        self.assertEqual(self.owed(), 0)
+
+    def test_the_index_shrinks_after_a_quit_halfway_and_only_when_owed(self):
+        was = self.many()
+        self.keep("6m")
+        with mock.patch.object(R, "drop_old_files", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            R.drop_old_copies(self.c)
+        self.assertEqual(self.owed(), 1)
+        R.drop_old_copies(self.c)
+        small = self.pages()
+        self.assertLess(small, was / 2)
+        said = []
+        self.c.set_trace_callback(said.append)
+        R.drop_old_copies(self.c)
+        self.c.set_trace_callback(None)
+        self.assertFalse([s for s in said if "vacuum" in s.lower()])
+
+    def test_an_index_left_empty_by_an_older_version_shrinks(self):
+        was = self.many(words=2000)
+        self.c.execute("update msgs set body='', has_body=0")
+        self.c.commit()
+        self.keep("6m")
+        self.assertEqual(R.drop_old_copies(self.c), 0)
+        self.assertLess(self.pages(), was / 2)
 
     def test_download_asks_only_for_the_window_and_fills_in_when_it_grows(self):
         self.add(1, 10, has=0); self.add(2, 800, has=0)

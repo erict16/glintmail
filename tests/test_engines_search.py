@@ -89,6 +89,30 @@ out.errors = errors;
 window.__out = JSON.stringify(out);
 })()"""
 
+SINCE = "(async () => {" + TOOLS + r"""
+// the server's answer with a date limit (the demo keeps everything): the list says it too, not only the panel
+const out = {}, real = window.fetch;
+const since = 1767110400;
+window.fetch = async (u, o) => {
+  const r = await real(u, o);
+  if (!/api\/search$/.test(String(u))) return r;
+  const d = await r.json();
+  if (JSON.parse(o.body).q) d.data.text_since = since;
+  return new Response(JSON.stringify(d), { status: r.status, headers: { 'Content-Type': 'application/json' } });
+};
+const note = () => [...document.querySelectorAll('#rows .rows-note')].map((n) => n.textContent);
+const show = async (q) => { mod('k'); await until(() => $('.sp')); type(q); await wait(500); out.panel = $('.sp-note').textContent; mod('Enter'); await until(() => !$('.sp')); await wait(500); };
+try {
+  await until(() => $('#rows .row')); await wait(500);
+  out.folder = note();
+  await show('PO-1234'); out.found = note(); out.last = $('#rows').lastElementChild.className; out.rows = $$('#rows .row').length;
+  await show('zzqqxx'); out.none = note(); out.empty = !!$('.rows-empty');
+  $('#rows').focus(); key('Escape'); await until(() => $$('#rows .row').length > 5); await wait(300); out.after = note();
+} catch (e) { out.failed = String(e.stack || e); }
+out.errors = errors;
+window.__out = JSON.stringify(out);
+})()"""
+
 UNREAD_TAB = "(async () => {" + TOOLS + r"""
 const out = { shown: [] }, tab = () => { const b = $('#unread-btn'); return !b.hidden && b.offsetWidth > 0; };
 const go = async (b) => { b.click(); await wait(350); };
@@ -169,6 +193,16 @@ class Search:
                 self.assertLessEqual(m["page"], 0)
                 if size[0] > 1000:
                     self.assertEqual(m["w"], 660)
+
+    def test_the_list_says_from_when_text_is_searched(self):
+        m = self.measure("search-since", SINCE)
+        self.assertNotIn("failed", m, m.get("failed"))
+        self.assertEqual(m["errors"], [])
+        self.assertIn("message text not searched", m["panel"])
+        self.assertGreater(m["rows"], 0)
+        self.assertEqual((m["found"], m["last"]), ([m["panel"]], "rows-note"))
+        self.assertEqual((m["none"], m["empty"]), ([m["panel"]], True))
+        self.assertEqual((m["folder"], m["after"]), ([], []))
 
     def test_unread_tab(self):
         """The Unread tab: in the Inbox and folders made by hand; elsewhere only while the filter menu's Unread is on."""
