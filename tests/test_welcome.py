@@ -1,6 +1,7 @@
 """The first run (app.js showSetup): the connection test can check one server at a time, so the screen ticks off
 the incoming server, then the outgoing one; every language has the screen's words."""
 import json, os, re, subprocess, sys, unittest
+from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -76,16 +77,16 @@ class Words(unittest.TestCase):
         except (OSError, subprocess.CalledProcessError):
             self.skipTest("no node")
         js = ("import(require('url').pathToFileURL(%s).href).then((m) => { const L = m.LANGS, out = {}; for (const k in L) out[k] = Object.keys(L.en)"
-              ".filter((x) => x.startsWith('wz_') && !(x in L[k])); console.log(JSON.stringify(out)); })"
+              ".filter((x) => (x.startsWith('wz_') || x.startsWith('setup_')) && !(x in L[k])); console.log(JSON.stringify(out)); })"
               % json.dumps(os.path.join(APP, "i18n.js")))
         missing = json.loads(subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout)
         self.assertEqual({k: v for k, v in missing.items() if v}, {})
 
     def test_the_screen_uses_only_words_that_exist(self):
-        src = open(os.path.join(APP, "app.js"), encoding="utf-8").read()
-        i18n = open(os.path.join(APP, "i18n.js"), encoding="utf-8").read()
+        src = Path(APP, "app.js").read_text(encoding="utf-8")
+        i18n = Path(APP, "i18n.js").read_text(encoding="utf-8")
         used = set(re.findall(r't\("(wz_[a-z0-9_]+)"[,)]', src))
-        used |= {"wz_p%d_t" % k for k in range(1, 5)} | {"wz_p%d_d" % k for k in range(1, 4)} | {"wz_p4_d_mac", "wz_p4_d_win"}
+        used.update({"setup_hide", "setup_port", "wz_c_imap", "wz_c_smtp"})
         for k in sorted(used):
             self.assertIn(k + ":", i18n, k)
 

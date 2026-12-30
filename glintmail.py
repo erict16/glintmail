@@ -77,7 +77,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, getaddresses, make_msgid, parsedate_to_datetime
 import encodings.aliases, unicodedata
 
-__version__ = "0.19.5"
+__version__ = "0.19.6"
 FROZEN = bool(getattr(sys, "frozen", False))      # inside the built Glintmail app
 
 # Chinese mail clients label text GB2312 but use GBK characters (e.g. 喆 in 陈喆). Strict GB2312
@@ -271,10 +271,18 @@ def active_account():
     return "default"
 
 
+def legacy_config_path():
+    return os.path.join(os.path.expanduser("~"), ".config", "ragdoll-mail", "config.json")
+
+
 def account_config_path(name):
     if not name or name == "default":
-        home = os.path.expanduser("~")
-        return os.path.join(home, ".config", "glintmail", "config.json")
+        # Check the file, not the directory. Adding a named
+        # account can create the new directory without a default config.
+        current = os.path.join(os.path.expanduser("~"), ".config", "glintmail", "config.json")
+        if not os.path.lexists(current) and os.path.isfile(legacy_config_path()):
+            return legacy_config_path()
+        return current
     if name in (".", "..") or not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", name):
         die("Account name must use letters, digits, '.', '_' or '-'.")
     return os.path.join(accounts_dir(), name + ".json")
@@ -344,6 +352,10 @@ def load_config(path=None):
         except (OSError, ValueError) as e:      # json.JSONDecodeError is a ValueError
             CONFIG_ERROR = {"path": path, "error": str(e)}
             user = {}
+        if os.path.abspath(path) == legacy_config_path() and "data_dir" not in user:
+            old = os.path.join(os.path.expanduser("~"), ".local", "share", "ragdoll-mail")
+            if os.path.isdir(old) and not os.path.exists(os.path.expanduser(d["data_dir"])):
+                d["data_dir"] = old
         for k, v in user.items():
             if isinstance(v, dict) and isinstance(d.get(k), dict):
                 d[k].update(v)

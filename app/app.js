@@ -5259,10 +5259,6 @@ function relabel() {
 
 // ---------------------------------------------------------------- setup (no account yet)
 
-// the first run: welcome, the account, connecting step by step, then what was set up (the design follows Incipit's
-// first run: one measure with room around it, the words left and the form right, two counted steps, keys on the
-// buttons, a closing summary). Every field and check of the old one stays: name, address, password, the servers
-// (guessed from the address, or typed), the settings-file warning, test then save.
 const PROVIDER_NAMES = [[/exmail\.qq\.com$/, "Tencent Exmail"], [/(^|\.)qq\.com$/, "QQ Mail"], [/gmail\.com$/, "Gmail"],
   [/(^|\.)163\.com$/, "NetEase 163"], [/(^|\.)126\.com$/, "NetEase 126"], [/yeah\.net$/, "NetEase Yeah"], [/mail\.me\.com$/, "iCloud Mail"],
   [/yahoo\.com$/, "Yahoo Mail"], [/fastmail\.com$/, "Fastmail"], [/zoho\.com$/, "Zoho Mail"], [/aliyun\.com$/, "Alibaba Mail"],
@@ -5277,225 +5273,152 @@ function showSetup(boot = {}) {
   $("#app").hidden = true;
   const box = $("#setup");
   box.hidden = false;
-  box.classList.add("wz");
-  const v = { name: "", user: "", password: "", imap_host: "", imap_port: 993, smtp_host: "", smtp_port: 465 };
-  let step = "welcome", dir = 1, open = false, guessed = "", looking = false, fieldErr = {}, problem = "", saved = null, folders = {};
-  const checks = [["imap", t("wz_c_imap")], ["folders", t("wz_c_folders")], ["smtp", t("wz_c_smtp")], ["index", t("wz_c_index")]];
-  let state = {};
-  const ENTER = MAC ? "↩" : "Enter", ESC = MAC ? "esc" : "Esc";
+  const view = setupView(box, logoSrc(), t, icon);
+  const form = $("form", box), email = $("#setup-email"), pw = $("#setup-password");
+  const submit = $(".primary", form), reveal = $(".setup-secret button", form), hint = $(".setup-hint", form);
+  const servers = $("#setup-servers"), disclose = $(".disclose", form), error = $(".msg-err", form);
+  const warning = $(".setup-warning", form), hosts = $$("input", servers);
+  const address = () => email.value.trim();
+  const valid = () => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address());
+  let busy = false, pending = null, detected = "";
+  const manual = new Set(), defaults = new Map(hosts.map((input) => [input, input.value]));
 
-  setupView(box, t("wz_back"), ESC);
-  const stage = $(".wz-stage", box), foot = $(".wz-foot", box);
-  const track = $(".wz-track", foot), count = $(".wz-count", foot);
-  const back = $(".wz-btn.quiet", foot), next = $(".wz-btn.primary", foot);
-  back.addEventListener("click", () => goBack());
-  next.addEventListener("click", () => goNext());
+  function showHint() {
+    hint.replaceChildren();
+    const provider = providerOf(form.elements.imap_host.value);
+    if (OUTLOOK_HOME.test(address())) hint.textContent = t("wz_outlook");
+    else if (provider in APP_PASSWORD) {
+      hint.textContent = t("wz_apppw", provider) + " ";
+      const url = APP_PASSWORD[provider];
+      if (url) hint.append(el("button", { type: "button", onclick: () => api("open_url", { url }).catch(fail) }, t("wz_apppw_link")));
+    }
+    hint.hidden = !hint.textContent;
+  }
+  function clearError() {
+    error.hidden = true;
+    for (const x of $$("[aria-invalid]", form)) x.removeAttribute("aria-invalid");
+  }
+  function problem(message, field) {
+    error.textContent = message;
+    error.hidden = false;
+    if (field) {
+      field.setAttribute("aria-invalid", "true");
+      field.focus();
+    }
+    error.scrollIntoView({ block: "nearest" });
+  }
+  function toggleServers(open) {
+    servers.hidden = !open;
+    disclose.classList.toggle("open", open);
+    disclose.setAttribute("aria-expanded", String(open));
+    if (open) submit.scrollIntoView({ block: "nearest" });
+  }
+  disclose.onclick = () => toggleServers(servers.hidden);
+  reveal.onclick = () => {
+    pw.type = pw.type === "password" ? "text" : "password";
+    reveal.textContent = t(pw.type === "password" ? "show" : "setup_hide");
+  };
   const lang = selectBox([["system", t("system_x", LANG_NAMES.find(([k]) => k === systemLang())[1])], ...LANG_NAMES], PREFS.lang || "system", (val) => {
-    PREFS.lang = val; api("prefs", { lang: val }).catch(() => {}); setLocale(PREFS); showSetup(boot);
+    PREFS.lang = val;
+    api("prefs", { lang: val }).catch(() => {});
+    setLocale(PREFS);
+    view.refresh();
+    clearError();
+    refresh();
   });
   lang.classList.add("setup-lang");
   lang.prepend(el("span", { class: "select-lead", html: icon("languages", "small") }));
-  stage.before(lang);
+  box.append(lang);
+  const select = $("select", lang);
+  function refresh() {
+    select.setAttribute("aria-label", t("language"));
+    select.options[0].textContent = t("system_x", LANG_NAMES.find(([k]) => k === systemLang())[1]);
+    reveal.textContent = t(pw.type === "password" ? "show" : "setup_hide");
+    if (boot.config_error) {
+      warning.hidden = false;
+      $("span", warning).textContent = t("cfg_broken", boot.config_error.path);
+      $("button", warning).onclick = () => api("reveal", { path: boot.config_error.path }).catch(fail);
+    }
+    showHint();
+  }
+  refresh();
 
-  // each part of a page comes in a little after the one before, from the side the page turned from
-  const enter = (nodes) => nodes.forEach((n, k) => { n.classList.add("wz-in"); n.style.setProperty("--o", k); n.style.setProperty("--dx", 16 * dir + "px"); });
-  const setFoot = () => {
-    const counted = { account: 1, connecting: 2, finish: 2 }[step];
-    foot.classList.toggle("away", !counted);
-    if (!counted) return;
-    count.textContent = t("wz_step", counted, 2);
-    track.children[0].classList.toggle("on", counted >= 1);
-    track.children[1].classList.toggle("on", counted >= 2);
-    track.lastChild.style.transform = `translateX(${(counted - 1) * 16}px)`;
-    back.hidden = step === "finish" || (step === "connecting" && !problem);
-    const label = { account: t("sign_in"), connecting: problem ? t("wz_retry") : t("signing_in"), finish: t("wz_open") }[step];
-    next.innerHTML = `<span id="wizard-action">${esc(label)}</span><kbd>${ENTER}</kbd>`;
-    next.disabled = step === "connecting" && !problem;
-  };
-  const show = (name, d = 1) => {
-    step = name; dir = d;
-    stage.replaceChildren(PAGES[name]());
-    setFoot();
-    stage.scrollTop = 0;
-  };
-
-  const PAGES = {
-    welcome() {
-      const mark = el("div", { class: "wz-mark" }, el("img", { src: logoSrc(), alt: "" }));
-      const promise = (ic, k) => el("li", {}, el("span", { class: "wz-tile", html: icon(ic) }),
-        el("div", {}, el("b", {}, t("wz_p" + k + "_t")), el("span", {}, t("wz_p" + k + "_d" + (k === 4 ? (WIN ? "_win" : "_mac") : "")))));
-      const list = el("ul", { class: "wz-promise" }, promise("search", 1), promise("globe", 2), promise("terminal", 3), promise("shield", 4));
-      const go = el("button", { class: "wz-btn primary", onclick: () => show("account"), html: `<span>${esc(t("wz_start"))}</span><kbd>${ENTER}</kbd>` });
-      const page = el("div", { class: "wz-page wz-cover" }, mark, el("h1", { class: "wz-wordmark" }, "Glintmail"),
-        el("p", { class: "wz-tagline" }, t("wz_tagline")), list, go);
-      enter([...page.children]);
-      requestAnimationFrame(() => go.focus({ preventScroll: true }));
-      return page;
-    },
-    account() {
-      const inp = (k, type = "text", attrs = {}) => {
-        const i = el("input", { type, value: v[k] ?? "", spellcheck: "false", autocomplete: "off", "data-k": k, ...attrs });
-        i.addEventListener("input", () => { v[k] = i.value; if (fieldErr[k]) { delete fieldErr[k]; i.classList.remove("bad"); $(`[data-err="${k}"]`, page)?.classList.remove("on"); } });
-        if (fieldErr[k]) i.classList.add("bad");
-        return i;
-      };
-      const reveal = (on, kid, attrs = {}) => el("div", { class: "wz-reveal" + (on ? " on" : ""), ...attrs }, el("div", {}, kid || el("span")));
-      const err = (k) => reveal(!!fieldErr[k], el("div", { class: "wz-err", html: icon("triangle-alert", "small") + `<span>${esc(fieldErr[k] || "")}</span>` }), { "data-err": k });
-      const email = inp("user", "email", { placeholder: "name@company.com" });
-      const pw = inp("password", "password");
-      const host = (k) => inp(k, k.endsWith("port") ? "number" : "text", { class: k.endsWith("host") ? "host" : "" });
-      const badge = el("div", { class: "wz-reveal" }, el("div", {}));
-      const hint = el("div", { class: "wz-reveal" }, el("div", {}));
-      const drawFound = () => {
-        const p = providerOf(v.imap_host);
-        const b = looking ? el("span", { class: "wz-badge look" }, el("i", { class: "d" }), t("wz_looking"))
-          : p ? el("span", { class: "wz-badge" }, el("i", { class: "d" }), t("wz_detected", p))
-          : v.imap_host ? el("span", { class: "wz-badge plain" }, el("i", { class: "d" }), t("wz_using", ""), el("span", { class: "h" }, v.imap_host)) : null;
-        badge.firstChild.replaceChildren(...(b ? [b] : []));
-        badge.classList.toggle("on", !!b);
-        let h = null;
-        if (OUTLOOK_HOME.test(v.user)) h = el("div", { class: "wz-callout warn", html: icon("triangle-alert", "small") + `<span>${esc(t("wz_outlook"))}</span>` });
-        else if (p in APP_PASSWORD) {
-          h = el("div", { class: "wz-callout", html: icon("key-round", "small") });
-          const line = el("span", {}, t("wz_apppw", p) + " ");
-          if (APP_PASSWORD[p]) line.append(el("button", { class: "link", onclick: () => api("open_url", { url: APP_PASSWORD[p] }).catch(fail), html: esc(t("wz_apppw_link")) + icon("external-link", "small") }));
-          h.append(line);
-        }
-        hint.firstChild.replaceChildren(...(h ? [h] : []));
-        hint.classList.toggle("on", !!h);
-        for (const x of $$("input[data-k$='host'], input[data-k$='port']", page)) x.value = v[x.dataset.k] ?? "";
-      };
-      const guess = async () => {
-        if (!v.user.includes("@") || guessed === v.user) return;
-        guessed = v.user;
-        const slow = setTimeout(() => { looking = true; drawFound(); }, 200);    // only a slow answer shows "Looking up"
-        try { Object.assign(v, await api("guess_servers", { user: v.user })); } catch { /* typed by hand */ }
-        clearTimeout(slow); looking = false; drawFound();
-      };
-      email.addEventListener("change", guess);
-      email.addEventListener("blur", guess);
-      const field = (label, input, ...after) => el("div", { class: "wz-field" }, el("label", { class: "lab" }, label), input, ...after);
-      const dis = el("button", { class: "disclose" + (open ? " open" : ""), html: icon("chevron-right", "small") + esc(t("servers")) });
-      const servers = el("div", { class: "wz-fold" + (open ? " open" : "") }, el("div", {}, el("div", { class: "wz-form" },
-        field(t("incoming"), el("div", { class: "two" }, host("imap_host"), host("imap_port"))),
-        field(t("outgoing"), el("div", { class: "two" }, host("smtp_host"), host("smtp_port"))), err("server"))));
-      dis.addEventListener("click", () => { open = !open; dis.classList.toggle("open", open); servers.classList.toggle("open", open); });
-      const form = el("div", { class: "wz-form" },
-        field(t("email"), email, badge, err("user")),
-        field(t("password"), pw, hint, err("password")),
-        field(t("name"), inp("name")),
-        el("div", {}, dis, servers));
-      const bad = boot.config_error;     // the settings file has a typo: say so, and where it is (#49)
-      if (bad) form.append(el("div", { class: "wz-cfg" }, el("span", { html: icon("triangle-alert", "small") }),
-        el("span", {}, t("cfg_broken", bad.path), " ", el("button", { onclick: () => api("reveal", { path: bad.path }).catch(fail) }, t("cfg_show")))));
-      // Enter goes to the next empty field, then signs in (an input method's Enter is its own)
-      form.addEventListener("keydown", (e) => {
-        if (e.key !== "Enter" || K.isIME(e) || e.target.tagName !== "INPUT") return;
-        e.preventDefault(); e.stopPropagation();
-        const empty = $$("input", form).filter((x) => x.offsetParent && !x.value.trim());
-        const after = empty.find((x) => x.compareDocumentPosition(e.target) & Node.DOCUMENT_POSITION_PRECEDING);
-        if (!e.target.value.trim() || !after || after.dataset.k === "name") goNext(); else after.focus();
-      });
-      const words = el("div", { class: "wz-words" }, el("h1", {}, t("setup_title")), el("p", {}, t("wz_acct_d")));
-      const page = el("div", { class: "wz-page wz-spread" }, words, form);
-      enter([words, ...form.children]);
-      drawFound();
-      requestAnimationFrame(() => ($$("input.bad", form)[0] || (v.user ? pw : email)).focus({ preventScroll: true }));
-      return page;
-    },
-    connecting() {
-      const row = ([k, label]) => {
-        const s = state[k] || "wait";
-        const mark = s === "run" ? `<svg class="wz-state" viewBox="0 0 20 20"><circle class="ring" cx="10" cy="10" r="8"/><circle class="arc" cx="10" cy="10" r="8"/></svg>`
-          : s === "ok" ? `<svg class="wz-state" viewBox="0 0 20 20"><circle class="disc" cx="10" cy="10" r="9"/><path class="tick" d="M6.5 10.2l2.4 2.4 4.6-5"/></svg>`
-          : s === "bad" ? `<svg class="wz-state" viewBox="0 0 20 20"><circle class="disc bad" cx="10" cy="10" r="9"/><path class="bang" d="M10 6v5M10 14h0"/></svg>`
-          : `<svg class="wz-state" viewBox="0 0 20 20"><circle class="ring" cx="10" cy="10" r="8"/></svg>`;
-        const sub = { imap: `${v.imap_host}:${v.imap_port}`, smtp: `${v.smtp_host}:${v.smtp_port}`,
-          folders: Object.keys(folders).length ? Object.keys(folders).map((x) => t(x)).join(", ") : "", index: "" }[k];
-        return el("div", { class: "wz-check " + s, "data-k": k }, el("span", { html: mark }),
-          el("div", {}, el("div", { class: "t" }, label), el("div", { class: "s" + (k === "imap" || k === "smtp" ? " mono" : "") }, sub)));
-      };
-      const list = el("div", { class: "wz-checks" + (problem ? " stopped" : "") }, ...checks.map(row));
-      const words = el("div", { class: "wz-words" }, el("h1", {}, t("wz_conn_t")), el("p", {}, v.user));
-      const right = el("div", {}, list);
-      if (problem) right.append(el("div", { class: "wz-problem", html: icon("triangle-alert", "small") + `<span>${esc(problem)}</span>` }));
-      const page = el("div", { class: "wz-page wz-spread" }, words, right);
-      if (!Object.keys(state).length || problem) enter([words, right]);
-      return page;
-    },
-    finish() {
-      const p = providerOf(v.imap_host);
-      const who = v.name || v.user.split("@")[0];
-      const line = (k, val, mono) => el("div", { class: "wz-row" }, el("span", { class: "k" }, k), el("span", { class: "v" + (mono ? " mono" : "") }, val));
-      const card = el("div", { class: "wz-summary" },
-        el("div", { class: "wz-who" }, el("span", { class: "wz-av" }, (Array.from(who)[0] || "?").toUpperCase()), el("div", {}, el("b", {}, who), el("span", {}, v.user))),
-        ...(p ? [line(t("wz_provider"), p)] : []),
-        line(t("wz_c_imap"), `${v.imap_host}:${v.imap_port}`, true), line(t("wz_c_smtp"), `${v.smtp_host}:${v.smtp_port}`, true),
-        ...(Object.keys(folders).length ? [line(t("wz_c_folders"), Object.keys(folders).map((x) => t(x)).join(", "))] : []));
-      const words = el("div", { class: "wz-words" }, el("h1", {}, t("wz_done_t")), el("p", {}, t("test_ok")));
-      const page = el("div", { class: "wz-page wz-spread" }, words, card);
-      enter([words, card]);
-      requestAnimationFrame(() => next.focus({ preventScroll: true }));
-      return page;
-    },
-  };
-
-  const redraw = () => { const s = $(".wz-checks", stage); if (s) { const keep = dir; dir = 0; stage.replaceChildren(PAGES.connecting()); dir = keep; } setFoot(); };
-  async function connect() {
-    problem = ""; state = { imap: "run" }; folders = {};
-    show("connecting");
-    // where a failure belongs: a sign-in failure under the password, a server's under its settings
-    const failed = (k, e) => {
-      state[k] = "bad"; problem = e.message;
-      if (/sign-in failed|登录失败|password|密码/i.test(e.message)) fieldErr.password = e.message;
-      else if (/^(Incoming|Outgoing) server|server|服务器|port|端口/i.test(e.message)) { fieldErr.server = e.message; open = true; }
-      redraw();
-    };
-    try {
-      if (!v.imap_host && v.user.includes("@")) {
-        try { Object.assign(v, await api("guess_servers", { user: v.user })); } catch { /* below */ }
+  // Share an outstanding lookup with submit. Never let a late answer replace a manual edit.
+  function guess() {
+    const user = address();
+    if (!valid() || detected === user) return;
+    if (pending) return pending;
+    const request = api("guess_servers", { user }).then((result) => {
+      if (pending !== request || address() !== user) return;
+      detected = user;
+      for (const input of hosts) {
+        if (!manual.has(input) && result[input.name] != null) input.value = result[input.name];
       }
-      const r = await api("test", { ...v, only: "imap" });
-      folders = r.folders || {};
-      state = { imap: "ok", folders: "ok", smtp: "run" }; redraw();
-    } catch (e) { return failed("imap", e); }
-    try {
-      await api("test", { ...v, only: "smtp" });
-      state.smtp = "ok"; state.index = "run"; redraw();
-    } catch (e) { return failed("smtp", e); }
-    try {
-      saved = await api("save_settings", { ...v, account: true, folders });
-      state.index = "ok"; redraw();
-    } catch (e) { return failed("index", e); }
-    setTimeout(() => show("finish"), 360);
+      showHint();
+    }).catch(() => { /* allow manual setup when lookup is offline */ })
+      .finally(() => { if (pending === request) pending = null; });
+    pending = request;
+    return request;
   }
-  function goNext() {
-    if (step === "welcome") return show("account");
-    if (step === "account") {
-      fieldErr = {};
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.user.trim())) fieldErr.user = t("wz_need_email");
-      if (!v.password) fieldErr.password = t("wz_need_password");
-      if (Object.keys(fieldErr).length) return show("account", 0);
-      return connect();
-    }
-    if (step === "connecting" && problem) return connect();
-    if (step === "finish" && saved) { box.hidden = true; box.classList.remove("wz"); document.removeEventListener("keydown", onKeySetup, true); start(saved); }
-  }
-  function goBack() {
-    if (step === "account") return show("welcome", -1);
-    if (step === "connecting" && problem) return show("account", -1);
-  }
-  const onKeySetup = (e) => {
-    if (box.hidden || K.isIME(e)) return;
-    if (e.key === "Escape") { e.preventDefault(); goBack(); }
-    else if (e.key === "Enter" && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT" && !(e.target.tagName === "BUTTON" && e.target !== next)) {
-      e.preventDefault(); goNext();
-    }
+  form.oninput = clearError;
+  email.oninput = () => {
+    pending = null;
+    detected = "";
+    for (const input of hosts) if (!manual.has(input)) input.value = defaults.get(input);
+    showHint();
   };
-  if (showSetup.onKey) document.removeEventListener("keydown", showSetup.onKey, true);   // a language change draws it again
-  showSetup.onKey = onKeySetup;
-  document.addEventListener("keydown", onKeySetup, true);
-  show("welcome");
+  email.onblur = guess;
+  for (const input of hosts) input.oninput = () => { manual.add(input); showHint(); };
+
+  function lock(value) {
+    busy = value;
+    for (const control of [select, submit, disclose, email, pw, ...hosts]) control.disabled = value;
+    submit.textContent = t(value ? "wz_looking" : "sign_in");
+  }
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    clearError();
+    if (!valid()) return problem(t("wz_need_email"), email);
+    if (!pw.value) return problem(t("wz_need_password"), pw);
+    lock(true);
+    let saved, phase = "imap";
+    try {
+      await guess();
+      const invalid = hosts.find((input) => !input.value.trim() ||
+        (input.type === "number" && (!Number.isInteger(+input.value) || +input.value < 1 || +input.value > 65535)));
+      if (invalid) {
+        lock(false);
+        toggleServers(true);
+        invalid.value = invalid.value.trim();
+        invalid.required = true;
+        invalid.focus();
+        invalid.reportValidity();
+        return;
+      }
+      const account = { user: address(), password: pw.value };
+      for (const input of hosts) account[input.name] = input.value.trim();
+      submit.textContent = t("wz_c_imap") + "…";
+      const result = await api("test", { ...account, only: "imap" });
+      phase = "smtp";
+      submit.textContent = t("wz_c_smtp") + "…";
+      await api("test", { ...account, only: "smtp" });
+      phase = "save";
+      submit.textContent = t("signing_in");
+      saved = await api("save_settings", { ...account, account: true, folders: result.folders || {} });
+    } catch (e) {
+      lock(false);
+      if (phase === "save") return problem(e.message);
+      if ([t("err_in_signin"), t("err_out_signin"), t("err_signin")].includes(e.message)) return problem(e.message, pw);
+      toggleServers(true);
+      return problem(e.message, form.elements[phase + "_host"]);
+    }
+    pw.value = "";
+    lang.remove();
+    view.dispose();
+    start(saved);
+  };
+  email.focus({ preventScroll: true });
 }
 
 // ---------------------------------------------------------------- keys

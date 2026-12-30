@@ -1,57 +1,27 @@
 {
-  "version": "0.19.5",
+  "version": "0.19.6",
   "sections": [
     {
       "items": [
         {
-          "en": "Search opens in a floating panel (⌘K / Ctrl+K): results as you type, arrow keys to move, Enter to open. Your mailbox and any draft stay put behind it.",
-          "zh-Hans": "搜索改为浮动面板（⌘K / Ctrl+K）：边输入边出结果，方向键选择，回车打开；邮箱和正在写的草稿原地不动。",
-          "zh-Hant": "搜尋改為浮動面板（⌘K / Ctrl+K）：邊輸入邊出結果，方向鍵選擇，Enter 開啟；信箱和正在寫的草稿原地不動。",
-          "ja": "検索がフローティングパネルになりました（⌘K / Ctrl+K）。入力中に結果が表示され、矢印キーで選び Enter で開きます。メール一覧や書きかけの下書きはそのままです。",
-          "ko": "검색이 떠 있는 패널로 열립니다(⌘K / Ctrl+K). 입력하는 대로 결과가 나오고, 화살표 키로 고른 뒤 Enter로 엽니다. 메일함과 작성 중인 초안은 그대로 있습니다.",
-          "es": "La búsqueda se abre en un panel flotante (⌘K / Ctrl+K): resultados al escribir, flechas para moverse e Intro para abrir. El buzón y el borrador siguen en su sitio.",
-          "fr": "La recherche s’ouvre dans un panneau flottant (⌘K / Ctrl+K) : résultats pendant la saisie, flèches pour se déplacer, Entrée pour ouvrir. La boîte et le brouillon restent en place.",
-          "de": "Die Suche öffnet sich in einem schwebenden Fenster (⌘K / Strg+K): Treffer beim Tippen, Pfeiltasten zum Wählen, Enter zum Öffnen. Postfach und Entwurf bleiben, wie sie sind."
+          "en": "Glintmail finds your existing Ragdoll Mail account again if you have no newer default account.",
+          "zh-Hans": "没有新版默认账户时，Glintmail 会自动识别原来的 Ragdoll Mail 账户，无需重新设置。",
+          "zh-Hant": "沒有新版預設帳號時，Glintmail 會自動辨識原有的 Ragdoll Mail 帳號，無需重新設定。",
+          "ja": "新しい既定のアカウントがない場合、以前の Ragdoll Mail アカウントが再び自動で認識されます。",
+          "ko": "새 기본 계정이 없으면 기존 Ragdoll Mail 계정을 다시 자동으로 인식합니다.",
+          "es": "Glintmail vuelve a reconocer tu cuenta de Ragdoll Mail si no tienes una cuenta predeterminada más reciente.",
+          "fr": "Glintmail retrouve votre compte Ragdoll Mail si vous n’avez pas de compte par défaut plus récent.",
+          "de": "Glintmail erkennt dein bisheriges Ragdoll Mail-Konto wieder, wenn kein neueres Standardkonto eingerichtet ist."
         },
         {
-          "en": "Choose how much mail stays on this device, from one week to everything, in Settings › Account. Older mail is still found by sender and subject and opens when you are online.",
-          "zh-Hans": "可在“设置 › 账户”选择本机保留多久的邮件，从一周到全部。更早的邮件仍可按发件人和主题找到，联网即可打开。",
-          "zh-Hant": "可在「設定 › 帳號」選擇本機保留多久的郵件，從一週到全部。更早的郵件仍可按寄件者和主旨找到，連線即可開啟。",
-          "ja": "この端末に残すメールの期間を、設定 › アカウントで 1 週間からすべてまで選べます。古いメールも差出人と件名で見つかり、オンラインで開けます。",
-          "ko": "설정 › 계정에서 이 기기에 보관할 메일 기간을 1주부터 전체까지 고를 수 있습니다. 오래된 메일도 보낸 사람과 제목으로 찾고, 온라인일 때 열 수 있습니다.",
-          "es": "Elige cuánto correo se guarda en este dispositivo, de una semana a todo, en Ajustes › Cuenta. El correo antiguo se sigue encontrando por remitente y asunto, y se abre con conexión.",
-          "fr": "Choisissez combien d’e-mails restent sur cet appareil, d’une semaine à tout, dans Réglages › Compte. Les plus anciens se trouvent toujours par expéditeur et objet et s’ouvrent en ligne.",
-          "de": "Unter Einstellungen › Account wählen Sie, wie viel Mail auf diesem Gerät bleibt, von einer Woche bis zu allem. Ältere Mails finden Sie weiter über Absender und Betreff; online lassen sie sich öffnen."
-        },
-        {
-          "en": "A tidier window: New mail sits beside Search, the account button looks the same on Mac and Windows, Unread shows only where new mail arrives, and the empty pane has a new paper plane.",
-          "zh-Hans": "界面更整洁：写邮件移到搜索旁，Mac 与 Windows 的账户按钮统一，“未读”只在会进新邮件的地方显示，空白面板换上新的纸飞机。",
-          "zh-Hant": "介面更整潔：寫郵件移到搜尋旁，Mac 與 Windows 的帳號按鈕統一，「未讀」只在會進新郵件的地方顯示，空白面板換上新的紙飛機。",
-          "ja": "画面を整理しました。新規メールは検索の隣に、アカウントボタンは Mac と Windows で共通に、「未開封」は新着が届く場所だけに表示され、空の閲覧ペインには新しい紙飛行機を描きました。",
-          "ko": "화면을 정돈했습니다. 새 메일 버튼은 검색 옆에 있고, 계정 버튼은 Mac과 Windows에서 같으며, ‘읽지 않음’은 새 메일이 오는 곳에만 보이고, 빈 읽기 창에는 새 종이비행기가 있습니다.",
-          "es": "Una ventana más ordenada: Nuevo correo está junto a Buscar, el botón de cuenta es igual en Mac y Windows, No leídos solo aparece donde llega correo y el panel vacío estrena avión de papel.",
-          "fr": "Une fenêtre plus nette : Nouveau message est à côté de Rechercher, le bouton du compte est le même sur Mac et Windows, Non lus n’apparaît que là où le courrier arrive, et le volet vide a un nouvel avion en papier.",
-          "de": "Aufgeräumteres Fenster: Neue E-Mail steht neben der Suche, die Account-Schaltfläche sieht auf Mac und Windows gleich aus, Ungelesen erscheint nur, wo neue Mail ankommt, und der leere Bereich zeigt einen neuen Papierflieger."
-        },
-        {
-          "en": "Added a built-in MCP server (`glintmail mcp`) with read/draft/send access tiers, multi-account switching, IMAP IDLE instant push, local Snooze & Follow-up reminders, and reusable `{{placeholder}}` templates.",
-          "zh-Hans": "新增内置 MCP 服务（`glintmail mcp`，支持只读/草稿/发送权限分层）、多账号切换、IMAP IDLE 实时推送、本地稍后处理与跟进提醒，以及 `{{占位符}}` 邮件模板。",
-          "zh-Hant": "新增內建 MCP 服務（`glintmail mcp`，支援唯讀／草稿／寄送權限分層）、多帳號切換、IMAP IDLE 即時推送、本機延後處理與跟進提醒，以及 `{{預留位置}}` 範本。",
-          "ja": "権限レベル対応の組み込み MCP サーバー（`glintmail mcp`）、複数アカウント切替、IMAP IDLE 即時通知、スヌーズ・フォローアップ通知、`{{プレースホルダー}}` テンプレートを追加しました。",
-          "ko": "권한 단계가 있는 내장 MCP 서버(`glintmail mcp`), 다중 계정 전환, IMAP IDLE 실시간 알림, 스누즈·팔로업 알림 및 `{{플레이스홀더}}` 템플릿을 추가했습니다.",
-          "es": "Nuevos servidor MCP integrado (`glintmail mcp`) con niveles de permiso, cambio multicuenta, notificaciones IMAP IDLE, posponer/seguimiento local y plantillas con `{{marcadores}}`.",
-          "fr": "Ajout du serveur MCP intégré (`glintmail mcp`) avec niveaux d’accès, changement multi-compte, push IMAP IDLE, rappels locaux et modèles à `{{variables}}`.",
-          "de": "Neu: integrierter MCP-Server (`glintmail mcp`) mit Zugriffsstufen, Mehrkonten-Wechsel, IMAP-IDLE-Push, lokale Snooze-/Nachfass-Erinnerungen und `{{Platzhalter}}`-Vorlagen."
-        },
-        {
-          "en": "Migrated the desktop UI to Svelte 5 with lower memory usage and smoother view transitions.",
-          "zh-Hans": "桌面端界面重构迁移至 Svelte 5，内存占用显著降低，视图切换更顺滑。",
-          "zh-Hant": "桌面端介面重構遷移至 Svelte 5，記憶體佔用顯著降低，視圖切換更流暢。",
-          "ja": "デスクトップ UI を Svelte 5 へ移行し、メモリ使用量を抑えて表示切替を滑らかにしました。",
-          "ko": "데스크톱 UI를 Svelte 5로 전환하여 메모리 사용량을 줄이고 화면 전환을 더 부드럽게 개선했습니다.",
-          "es": "La interfaz de escritorio pasa a Svelte 5, con menor consumo de memoria y transiciones más fluidas.",
-          "fr": "L’interface de bureau passe à Svelte 5, avec une consommation mémoire réduite et des transitions plus fluides.",
-          "de": "Die Desktop-Oberfläche wurde auf Svelte 5 umgestellt — mit geringerem Speicherverbrauch und flüssigeren Übergängen."
+          "en": "Add your mailbox on one page. Switching languages keeps your entries, and signing in opens the inbox directly. On Windows, the language menu now sits clear of the window buttons.",
+          "zh-Hans": "添加邮箱只需一个页面。切换语言会保留已填内容，登录后直接进入收件箱。Windows 上的语言菜单不再与窗口按钮重叠。",
+          "zh-Hant": "新增信箱只需一個頁面。切換語言會保留已填內容，登入後直接開啟收件匣。Windows 的語言選單不再與視窗按鈕重疊。",
+          "ja": "メールの設定が1画面で完了します。言語を切り替えても入力内容が残り、ログインすると受信トレイが開きます。Windows では言語メニューとウィンドウボタンの重なりを解消しました。",
+          "ko": "한 화면에서 메일 계정을 추가하세요. 언어를 바꿔도 입력 내용이 유지되며 로그인하면 받은편지함이 열립니다. Windows에서 언어 메뉴와 창 버튼이 겹치지 않습니다.",
+          "es": "Añade tu cuenta en una sola página. Cambiar de idioma conserva los datos y al iniciar sesión se abre la bandeja de entrada. En Windows, el menú de idioma ya no tapa los botones de la ventana.",
+          "fr": "Ajoutez votre compte sur une seule page. Changer de langue conserve la saisie et la connexion ouvre directement la boîte de réception. Sous Windows, le menu de langue ne chevauche plus les boutons de la fenêtre.",
+          "de": "Richte dein Postfach auf einer Seite ein. Beim Sprachwechsel bleiben deine Eingaben erhalten. Nach der Anmeldung öffnet sich direkt der Posteingang. Unter Windows überlappt das Sprachmenü die Fenstertasten nicht mehr."
         }
       ]
     }

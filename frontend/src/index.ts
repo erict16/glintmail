@@ -66,13 +66,12 @@ export const menuView = view(Menu, 'layer');
 export const searchPanel = view(SearchPanel, 'layer');
 export const toastView = view(Toast, 'toasts');
 
-let wizard: ReturnType<typeof mount> | undefined;
-export function setupView(target: HTMLElement, label: string, escape: string) {
-  if (wizard) void unmount(wizard);
-  target.replaceChildren();
-  wizard = mount(Setup, { target, props: { label, escape } });
+export function setupView(target: HTMLElement, logo: string, translate: (key: string) => string, icon: (name: string, size: string) => string) {
+  const instance = mount(Setup, { target, props: { logo, icon, translate } });
   flushSync();
+  return { refresh: () => flushSync(() => instance.refresh()), dispose: () => unmount(instance) };
 }
+
 export function scopeView(target: HTMLElement, keys: string[], mod: string, select: (key: string) => void) {
   const instance = mount(Scopes, { target, props: { keys, mod, select } });
   return (key: string, labels: string[]) => flushSync(() => instance.update(key, labels));
