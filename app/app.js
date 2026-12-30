@@ -154,6 +154,7 @@ const S = {
   theme: "system", showImages: new Set(), attsOpen: new Set(), syncing: false, unfetched: false, sched: null, multi: new Set(), anchor: null,
   filter: {}, newsN: 0,
   scope: "all", person: null, personFiles: false, finds: null,     // search: which kind, a person's view (#139)
+  since: 0,        // a search looked in the text of mail from this moment on (#227); 0: in all of it
 };
 let PREFS = {};
 const undoSeconds = () => (Number.isInteger(PREFS.undo) ? PREFS.undo : 5);
@@ -1341,6 +1342,9 @@ function noteDraftSaved(oldId, newId) {
     quietAdded.add(newId);
   }
 }
+// under a search's last mail, or its "no results": from when on the text of mail was searched (#227)
+const sinceNote = (ts) => (ts ? t("text_since", fmt(ts, { year: "numeric", month: "short", day: "numeric" })) : "");
+const rowsNote = () => (S.query && S.since ? `<span class="rows-note">${esc(sinceNote(S.since))}</span>` : "");
 function renderRows() {
   syncWelcome();
   const box = $("#rows");
@@ -1352,17 +1356,17 @@ function renderRows() {
   shownMarks = new Map(S.rows.map((x) => [x.id, marksOf(x)]));
   if (!S.rows.length) {
     if (S.loading) { box.replaceChildren(); return; }
-    if (lead) { box.replaceChildren(lead); return; }
+    if (lead) { box.replaceChildren(lead); box.insertAdjacentHTML("beforeend", rowsNote()); return; }
     const filtered = filterOn();
     // the spinner and its words go together, and only while a sync can still bring mail here: the Inbox, or a
     // folder the sync has not opened yet. Any other empty folder is simply empty (#187)
     const waiting = !S.query && !filtered && S.syncing && (S.folder === "inbox" || S.unfetched);
     const msg = S.query || filtered ? t("no_results") : waiting ? t("syncing") : t("no_mail");
-    box.innerHTML = `<div class="rows-empty">${waiting ? icon("loader-circle", "big spin") : icon(S.query ? "search" : filtered ? "list-filter" : FOLDER_ICON[S.folder] || "folder-open", "big")}<span>${esc(msg)}</span></div>`;
+    box.innerHTML = `<div class="rows-empty">${waiting ? icon("loader-circle", "big spin") : icon(S.query ? "search" : filtered ? "list-filter" : FOLDER_ICON[S.folder] || "folder-open", "big")}<span>${esc(msg)}${rowsNote()}</span></div>`;
     return;
   }
   const html = S.rows.map(rowTemplate);
-  const more = S.more ? `<div class="rows-more">${icon("loader-circle", "spin")}</div>` : "";
+  const more = S.more ? `<div class="rows-more">${icon("loader-circle", "spin")}</div>` : rowsNote();
   if (!same || !$(".row", box)) {
     draftAlias.clear(); quietAdded.clear();
     box.innerHTML = html.join("") + more;
@@ -1496,7 +1500,7 @@ function appendRows(add) {
   for (const x of add) { shownIds.add(x.id); shownMarks.set(x.id, marksOf(x)); }
   const nodes = add.map((x) => rowNode(rowTemplate(x)));
   if (more) more.before(...nodes); else box.append(...nodes);
-  if (more && !S.more) more.remove();
+  if (more && !S.more) { more.remove(); box.insertAdjacentHTML("beforeend", rowsNote()); }
   syncSel();
 }
 
@@ -1655,13 +1659,14 @@ async function loadList({ quiet = false } = {}) {
     const keep = quiet && !S.filter.unread ? [S.sel && S.rows.some((x) => x.id === S.sel) ? S.sel : null, S.rows.at(-1)?.id].filter(Boolean) : [];
     // people and files come at the same time as the mail, and show with it: nothing jumps in later
     const findsJob = S.query || S.person ? loadFinds().then((v) => ({ v }), (e) => ({ e })) : Promise.resolve({ v: null });
-    let rows = [], more = true, offset = 0, unfetched = false, stamp = null;
+    let rows = [], more = true, offset = 0, unfetched = false, stamp = null, since = 0;
     const have = new Set();
     while (more && (rows.length < want || (keep.some((id) => !have.has(id)) && rows.length < want + MAX_PAGE))) {
       const r = await fetchRows(offset, Math.min(MAX_PAGE, Math.max(PAGE, want - rows.length)));
       if (seq !== listSeq) return;
       stamp = !offset && !hidden.size ? r.inbox_stamp : null;
       if (!offset) unfetched = r.fetched === false;
+      if (!offset) since = r.text_since || 0;
       offset += r.rows.length;
       for (const x of r.rows) if (!have.has(x.id)) { have.add(x.id); rows.push(x); }
       more = !!r.more && r.rows.length > 0;
@@ -1681,8 +1686,8 @@ async function loadList({ quiet = false } = {}) {
       }
     }
     inboxStamp = hidden.size ? null : stamp;
-    if (quiet && JSON.stringify(rows) === JSON.stringify(S.rows) && more === S.more && unfetched === S.unfetched && JSON.stringify(found.v) === JSON.stringify(S.finds)) return;
-    S.rows = rows; S.more = more; S.finds = found.v; S.unfetched = unfetched;
+    if (quiet && JSON.stringify(rows) === JSON.stringify(S.rows) && more === S.more && unfetched === S.unfetched && JSON.stringify(found.v) === JSON.stringify(S.finds) && sinceNote(since) === sinceNote(S.since)) return;
+    S.rows = rows; S.more = more; S.finds = found.v; S.unfetched = unfetched; S.since = since;
     renderRows();                       // a refresh keeps the row under the eye in place (renderRows)
     if (!quiet) $("#rows").scrollTop = 0;
   } catch (e) { if (seq === listSeq && S.loading) { S.loading = false; renderRows(); } if (!quiet) fail(e); }
@@ -2545,7 +2550,7 @@ function spDraw() {
   if (f?.files.length) { if (all || p.person) head("files", all && f.filesMore); for (const x of f.files) spAdd(p, spFile(p, x)); }
   if (p.rows.length && (all || p.person) && p.items.length) head("mail", all);
   for (const x of p.rows) spAdd(p, spRow(p, x));
-  $(".sp-note", p.foot).textContent = p.since && !p.person ? t("text_since", fmt(p.since, { year: "numeric", month: "short", day: "numeric" })) : "";
+  $(".sp-note", p.foot).textContent = p.person ? "" : sinceNote(p.since);
   p.at = 0;
   spAt(0, false);
 }
@@ -5502,6 +5507,7 @@ function onKey(e) {
   else if (k === "c") { e.preventDefault(); openCompose({ mode: "new" }); }
   else if (k === "/") { e.preventDefault(); openSearch(); }
   else if (k === "Escape" && S.person) { e.preventDefault(); closePerson(); }
+  else if (k === "Escape" && S.query) clearSearch();
   else if (!S.thread) return;
   else if (k === "r") { e.preventDefault(); openCompose({ mode: "reply", id }); }
   else if (k === "a") { e.preventDefault(); openCompose({ mode: "replyall", id }); }
@@ -5512,7 +5518,6 @@ function onKey(e) {
   else if (k === "l") { e.preventDefault(); labelKey([moveId()]); }
   else if (k === "u") { e.preventDefault(); toggleUnread(); }
   else if (k === "s") { e.preventDefault(); toggleFlag(); }
-  else if (k === "Escape" && S.query) clearSearch();
 }
 document.addEventListener("keydown", onKey);
 

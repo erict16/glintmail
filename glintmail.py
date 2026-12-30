@@ -77,7 +77,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, getaddresses, make_msgid, parsedate_to_datetime
 import encodings.aliases, unicodedata
 
-__version__ = "0.19.6"
+__version__ = "0.19.7"
 FROZEN = bool(getattr(sys, "frozen", False))      # inside the built Glintmail app
 
 # Chinese mail clients label text GB2312 but use GBK characters (e.g. 喆 in 陈喆). Strict GB2312
@@ -2490,25 +2490,39 @@ def drop_old_copies(c):
         marks = ",".join("?" * len(ids))
         c.execute("update fts set body='' where rowid in (%s)" % marks, ids)
         c.execute("update msgs set body='', has_body=0 where id in (%s)" % marks, ids)
+        if len(ids) == 500:
+            c.execute("insert or replace into meta values('shrink', '1')")
         c.commit()
         n += len(ids)
     drop_old_files(c, since, drafts)
-    if n >= 500:        # the room is given back to the disk, unless somebody else is at the index right now
-        try:
-            c.execute("pragma busy_timeout=2000")
-            c.execute("insert into fts(fts) values('optimize')")
-            c.commit()
-            c.execute("vacuum")
-        except sqlite3.Error:
-            c.rollback()
-        finally:
-            c.execute("pragma busy_timeout=600000")
+    shrink_index(c)
     return n
 
 
+def shrink_index(c):
+    """Give the room of dropped text back to the disk. Somebody else at the index right now, or a quit halfway:
+    it stays owed (meta 'shrink'), and the next pass tries again. An index that is a quarter empty owes it too:
+    0.19.5 and 0.19.6 forgot a try that failed."""
+    free, pages = (c.execute("pragma " + k).fetchone()[0] for k in ("freelist_count", "page_count"))
+    if free * 4 < pages and not c.execute("select 1 from meta where k='shrink'").fetchone():
+        return
+    try:
+        c.execute("pragma busy_timeout=2000")
+        c.execute("insert into fts(fts) values('optimize')")
+        c.commit()
+        c.execute("vacuum")
+        c.execute("delete from meta where k='shrink'")
+        c.commit()
+    except sqlite3.Error:
+        c.rollback()
+    finally:
+        c.execute("pragma busy_timeout=600000")
+
+
 def drop_old_files(c, since, drafts, keep_used=3600):
-    """The cached copies of mail older than the window. One opened in the last hour stays until next time:
-    it may be on screen."""
+    """The cached copies of mail older than the window, and those of mail no longer in the index: it was moved
+    or deleted, so nothing opens that copy again. One used in the last hour stays until next time: it may be on
+    screen, or its mail not in the index yet."""
     root = os.path.join(CFG.home, "cache")
     have = {}
     for d, _, names in os.walk(root):
@@ -2516,13 +2530,13 @@ def drop_old_files(c, since, drafts, keep_used=3600):
             have.setdefault(os.path.join(d, f.split(".", 1)[0]), []).append(os.path.join(d, f))
     if not have:
         return
-    for r in c.execute("select folder, uidv, uid from msgs where ts>0 and ts<? and folder!=?", (since, drafts)):
-        stem = cache_path(r["folder"], r["uidv"], r["uid"])[:-len(".eml")]
-        for p in have.get(stem, ()):
-            with contextlib.suppress(OSError):
-                st = os.stat(p)
-                if max(st.st_atime, st.st_mtime) < time.time() - keep_used:
-                    os.remove(p)
+    for r in c.execute("select folder, uidv, uid from msgs where ts>=? or ts<=0 or ts is null or folder=?", (since, drafts)):
+        have.pop(cache_path(r["folder"], r["uidv"], r["uid"])[:-len(".eml")], None)
+    for p in (p for ps in have.values() for p in ps):
+        with contextlib.suppress(OSError):
+            st = os.stat(p)
+            if max(st.st_atime, st.st_mtime) < time.time() - keep_used:
+                os.remove(p)
 
 
 ATTS_BATCH = 200    # mails per FETCH of their BODYSTRUCTURE alone: a kilobyte or two each

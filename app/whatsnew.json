@@ -1,27 +1,37 @@
 {
-  "version": "0.19.6",
+  "version": "0.19.7",
   "sections": [
     {
       "items": [
         {
-          "en": "Glintmail finds your existing Ragdoll Mail account again if you have no newer default account.",
-          "zh-Hans": "没有新版默认账户时，Glintmail 会自动识别原来的 Ragdoll Mail 账户，无需重新设置。",
-          "zh-Hant": "沒有新版預設帳號時，Glintmail 會自動辨識原有的 Ragdoll Mail 帳號，無需重新設定。",
-          "ja": "新しい既定のアカウントがない場合、以前の Ragdoll Mail アカウントが再び自動で認識されます。",
-          "ko": "새 기본 계정이 없으면 기존 Ragdoll Mail 계정을 다시 자동으로 인식합니다.",
-          "es": "Glintmail vuelve a reconocer tu cuenta de Ragdoll Mail si no tienes una cuenta predeterminada más reciente.",
-          "fr": "Glintmail retrouve votre compte Ragdoll Mail si vous n’avez pas de compte par défaut plus récent.",
-          "de": "Glintmail erkennt dein bisheriges Ragdoll Mail-Konto wieder, wenn kein neueres Standardkonto eingerichtet ist."
+          "en": "“Keep mail on this device for” now also clears the leftover copies of older mail you moved or deleted, and always gives the disk space back.",
+          "zh-Hans": "“在本机保留邮件”现在也会清掉已移动或已删除邮件留下的旧副本，并确保释放磁盘空间。",
+          "zh-Hant": "「在本機保留郵件」現在也會清掉已移動或已刪除郵件留下的舊副本，並確保釋放磁碟空間。",
+          "ja": "「この端末にメールを残す期間」で、移動または削除したメールの古いコピーも消去され、ディスクの空き容量が確実に戻るようになりました。",
+          "ko": "‘이 기기에 메일 보관’ 설정이 이제 옮기거나 삭제한 메일의 남은 사본도 지우고, 디스크 공간을 확실히 돌려줍니다.",
+          "es": "«Conservar el correo en este equipo» ahora también borra las copias sobrantes de correos antiguos movidos o eliminados, y siempre libera el espacio en disco.",
+          "fr": "« Conserver les messages sur cet appareil » efface désormais aussi les copies restantes d’anciens e-mails déplacés ou supprimés, et libère toujours l’espace disque.",
+          "de": "„E-Mails auf diesem Gerät behalten“ entfernt jetzt auch übrig gebliebene Kopien älterer Mails, die verschoben oder gelöscht wurden, und gibt den Speicherplatz immer frei."
         },
         {
-          "en": "Add your mailbox on one page. Switching languages keeps your entries, and signing in opens the inbox directly. On Windows, the language menu now sits clear of the window buttons.",
-          "zh-Hans": "添加邮箱只需一个页面。切换语言会保留已填内容，登录后直接进入收件箱。Windows 上的语言菜单不再与窗口按钮重叠。",
-          "zh-Hant": "新增信箱只需一個頁面。切換語言會保留已填內容，登入後直接開啟收件匣。Windows 的語言選單不再與視窗按鈕重疊。",
-          "ja": "メールの設定が1画面で完了します。言語を切り替えても入力内容が残り、ログインすると受信トレイが開きます。Windows では言語メニューとウィンドウボタンの重なりを解消しました。",
-          "ko": "한 화면에서 메일 계정을 추가하세요. 언어를 바꿔도 입력 내용이 유지되며 로그인하면 받은편지함이 열립니다. Windows에서 언어 메뉴와 창 버튼이 겹치지 않습니다.",
-          "es": "Añade tu cuenta en una sola página. Cambiar de idioma conserva los datos y al iniciar sesión se abre la bandeja de entrada. En Windows, el menú de idioma ya no tapa los botones de la ventana.",
-          "fr": "Ajoutez votre compte sur une seule page. Changer de langue conserve la saisie et la connexion ouvre directement la boîte de réception. Sous Windows, le menu de langue ne chevauche plus les boutons de la fenêtre.",
-          "de": "Richte dein Postfach auf einer Seite ein. Beim Sprachwechsel bleiben deine Eingaben erhalten. Nach der Anmeldung öffnet sich direkt der Posteingang. Unter Windows überlappt das Sprachmenü die Fenstertasten nicht mehr."
+          "en": "Search results in the mail list now say from which date message text was searched, as the search panel does.",
+          "zh-Hans": "邮件列表中的搜索结果现在也会像搜索面板一样，注明哪一天之前的邮件未搜索正文。",
+          "zh-Hant": "郵件列表中的搜尋結果現在也會像搜尋面板一樣，註明哪一天之前的郵件未搜尋內文。",
+          "ja": "メール一覧の検索結果にも、検索パネルと同じように、本文を検索していないのがいつより前のメールかが表示されます。",
+          "ko": "메일 목록의 검색 결과에도 검색 패널처럼 언제 이전 메일의 본문이 검색되지 않았는지 표시됩니다.",
+          "es": "Los resultados de búsqueda en la lista de correo indican ahora, como el panel de búsqueda, desde qué fecha se ha buscado en el texto.",
+          "fr": "Dans la liste, les résultats de recherche indiquent désormais, comme le panneau de recherche, à partir de quelle date le texte des e-mails a été parcouru.",
+          "de": "Suchergebnisse in der Mailliste zeigen jetzt wie das Suchfenster, ab welchem Datum der Nachrichtentext durchsucht wurde."
+        },
+        {
+          "en": "Esc clears a search even when no mail is open, and found words in file names are marked in the same colour as in mail.",
+          "zh-Hans": "没有打开邮件时，按 Esc 也能清除搜索；文件名中的匹配文字与邮件使用相同的高亮颜色。",
+          "zh-Hant": "沒有開啟郵件時，按 Esc 也能清除搜尋；檔名中的相符文字與郵件使用相同的醒目顏色。",
+          "ja": "メールを開いていなくても Esc で検索を解除できます。ファイル名の一致箇所も、メールと同じ色で強調されます。",
+          "ko": "열린 메일이 없어도 Esc로 검색을 지울 수 있고, 파일 이름에서 찾은 단어도 메일과 같은 색으로 표시됩니다.",
+          "es": "Esc borra la búsqueda aunque no haya ningún correo abierto, y las palabras encontradas en nombres de archivo se marcan con el mismo color que en los correos.",
+          "fr": "Échap efface la recherche même si aucun e-mail n’est ouvert, et les mots trouvés dans les noms de fichiers ont la même couleur que dans les e-mails.",
+          "de": "Esc löscht die Suche auch, wenn keine Mail geöffnet ist, und Treffer in Dateinamen haben dieselbe Farbe wie in Mails."
         }
       ]
     }
