@@ -9,7 +9,7 @@
       "name": "glintmail",
       "source": "./.claude-plugin",
       "description": "Agent-safe local-first email CLI and MCP server for Mac, Windows, and Linux. Search, read, and draft replies with pre-send guardrails; nothing sends without your confirmation.",
-      "version": "0.19.5"
+      "version": "0.19.6"
     }
   ]
 }

@@ -1244,6 +1244,24 @@ class GlintmailFolders(unittest.TestCase):
             else:
                 os.environ[k] = v
 
+    def test_legacy_default_survives_upgrade_and_named_accounts(self):
+        current = os.path.join(self.home, ".config", "glintmail", "config.json")
+        legacy = os.path.join(self.home, ".config", "ragdoll-mail", "config.json")
+        old_data = os.path.join(self.home, ".local", "share", "ragdoll-mail")
+        os.makedirs(old_data)
+        os.makedirs(os.path.dirname(legacy))
+        os.makedirs(glintmail.accounts_dir())
+        with open(legacy, "w", encoding="utf-8") as f:
+            f.write('{"user":"old@example.org"}')
+        self.assertEqual(glintmail.config_path(account="default"), legacy)
+        self.assertEqual(glintmail.list_accounts()[0]["user"], "old@example.org")
+        self.assertEqual(glintmail.load_config(legacy).home, old_data)
+        self.assertEqual(glintmail.load_config(glintmail.account_config_path("work")).user, "")
+        with open(current, "w", encoding="utf-8") as f:
+            f.write('{"user":"new@example.org"}')
+        self.assertEqual(glintmail.config_path(account="default"), current)
+        self.assertEqual(glintmail.list_accounts()[0]["user"], "new@example.org")
+
     def test_a_new_computer_gets_glintmail_folders(self):
         self.assertEqual(glintmail.config_path(), os.path.join(self.home, ".config", "glintmail", "config.json"))
         self.assertEqual(os.path.normpath(glintmail.load_config().home), os.path.join(self.home, ".local", "share", "glintmail"))

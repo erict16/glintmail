@@ -299,6 +299,7 @@ class WindowsFrame(unittest.TestCase):
             self.assertIn(what, js)
         self.assertRegex(css, r"\.win-btn\.close:hover \{[^}]*#c42b1c")
         self.assertIn(".frameless .toolbar", css)
+        self.assertRegex(css, r"\.frameless \.setup-lang \{[^}]*right: 140px")
 
     def test_strings_in_every_language(self):
         src = read("app", "i18n.js")
